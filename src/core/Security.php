@@ -217,7 +217,7 @@ final class HttpSecurity {
     public static function redact($value) {
         if (!is_array($value)) return $value;
         foreach ($value as $key => $item) {
-            if (is_string($key) && (preg_match('/password|passwd|secret|cookie|authorization|^.*token$|^api_key|^consumer_key$|^raw_response$|^debug_info$/i', $key) || (strtolower($key) === 'ticket' && is_string($item)))) $value[$key] = '[redacted]';
+            if (is_string($key) && (preg_match('/password|passwd|secret|cookie|authorization|encryption_?key|private_?key|^.*token$|^api_key|^consumer_key$|^raw_response$|^debug_info$/i', $key) || (strtolower($key) === 'ticket' && is_string($item)))) $value[$key] = '[redacted]';
             elseif (is_array($item)) $value[$key] = self::redact($item);
         }
         return $value;

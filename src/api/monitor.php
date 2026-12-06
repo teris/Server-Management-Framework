@@ -87,8 +87,8 @@ try {
 
     if ($action === 'operation' && ($_POST['kind'] ?? null) === 'certificates') {
         ResourceAccess::requireLegacyModule('certificates');
-        if (($_POST['operation'] ?? null) === 'archive') {
-            HttpSecurity::abort(400, 'Verwende die Archivierungsaktion des Zertifikatsmoduls.');
+        if (in_array($_POST['operation'] ?? null, ['check', 'archive', 'delete'], true)) {
+            HttpSecurity::abort(400, 'Verwende die Bereinigung im Zertifikatsmodul.');
         }
     }
     session_write_close();

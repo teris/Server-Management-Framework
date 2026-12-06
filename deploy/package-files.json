@@ -390,6 +390,7 @@
   "src/core/EmailTemplateEditor.php",
   "src/core/EmailTemplateManager.php",
   "src/core/FileEditor.php",
+  "src/core/EndpointTester.php",
   "src/core/FrameworkServices.php",
   "src/core/Identity.php",
   "src/core/LanguageManager.php",

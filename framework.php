@@ -3,7 +3,7 @@
  * Server Management Framework
  * 
  * @author Teris
- * @version 3.1.2
+ * @version 3.11.6
  */
 require_once __DIR__ . '/config/load.php';
 require_once __DIR__ . '/src/kernel/autoload.php';
@@ -1617,12 +1617,10 @@ class ISPConfigGet extends BaseAPI {
 
     public function getClients($filter = []) {
         try {
-            $clients = $this->client->client_get($this->session_id, $filter);
-            //$this->logRequest('/client/get', 'GET', $clients !== false);
-            return $clients ?: [];
+            return $this->client->client_get($this->session_id, $filter ?: -1);
         } catch (Exception $e) {
             error_log(__METHOD__ . ': ' . get_class($e));
-            return [];
+            return ['success' => false, 'error' => 'ISPCONFIG_CLIENTS_UNAVAILABLE'];
         }
     }
 
@@ -4330,12 +4328,17 @@ class OVHPost extends OVHGet {
     /**
      * Erstellt eine neue Virtual MAC-Adresse
      */
-    public function createVirtualMac($serviceName, $virtualNetworkInterface, $type = 'ovh') {
+    public function createVirtualMac($serviceName, $virtualNetworkInterface, $type = 'ovh', $ipAddress = null) {
         $url = "https://eu.api.ovh.com/1.0/dedicated/server/$serviceName/virtualMac";
         
+        if (!filter_var($ipAddress, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ||
+            !in_array($type, ['ovh', 'vmware'], true)) {
+            return ['success' => false, 'error' => 'OVH_VIRTUAL_MAC_REQUIRES_IPV4_AND_TYPE'];
+        }
         $data = [
-            'virtualNetworkInterface' => $virtualNetworkInterface,
-            'type' => $type
+            'ipAddress' => $ipAddress,
+            'virtualMachineName' => $virtualNetworkInterface,
+            'type' => $type,
         ];
 
         $response = $this->makeRequest('POST', $url, $data);
@@ -4361,7 +4364,7 @@ class OVHPost extends OVHGet {
         
         $data = [
             'ipAddress' => $ipAddress,
-            'virtualNetworkInterface' => $virtualNetworkInterface
+            'virtualMachineName' => $virtualNetworkInterface
         ];
 
         $response = $this->makeRequest('POST', $url, $data);
@@ -6196,10 +6199,29 @@ class ServiceManager {
         if ($apiCheck !== true) {
             return $apiCheck;
         }
-        
         return $this->safeAPICall('ispconfig', $this->ispconfigGet, 'getClients', [$filter]);
     }
-    
+
+    public function getISPConfigClientResources(mixed $clientId, string $method): array {
+        if (!in_array($method, ['sites_web_domain_get', 'sites_ftp_user_get', 'mail_user_get', 'sites_database_get'], true)) {
+            throw new InvalidArgumentException('Ungültiger ISPConfig-Ressourcentyp.');
+        }
+        $id = filter_var($clientId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw new InvalidArgumentException('Ungültige ISPConfig-Kunden-ID.');
+        }
+        $group = filter_var($this->IspconfigSOAP('client_get_groupid', [$id]),
+            FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($group === false) {
+            throw new RuntimeException('Die ISPConfig-Kundengruppe konnte nicht ermittelt werden.');
+        }
+        $resources = $this->IspconfigSOAP($method, [['sys_groupid' => $group]]);
+        if (!is_array($resources) || !array_is_list($resources) || !ProviderResult::succeeded($resources)) {
+            throw new RuntimeException('ISPConfig hat die Ressourcenabfrage nicht bestätigt.');
+        }
+        return $resources;
+    }
+
     public function createISPConfigClient($clientData) {
         $apiCheck = $this->checkAPIEnabled('ispconfig');
         if ($apiCheck !== true) {
@@ -6316,40 +6338,63 @@ class ServiceManager {
      * Holt alle Virtual MAC-Adressen fÃ¼r einen bestimmten Service
      */
     public function getVirtualMacAddresses($serviceName = null) {
-        $apiCheck = $this->checkAPIEnabled('ovh');
-        if ($apiCheck !== true) {
-            return $apiCheck;
+        if ($serviceName === null) {
+            $inventory = $this->getCompleteVirtualMacInfo();
+            if (!is_array($inventory) || !ProviderResult::succeeded($inventory)) return $inventory;
+            return array_map(static fn(array $server) => $server['virtualMacs'], $inventory);
         }
-        
-        if ($serviceName) {
-            return $this->safeAPICall('ovh', $this->ovhGet, 'getAllVirtualMacDetailsWithIPs', [$serviceName]);
-        } else {
-            return $this->safeAPICall('ovh', $this->ovhGet, 'getAllVirtualMacAddresses', []);
+        $path = '/dedicated/server/' . rawurlencode($serviceName) . '/virtualMac';
+        $addresses = $this->OvhAPI('GET', $path);
+        if (!is_array($addresses) || !array_is_list($addresses)) {
+            return ['success' => false, 'error' => 'OVH_VIRTUAL_MAC_LIST_UNAVAILABLE'];
         }
+        $macs = [];
+        foreach ($addresses as $address) {
+            if (!filter_var($address, FILTER_VALIDATE_MAC)) {
+                return ['success' => false, 'error' => 'OVH_INVALID_VIRTUAL_MAC_ADDRESS'];
+            }
+            $mac = $this->getVirtualMacDetails($serviceName, $address);
+            if (!$mac instanceof VirtualMac) return $mac;
+            $macs[] = $mac;
+        }
+        return $macs;
     }
 
-    /**
-     * Holt Details zu einer Virtual MAC-Adresse
-     */
+    /** Reads one OVH MAC and its assigned addresses through the shared provider. */
     public function getVirtualMacDetails($serviceName, $macAddress) {
-        $apiCheck = $this->checkAPIEnabled('ovh');
-        if ($apiCheck !== true) {
-            return $apiCheck;
+        if (!is_string($serviceName) || !filter_var($macAddress, FILTER_VALIDATE_MAC)) {
+            return ['success' => false, 'error' => 'OVH_INVALID_VIRTUAL_MAC_ADDRESS'];
         }
-        
-        return $this->safeAPICall('ovh', $this->ovhGet, 'getVirtualMacDetails', [$serviceName, $macAddress]);
+        $path = '/dedicated/server/' . rawurlencode($serviceName) . '/virtualMac/' . rawurlencode($macAddress);
+        $details = $this->OvhAPI('GET', $path);
+        if (!is_array($details) || !ProviderResult::succeeded($details) || $details === []) {
+            return ['success' => false, 'error' => 'OVH_VIRTUAL_MAC_DETAILS_UNAVAILABLE'];
+        }
+        $assigned = $this->OvhAPI('GET', $path . '/virtualAddress');
+        if (!is_array($assigned) || !array_is_list($assigned)) {
+            return ['success' => false, 'error' => 'OVH_VIRTUAL_MAC_IPS_UNAVAILABLE'];
+        }
+        $mac = DataMapper::mapToVirtualMac($details, $serviceName, $macAddress);
+        foreach ($assigned as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                return ['success' => false, 'error' => 'OVH_INVALID_VIRTUAL_MAC_IP'];
+            }
+            $ipDetails = $this->OvhAPI('GET', $path . '/virtualAddress/' . rawurlencode($ip));
+            $mac->ips[] = ['ipAddress' => $ip] + (is_array($ipDetails) && ProviderResult::succeeded($ipDetails) ? $ipDetails : []);
+        }
+        return $mac;
     }
 
     /**
      * Erstellt eine neue Virtual MAC-Adresse
      */
-    public function createVirtualMac($serviceName, $virtualNetworkInterface, $type = 'ovh') {
+    public function createVirtualMac($serviceName, $virtualNetworkInterface, $type = 'ovh', $ipAddress = null) {
         $apiCheck = $this->checkAPIEnabled('ovh');
         if ($apiCheck !== true) {
             return $apiCheck;
         }
         
-        return $this->safeAPICall('ovh', $this->ovhPost, 'createVirtualMac', [$serviceName, $virtualNetworkInterface, $type]);
+        return $this->safeAPICall('ovh', $this->ovhPost, 'createVirtualMac', [$serviceName, $virtualNetworkInterface, $type, $ipAddress]);
     }
 
     /**
@@ -6432,37 +6477,26 @@ class ServiceManager {
             return $apiCheck;
         }
         
+        $servers = $serviceName === null ? $this->OvhAPI('GET', '/dedicated/server') : [$serviceName];
+        if (!is_array($servers) || !array_is_list($servers)) {
+            return $servers;
+        }
         $result = [];
-        
-        if ($serviceName) {
-            $servers = [$serviceName];
-        } else {
-            $servers = $this->safeAPICall('ovh', $this->ovhGet, 'getDedicatedServers', []);
-            // PrÃ¼fe ob servers erfolgreich abgerufen wurden
-            if (!is_array($servers)) {
-                return $servers; // Gibt den Fehler zurÃ¼ck
-            }
-        }
-
         foreach ($servers as $server) {
-            $virtualMacs = $this->getVirtualMacAddresses($server);
-            if (!empty($virtualMacs)) {
-                $result[$server] = [
-                    'server' => $server,
-                    'virtualMacs' => $virtualMacs,
-                    'totalMacs' => count($virtualMacs),
-                    'totalIPs' => 0
-                ];
-
-                // IPs zÃ¤hlen
-                foreach ($virtualMacs as $mac) {
-                    if (isset($mac->ips)) {
-                        $result[$server]['totalIPs'] += count($mac->ips);
-                    }
-                }
+            if (!is_string($server)) {
+                return ['success' => false, 'error' => 'OVH_INVALID_SERVER_LIST'];
             }
+            $macs = $this->getVirtualMacAddresses($server);
+            if (!is_array($macs) || !array_is_list($macs)) {
+                return $macs;
+            }
+            $result[$server] = [
+                'server' => $server,
+                'virtualMacs' => $macs,
+                'totalMacs' => count($macs),
+                'totalIPs' => array_sum(array_map(static fn($mac) => count(((array) $mac)['ips'] ?? []), $macs)),
+            ];
         }
-
         return $result;
     }
     

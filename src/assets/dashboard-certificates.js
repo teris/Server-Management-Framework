@@ -162,32 +162,48 @@ let archiveSelection = null;
 let jobRefresh;
 const localFilters = { search: '', state: 'all' };
 
-function certificateArchiveAction(server, cert) {
-    const button = textElement('button', 'Archivieren');
+function certificateRemoteAction(server, cert, targets) {
+    const button = textElement('button', 'Bereinigen');
     button.type = 'button';
-    button.className = 'btn btn-sm btn-outline-danger';
+    button.className = 'btn btn-sm btn-outline-secondary';
     button.addEventListener('click', () => {
-        archiveSelection = { host: server.id, target: cert.archive_key };
-        document.querySelector('#cert-archive-target').textContent = cert.domain + ' · ' + (cert.source || 'Certbot') + ' · ' + server.name;
+        archiveSelection = { host: server.id, targets, name: cert.id };
+        document.querySelector('#cert-archive-target').textContent = cert.domain + ' · ' + cert.source + ' · ' + server.name;
+        document.querySelector('#cert-cleanup-required-name').textContent = cert.id;
+        document.querySelector('#cert-cleanup-confirmation-label').hidden = !targets.delete;
+        confirmation.value = '';
+        for (const action of ['check', 'archive', 'delete']) {
+            archiveDialog.querySelector('[value="' + action + '"]').hidden = !targets[action];
+        }
+        deleteButton.disabled = true;
         archiveDialog.returnValue = '';
         archiveDialog.showModal();
     });
     return button;
 }
 
+const confirmation = document.querySelector('#cert-cleanup-confirmation');
+const deleteButton = archiveDialog.querySelector('[value="delete"]');
+confirmation.addEventListener('input', () => {
+    deleteButton.disabled = confirmation.value !== archiveSelection?.name;
+});
+
 archiveDialog.addEventListener('close', async () => {
     const selected = archiveSelection;
     archiveSelection = null;
-    if (archiveDialog.returnValue !== 'archive' || !selected) return;
+    const action = archiveDialog.returnValue;
+    const target = selected?.targets[action];
+    if (!target || (action === 'delete' && confirmation.value !== selected.name)) return;
     try {
         const response = await fetch('index.php', { method: 'POST', body: new URLSearchParams({
-            plugin: 'certificates', action: 'archive', ...selected, confirmed: '1'
+            plugin: 'certificates', action, host: selected.host, target, confirmed: '1',
+            confirmation_name: action === 'delete' ? confirmation.value : ''
         }) });
         const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.error || 'Archivierung konnte nicht eingeplant werden.');
+        if (!response.ok || !result.success) throw new Error(result.error || 'Auftrag konnte nicht eingeplant werden.');
         await loadCertificates();
-        certFeedback.textContent = result.data.status === 'succeeded' ? 'Dieses Zertifikat wurde bereits archiviert.'
-            : 'Archivierungsauftrag eingereiht. Der Agent prüft das Zertifikat auf dem Server.';
+        certFeedback.textContent = result.data.status === 'succeeded' ? 'Dieser Auftrag wurde bereits ausgeführt.'
+            : 'Auftrag eingereiht. Das Ergebnis erscheint unter „Aufträge der Framework-Agenten“.';
     } catch (error) {
         certFeedback.textContent = error.message;
     }
@@ -199,27 +215,7 @@ function certificateState(certificate) {
     return certificate.days <= 21 ? "soon" : "valid";
 }
 
-function certificateCleanupAction(server, cert) {
-    const button = textElement('button', 'Bereinigen');
-    button.type = 'button';
-    button.className = 'btn btn-sm btn-outline-secondary';
-    button.addEventListener('click', () => {
-        const dialog = document.querySelector('#cert-cleanup-dialog');
-        const shellQuote = value => "'" + value.replaceAll("'", "'\\''") + "'";
-        const identity = [cert.source, cert.id, cert.expires].map(shellQuote).join(' ');
-        const valid = certificateState(cert) !== 'expired';
-        document.querySelector('#cert-cleanup-target').textContent = cert.domain + ' · ' + cert.source + ' · ' + server.name;
-        document.querySelector('#cert-cleanup-valid').hidden = !valid;
-        for (const action of ['check', 'archive', 'delete']) {
-            document.querySelector('#cert-cleanup-' + action).textContent =
-                'sudo python3 smf-certificate-cleanup.py ' + action + ' ' + identity + (valid ? ' --allow-valid' : '');
-        }
-        dialog.showModal();
-    });
-    return button;
-}
-
-function localCertificateRow(server, cert, manageable, archiveable) {
+function localCertificateRow(server, cert, metrics) {
     const actions = document.createElement('div');
     actions.className = 'd-flex flex-wrap gap-2';
     const names = [cert.domain, ...(Array.isArray(cert.domains) ? cert.domains : [])];
@@ -235,12 +231,18 @@ function localCertificateRow(server, cert, manageable, archiveable) {
         });
         actions.append(button);
     }
-    if (manageable) actions.append(localCertificateActions(server, cert));
+    const online = server.status !== 'offline';
+    if (online && metrics.manageable?.includes(cert.id)) actions.append(localCertificateActions(server, cert));
     const state = certificateState(cert);
-    if (['Certbot', 'acme.sh'].includes(cert.source) && typeof cert.id === 'string' && typeof cert.expires === 'string') {
-        actions.append(certificateCleanupAction(server, cert));
+    if (state === 'expired' && ['Certbot', 'acme.sh'].includes(cert.source)) {
+        const targets = {
+            check: online && metrics.check_candidates?.includes(cert.check_key) ? cert.check_key : null,
+            archive: online && metrics.archive_candidates?.includes(cert.archive_key) ? cert.archive_key : null,
+            delete: online && metrics.delete_candidates?.includes(cert.archive_key) ? cert.archive_key : null,
+        };
+        if (Object.values(targets).some(Boolean)) actions.append(certificateRemoteAction(server, cert, targets));
+        else actions.append(textElement('small', online ? 'Keine Freigabe zur Fernbereinigung' : 'Agent offline'));
     }
-    if (archiveable && state === 'expired') actions.append(certificateArchiveAction(server, cert));
     const labels = { valid:'Gültig', soon:'Bald fällig', expired:'Abgelaufen', unknown:'Unbekannt' };
     const colors = { valid:'text-success-emphasis', soon:'text-warning-emphasis', expired:'text-danger-emphasis',
         unknown:'text-body-secondary' };
@@ -324,9 +326,7 @@ async function loadCertificates() {
             const inventory = data.servers.flatMap(server => {
                 const metrics = server.checks?.certificates?.metrics;
                 const certificates = Array.isArray(metrics?.certificates) ? metrics.certificates : [];
-                return certificates.map(cert => localCertificateRow(server, cert,
-                    server.status !== "offline" && metrics.manageable?.includes(cert.id),
-                    server.status !== "offline" && metrics.archive_candidates?.includes(cert.archive_key)));
+                return certificates.map(cert => localCertificateRow(server, cert, metrics));
             });
             panels.push(localCertificateInventory(inventory));
             if (data.servers.length) panels.push(renderCertPanel("Lokale Prüfung je Server", ["Server", "Meldung"],
@@ -336,7 +336,7 @@ async function loadCertificates() {
             const jobs = data.jobs.filter(job => job.kind === "certificates");
             if (jobs.length) panels.push(renderCertPanel("Aufträge der Framework-Agenten", ["Zertifikat", "Server", "Aktion", "Status", "Erstellt", "Meldung"],
                 jobs.map(job => [job.target_label || job.target, job.host_name,
-                    { "dry-run": "Testlauf", renew: "Erneuerung", archive: "Archivierung" }[job.action] || job.action,
+                    { "dry-run": "Testlauf", renew: "Erneuerung", archive: "Archivierung", check: "Bereinigungsprüfung", delete: "Endgültig löschen" }[job.action] || job.action,
                     certStates[job.status] || job.status, certDate(job.created * 1000), job.detail])));
             if (jobs.some(job => ['queued', 'running'].includes(job.status))) jobRefresh = setTimeout(loadCertificates, 10000);
             if (!data.available) notices.push("Das Servermonitor-Modul ist deaktiviert. Lokale Dateien kannst du mit dem Bereinigungswerkzeug verwalten.");

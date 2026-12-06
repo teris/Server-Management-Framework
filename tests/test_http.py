@@ -33,7 +33,7 @@ class Provider(http.server.BaseHTTPRequestHandler):
         self.calls.append((self.command,self.path))
         if self.path=='/api2/json/access/ticket':body={'data':{'ticket':'FAKE-sensitive-ticket','CSRFPreventionToken':'FAKE-sensitive-csrf'}}
         elif self.path.endswith('/config'):body={'data':{'vmgenid':'00000000-0000-0000-0000-000000000101'}}
-        elif self.path.endswith('/status/current'):body={'data':{'status':'running','vmid':101,'password':'FAKE-response-secret'}}
+        elif self.path.endswith('/status/current'):body={'data':{'status':'running','vmid':101,'password':'FAKE-response-secret','encryption_key':'FAKE-encryption-secret'}}
         elif self.path.endswith('/status/start'):body={'data':'UPID:isolated-test-task'}
         else:body={'data':[]}
         self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(body).encode())
@@ -117,6 +117,47 @@ with tempfile.TemporaryDirectory(prefix='smf-http-') as tmp:
         check(administrator.request('/src/index.php?heartbeat=1')[0]==401,'backend session is rejected at 900 seconds idle')
         check(administrator.login('backend','admin','Backend test password')[0]==303,'administrator can reauthenticate after idle expiry')
         token=administrator.token('/src/password_change.php'); status,body,_=administrator.request('/src/index.php','POST',{'plugin':'proxmox','action':'getContent','csrf_token':token}); check(status==200 and isinstance(json.loads(body).get('content'),str) and 'proxmox-content' in json.loads(body)['content'],'Proxmox rendering returns a string inside valid JSON')
+        status, body, _ = administrator.request('/src/index.php','POST',{'core':'admin','action':'toggle_plugin',
+            'plugin_key':'endpoints','enabled':'1','csrf_token':token})
+        check(status==200 and json.loads(body)['success'],'endpoint test module is enabled for the fixture')
+        status, content, _ = administrator.request('/src/index.php?option=modules&mod=endpoints')
+        check(status==200 and 'endpoint-catalog' in content and 'endpoint-confirm-write' in content,
+              'endpoint tester renders the framework catalog')
+        endpoint = {'plugin':'endpoints','action':'proxy_endpoint','target_module':'proxmox',
+                    'target_action':'get_proxmox_nodes','parameters':'{}','csrf_token':token}
+        status, body, _ = administrator.request('/src/index.php','POST',endpoint)
+        check(status==200 and json.loads(body)['success'] and ('GET','/api2/json/nodes') in Provider.calls,
+              'endpoint proxy keeps the outer dispatcher and reaches the configured provider')
+        rejected = {**endpoint,'target_action':'get_vm_status','parameters':json.dumps({'node':'pve/../../other','vmid':'100'})}
+        calls = len(Provider.calls)
+        status, body, _ = administrator.request('/src/index.php','POST',rejected)
+        check(status==200 and not json.loads(body)['success'] and len(Provider.calls)==calls,'unsafe endpoint path values are rejected')
+        lxc = {**endpoint,'target_action':'get_vm_status','parameters':json.dumps({'node':'node-a','vmid':'100','type':'lxc'})}
+        status, body, _ = administrator.request('/src/index.php','POST',lxc)
+        check(status==200 and json.loads(body)['success'] and Provider.calls[-1]==('GET','/api2/json/nodes/node-a/lxc/100/status/current'),
+              'endpoint tester dispatches container status to the LXC API')
+        check('FAKE-encryption-secret' not in body and '[redacted]' in body,'endpoint tester redacts provider encryption keys')
+        calls = len(Provider.calls)
+        writing = {**endpoint,'target_action':'clone_vm','parameters':json.dumps({'node':'pve','vmid':'100','newid':'101','name':'fixture'})}
+        status, body, _ = administrator.request('/src/index.php','POST',writing)
+        check(status==200 and not json.loads(body)['success'] and len(Provider.calls)==calls,'endpoint write cannot execute without confirmation')
+        status, body, _ = administrator.request('/src/index.php','POST',{**endpoint,'target_module':'admin','target_action':'get_activity_log'})
+        check(status==200 and json.loads(body)['success'],'local activity logs work without a provider call')
+        check(client.request('/src/api/updates.php')[0]==401, 'customer cannot read framework updates')
+        check(administrator.request('/src/api/updates.php')[0]==200, 'administrator can read framework updates')
+        check(administrator.request('/src/api/status.php')[0]==200, 'administrator can read internal status')
+        check(administrator.request('/src/api/certificates.php?view=local')[0]==200, 'administrator can read agent certificates')
+        ticket_url = client.base + '/src/api/tickets.php'
+        ticket_body = json.dumps({'subject':'HTTP fixture','email':'customer@example.invalid','priority':'low','message':'Fixture'}).encode()
+        def create_ticket(payload):
+            req = urllib.request.Request(ticket_url, data=payload, headers={'X-CSRF-Token':client.token('/public/profile.php'),'Content-Type':'application/json'})
+            try: response = client.opener.open(req, timeout=10)
+            except urllib.error.HTTPError as error: response = error
+            return response.code, json.load(response)
+        check(create_ticket(b'{"subject":[]}')[0]==400, 'public ticket endpoint validates JSON field types')
+        issued = [create_ticket(ticket_body) for _ in range(2)]
+        check(all(code==200 and data['success'] for code,data in issued) and
+              len({data['ticket_number'] for _,data in issued})==2,'public ticket endpoint issues unique ticket numbers within one second')
         download = '/src/api/monitor-ingest.php?download=agent'
         check(client.request(download)[0] == 401, 'agent package requires an agent key')
         token = administrator.token('/src/password_change.php')
@@ -215,6 +256,24 @@ with tempfile.TemporaryDirectory(prefix='smf-http-') as tmp:
               'registered archive candidate can be queued through the certificate module')
         job = agent_report(report)['operation']
         check(job['action']=='archive' and job['target']==archive_target, 'agent receives the typed archive operation')
+        cert_metrics = report['checks']['certificates']['metrics']
+        cert_metrics['certificates'][0].update(id='expired.fixture.example', check_key=archive_target)
+        cert_metrics['check_candidates'] = [archive_target]
+        cert_metrics['delete_candidates'] = [archive_target]
+        report['operation_result'] = {'id':job['id'],'status':'succeeded'}
+        agent_report(report)
+        status, response, _ = administrator.request('/src/index.php','POST', {**base_archive,'action':'check','confirmed':'1'})
+        queued = json.loads(response)['data']
+        check(status==200 and queued['action']=='check' and agent_report(report)['operation']['id']==queued['id'],
+              'the certificate module queues a typed read-only check on the agent')
+        report['operation_result'] = {'id':queued['id'],'status':'succeeded'}
+        agent_report(report)
+        delete = {**base_archive,'action':'delete','confirmed':'1'}
+        status, response, _ = administrator.request('/src/index.php','POST', {**delete,'confirmation_name':'other.example'})
+        check(status==200 and not json.loads(response)['success'], 'certificate deletion checks the exact stored name')
+        status, response, _ = administrator.request('/src/index.php','POST', {**delete,'confirmation_name':'expired.fixture.example'})
+        check(status==200 and json.loads(response)['data']['action']=='delete' and agent_report(report)['operation']['action']=='delete',
+              'confirmed deletion is queued only for the advertised exact target')
         key = tmp / 'agent-signing.pem'
         package = project / 'deploy/agent-release.json'
         subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],

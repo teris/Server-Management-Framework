@@ -46,8 +46,8 @@ final class MonitorJobs
         if (function_exists('isPluginEnabled') && (!isPluginEnabled('monitor') || !isPluginEnabled(AgentActions::module($kind)))) {
             throw new InvalidArgumentException('Das benötigte Modul ist deaktiviert.');
         }
-        $archive = $kind === 'certificates' && $action === 'archive';
-        if (($archive || $kind === 'agent') &&
+        $cleanup = AgentActions::certificateCleanup($kind, $action);
+        if (($cleanup || $kind === 'agent') &&
             (($input['confirmed'] ?? null) !== '1' || !preg_match('/^[a-f0-9]{64}$/D', $target))) {
             throw new InvalidArgumentException('Bestätige die Aktion für genau dieses Ziel.');
         }
@@ -68,13 +68,19 @@ final class MonitorJobs
         } elseif (!in_array($target, AgentActions::advertisedTargets($kind, $action, $server['checks']), true)) {
             throw new InvalidArgumentException('Das Ziel ist am Agenten nicht freigegeben.');
         }
-        if ($archive) {
+        if ($cleanup) {
+            $field = $action === 'check' ? 'check_key' : 'archive_key';
+            $match = null;
             foreach (($server['checks']['certificates']['metrics']['certificates'] ?? []) as $certificate) {
-                if (($certificate['archive_key'] ?? '') === $target && is_string($certificate['domain'] ?? null)) {
-                    $label = substr($certificate['domain'], 0, 180);
-                    break;
-                }
+                if (($certificate[$field] ?? '') !== $target) continue;
+                $match = $certificate;
+                break;
             }
+            if ($action === 'delete' && (!is_string($match['id'] ?? null) ||
+                $match['id'] !== ($input['confirmation_name'] ?? null))) {
+                throw new InvalidArgumentException('Gib zur Bestätigung den exakten Zertifikatsnamen ein.');
+            }
+            if (is_string($match['domain'] ?? null)) $label = substr($match['domain'], 0, 180);
         }
         return $this->state->change('monitor-jobs', function (array &$jobs) use ($host, $kind, $target, $action, $server, $label, $version): array {
             $this->expire($jobs);
@@ -82,6 +88,7 @@ final class MonitorJobs
                 if ($job['host'] === $host && $job['kind'] === $kind && ($job['target'] === $target || $kind === 'agent') &&
                     (in_array($job['status'], ['queued', 'running'], true) ||
                         ($action === 'archive' && $job['action'] === 'archive' && $job['status'] === 'succeeded'))) {
+                    if ($job['action'] !== $action) throw new InvalidArgumentException('Für dieses Ziel läuft bereits eine andere Aktion.');
                     return $job;
                 }
             }

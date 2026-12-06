@@ -11,7 +11,7 @@ final class AgentActions
 {
     public const OPERATIONS = [
         'agent' => ['upgrade'],
-        'certificates' => ['dry-run', 'renew', 'archive'],
+        'certificates' => ['dry-run', 'renew', 'check', 'archive', 'delete'],
         'docker' => ['start', 'stop', 'restart'],
         'proxmox' => ['start', 'shutdown', 'reboot'],
         'services' => ['start', 'stop', 'restart'],
@@ -23,9 +23,14 @@ final class AgentActions
         return $kind === 'certificates' ? 'certificates' : 'monitor';
     }
 
+    public static function certificateCleanup(string $kind, string $action): bool
+    {
+        return $kind === 'certificates' && in_array($action, ['check', 'archive', 'delete'], true);
+    }
+
     public static function advertisedTargets(string $kind, string $action, array $checks): array
     {
-        $capability = $kind === 'certificates' && $action === 'archive' ? 'archive_candidates' : 'manageable';
+        $capability = self::certificateCleanup($kind, $action) ? $action . '_candidates' : 'manageable';
         $targets = $checks[$kind]['metrics'][$capability] ?? [];
         return is_array($targets) ? $targets : [];
     }

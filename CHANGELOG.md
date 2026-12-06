@@ -4,6 +4,23 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 
 
 
+## [3.11.6] - 2026-12-06
+
+- Der Dateikopf von `framework.php` trägt die Release-Version. Die Paketprüfung vergleicht sie mit der Systemkonfiguration.
+- Die Ticket-API prüft JSON-Felder und erzeugt auch bei parallelen Anfragen eindeutige Ticketnummern. Das öffentliche Formular übermittelt die Formularfreigabe.
+- Der Endpoint-Tester schlägt registrierte Aktionen vor, unterstützt LXC-Gäste und bietet lesende Abfragen für Portainer und Servermonitor. Die Diagnose blendet Provider-Schlüssel aus.
+- ISPConfig lädt Kunden und ordnet Websites, Postfächer, Datenbanken und FTP-Konten ihrer Kundengruppe zu. Die Zuordnung steht eigenen UIs im Framework zur Verfügung.
+- Virtual MAC verwendet das gemeinsame OVH-Inventar für Seitenansicht und API. Die Übersicht verarbeitet MAC-Objekte und zugehörige IP-Adressen. Erstellung und Zuordnung verwenden die von OVH verlangte IPv4-Adresse und den VM-Namen.
+
+## [3.11.5] - 2026-12-06
+
+- Der API-Endpoint-Tester trennt die Modulaktion vom Zielaufruf. Der gemeinsame Dienst ist über `FrameworkServices::endpointTester()` auch in eigenen Oberflächen verfügbar. Schreibtests müssen bestätigt werden.
+
+## [3.11.4] - 2026-12-06
+
+- Abgelaufene Zertifikate lassen sich im AdminUI über den Agenten prüfen, archivieren oder nach Eingabe des Zertifikatsnamens endgültig löschen. Der Agent prüft bekannte Konfigurationsverweise erneut vor jeder Änderung.
+- Certbot-Standardbestände ohne Erneuerungsdatei können geprüft und bei passenden Sicherheitsprüfungen bereinigt werden.
+
 ## [3.11.3] - 2026-12-06
 
 - Servermonitor zeigt Agentenversion, veröffentlichtes Paket und Updateverlauf. Nach einmaliger Einrichtung können Admins signierte Updates je Agent freigeben. Erfolg wird erst nach Rückmeldung der Zielversion angezeigt.

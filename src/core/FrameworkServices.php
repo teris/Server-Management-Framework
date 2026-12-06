@@ -9,6 +9,12 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
 /** Services for server-side callers bootstrapped by framework.php. */
 final class FrameworkServices
 {
+    public static function endpointTester(): EndpointTester
+    {
+        require_once __DIR__ . '/EndpointTester.php';
+        return new EndpointTester();
+    }
+
     public static function portainer(): PortainerInventory
     {
         require_once __DIR__ . '/PortainerInventory.php';

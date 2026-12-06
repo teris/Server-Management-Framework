@@ -150,6 +150,7 @@ $(document).ready(function() {
             method: 'POST',
             data: JSON.stringify(data),
             contentType: 'application/json',
+            headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
             dataType: 'json',
             timeout: 10000,
             success: function(response) {
@@ -162,8 +163,8 @@ $(document).ready(function() {
             },
             error: function(xhr, status, error) {
                 let errorMessage = 'Ein Fehler ist aufgetreten';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
+                if (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) {
+                    errorMessage = xhr.responseJSON.error || xhr.responseJSON.message;
                 }
                 showTicketError(errorMessage);
             },
