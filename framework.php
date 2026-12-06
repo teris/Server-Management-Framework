@@ -11,6 +11,7 @@ require_once __DIR__ . '/src/core/Security.php';
 require_once __DIR__ . '/src/core/ProviderTransport.php';
 require_once __DIR__ . '/src/core/DatabaseManager.php';
 require_once __DIR__ . '/src/core/ProviderResult.php';
+require_once __DIR__ . '/src/core/FrameworkServices.php';
 
 // DATABASE CLASS - KompatibilitÃ¤tsklasse fÃ¼r bestehenden Code
 class Database {
@@ -5644,6 +5645,38 @@ class ServiceManager {
     }
 
     // Proxmox Methods
+    public function getPortainerInventory(): array {
+        return FrameworkServices::portainer()->inventory();
+    }
+
+    public function checkHttpsCertificate(string $domain): array {
+        return FrameworkServices::checkHttpsCertificate($domain);
+    }
+
+    public function getProxmoxGuests(?string $node = null): array {
+        $response = $this->ProxmoxAPI('get', '/cluster/resources?type=vm');
+        if (is_array($response['data'] ?? null) && ($response['success'] ?? true) !== false) {
+            return array_values(array_filter($response['data'], static function ($guest) use ($node) {
+                return is_array($guest) && isset($guest['vmid'], $guest['node'])
+                    && in_array($guest['type'] ?? '', ['qemu', 'lxc'], true)
+                    && ($node === null || $node === $guest['node']);
+            }));
+        }
+        if ($node === null) throw new RuntimeException('Proxmox-Inventar nicht verfügbar.');
+        $guests = [];
+        $available = false;
+        foreach (['qemu', 'lxc'] as $type) {
+            $result = $this->ProxmoxAPI('get', '/nodes/' . rawurlencode($node) . '/' . $type);
+            if (!is_array($result['data'] ?? null) || ($result['success'] ?? true) === false) continue;
+            $available = true;
+            foreach ($result['data'] as $guest) {
+                if (is_array($guest) && isset($guest['vmid'])) $guests[] = $guest + ['type' => $type, 'node' => $node];
+            }
+        }
+        if (!$available) throw new RuntimeException('Proxmox-Inventar nicht verfügbar.');
+        return $guests;
+    }
+
     public function getProxmoxVMs() {
         $apiCheck = $this->checkAPIEnabled('proxmox');
         if ($apiCheck !== true) {
@@ -7657,7 +7690,7 @@ class ServiceManager {
 // MODULE HELPER FUNCTIONS
 function getAllModules() {
     $modules = [];
-    $module_dir = __DIR__ . '/module/';
+    $module_dir = __DIR__ . '/src/module/';
     
     if (!is_dir($module_dir)) {
         return $modules;
@@ -7695,6 +7728,10 @@ function getAllModules() {
                 $config = array_merge($config, $module_config);
             }
             
+            $configured = function_exists('getPluginConfig') ? getPluginConfig($module_key) : null;
+            if (is_array($configured)) {
+                $config = array_replace($config, $configured, ['path' => $dir]);
+            }
             $modules[$module_key] = $config;
         }
     }

@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-modules-tab" data-bs-toggle="tab" data-bs-target="#tab-modules" type="button" role="tab" aria-controls="tab-modules" aria-selected="false">
-                                <?= t('modules'); ?>
+                                Modulrechte für Gruppen
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
@@ -93,57 +93,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
                     <div class="tab-content" id="settingsTabContent">
                         <!-- Allgemein -->
                         <div class="tab-pane fade show active" id="tab-general" role="tabpanel" aria-labelledby="tab-general-tab">
+                            <?php $settings = SystemConfiguration::get(); ?>
                             <form id="general-settings-form" enctype="multipart/form-data" action="?option=submit&mode=save_settings">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="input-group input-group-sm mb-3">
-                                            <span class="input-group-text" id="inputGroup-sizing-sm"><?= t('site_title'); ?>:</span>
-                                            <input type="text" class="form-control" aria-label="Sizing site_title input" aria-describedby="inputGroup-sizing-sm" name="site_title" id="site_title" value="<?= htmlspecialchars(SystemConfiguration::get()['site_title'], ENT_QUOTES, 'UTF-8') ?>" required maxlength="255">
-                                        </div>
-
-                                        <div class="input-group input-group-sm mb-3">
-                                            <span class="input-group-text" id="inputGroup-sizing-sm"><?= t('logo'); ?>:</span>
-                                            <input type="file" disabled name="logo" id="logo formFile" class="form-control" type="file">
-                                        </div>
-
-                                        <div class="input-group input-group-sm mb-3">
-                                            <span class="input-group-text" id="inputGroup-sizing-sm"><?= t('favicon'); ?>:</span>
-                                            <input type="file" disabled name="favicon" id="favicon formFile" class="form-control" type="file">
-                                        </div>
-
-                                        <div class="input-group input-group-sm mb-3">
-                                            <label class="input-group-text" for="mode"><?= t('mode'); ?>:
+                                <div class="row g-4">
+                                    <div class="col-lg-7">
+                                        <div class="dashboard-fields">
+                                            <label class="form-label">Seitentitel
+                                                <input type="text" class="form-control" name="site_title" id="site_title"
+                                                    value="<?= htmlspecialchars($settings['site_title'], ENT_QUOTES, 'UTF-8') ?>" required maxlength="255">
+                                            </label>
+                                            <div class="row g-3">
+                                                <label class="form-label col-sm-6"><?= t('logo') ?>
+                                                    <input type="file" disabled name="logo" id="logo" class="form-control">
+                                                </label>
+                                                <label class="form-label col-sm-6"><?= t('favicon') ?>
+                                                    <input type="file" disabled name="favicon" id="favicon" class="form-control">
+                                                </label>
+                                            </div>
+                                            <label class="form-label"><?= t('mode') ?>
                                                 <select name="mode" id="mode" class="form-select">
-                                                    <option value="live" <?= SystemConfiguration::get()['mode']==='live'?'selected':'' ?>><?= t('live_mode'); ?></option>
-                                                    <option value="database" <?= SystemConfiguration::get()['mode']==='database'?'selected':'' ?>><?= t('database_mode'); ?></option>
+                                                    <option value="live" <?= $settings['mode'] === 'live' ? 'selected' : '' ?>><?= t('live_mode') ?></option>
+                                                    <option value="database" <?= $settings['mode'] === 'database' ? 'selected' : '' ?>><?= t('database_mode') ?></option>
                                                 </select>
                                             </label>
+                                            <p id="db-mode-hint" class="text-body-secondary small"><?= t('db_mode_hint') ?></p>
+                                            <div class="row g-3">
+                                                <label class="form-label col-sm-6">Kundenbereich · Sitzung (Minuten)
+                                                    <input class="form-control" type="number" name="session_timeout" id="session-timeout"
+                                                        value="<?= (int) $settings['session_timeout'] ?>" min="1" max="1440">
+                                                </label>
+                                                <label class="form-label col-sm-6"><?= t('auto_refresh_interval') ?>
+                                                    <input class="form-control" type="number" name="refresh_interval" id="refresh-interval"
+                                                        value="<?= (int) $settings['refresh_interval'] ?>" min="10" max="300">
+                                                </label>
+                                            </div>
                                         </div>
-                                        <div id="db-mode-hint" class="alert alert-info" role="alert">
-                                            <?= t('db_mode_hint'); ?>
-                                        </div>
+                                        <button type="submit" class="btn dashboard-primary-button mt-3"><?= t('save_button') ?></button>
+                                        <span class="ms-2" id="general-settings-status" role="status"></span>
                                     </div>
-                                    <!-- Erweiterung: Session-Timeout und Auto-Refresh -->
-                                    <div class="col-md-2">
-                                        <div class="settings-advanced input-group input-group-sm mb-3">
-                                            <label class="input-group-text" for="session-timeout"><?= t('session_timeout'); ?>:</label>
-                                            <input type="number" name="session_timeout" id="session-timeout" value="<?= SystemConfiguration::get()['session_timeout'] ?>" min="1" max="1440">
-                                        </div>  
-                                        <div class="settings-advanced input-group input-group-sm mb-3">
-                                            <label class="input-group-text" for="refresh-interval"><?= t('auto_refresh_interval'); ?>:</label>
-                                            <input type="number" name="refresh_interval" id="refresh-interval" value="<?= SystemConfiguration::get()['refresh_interval'] ?>" min="10" max="300">
-                                        </div>
-                                    </div>
-                                    <!-- Erweiterung: Systemstatus -->
-                                    <div class="col-md-6">
-                                        <div class="settings-status ">
-                                            <strong><?= t('system_status'); ?>:</strong><br>
-                                            <span><strong><?= t('cache_status'); ?>:</strong> <span class="badge bg-success ms-2"><?= t('active'); ?></span></span><br>
-                                            <span><strong><?= t('api_connections'); ?>:</strong> <span class="badge bg-success ms-2">Nicht geprüft</span></span><br>
-                                            <span><strong><?= t('last_update'); ?>:</strong> <span class="text-muted ms-2" id="last-update">-</span></span>
-                                        </div>
-                                        <button type="submit" class="btn btn-primary"><?= t('save_button'); ?></button>
-                                        <span id="general-settings-status"></span>
+                                    <div class="col-lg-5">
+                                        <section class="dashboard-panel settings-status">
+                                            <h3 class="fs-6"><?= t('system_status') ?></h3>
+                                            <dl class="dashboard-details mb-0">
+                                                <div><dt>Admin-Sitzung bei Inaktivität</dt><dd><?= (int) (HttpSecurity::BACKEND_TIMEOUT / 60) ?> Minuten</dd></div>
+                                                <div><dt><?= t('cache_status') ?></dt><dd><?= t('active') ?></dd></div>
+                                                <div><dt><?= t('api_connections') ?></dt><dd>Nicht geprüft</dd></div>
+                                                <div><dt><?= t('last_update') ?></dt><dd id="last-update">–</dd></div>
+                                            </dl>
+                                        </section>
                                     </div>
                                 </div>
                             </form>
@@ -155,7 +152,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
                             <div class="table-responsive"><table class="table"><caption>Konfigurierte Provider</caption><thead><tr><th scope="col">Anbieter</th><th scope="col">Adresse</th><th scope="col">Aktiviert</th></tr></thead><tbody>
                             <?php foreach (['Proxmox'=>['PROXMOX_HOST','PROXMOX_USEING'],'ISPConfig'=>['ISPCONFIG_HOST','ISPCONFIG_USEING'],'OVH'=>['OVH_ENDPOINT','OVH_USEING'],'OGP'=>['OGP_HOST','OGP_USEING']] as $name=>$fields): ?>
                             <tr><td><?= htmlspecialchars($name) ?></td><td><?= htmlspecialchars((string)constant('Config::'.$fields[0])) ?></td><td><?= constant('Config::'.$fields[1])?'Ja':'Nein' ?></td></tr>
-                            <?php endforeach; ?></tbody></table></div>
+                            <?php endforeach; ?>
+                            <?php if ($pluginManager->getModule('portainer')): ?>
+                                <tr><td>Portainer</td><td><a href="?option=portainer">Verbindung im Portainer-Modul</a></td><td>Ja</td></tr>
+                            <?php endif; ?>
+                            </tbody></table></div>
                         </div>
                         <!-- API-Zugangsdaten Ende -->
                         <!-- Module -->

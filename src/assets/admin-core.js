@@ -2,6 +2,18 @@
  * Admin Dashboard Core JavaScript
  */
 
+async function requestDashboardAdmin(action, data = {}) {
+    const body = new URLSearchParams({ ...data, action, core: 'admin' });
+    const response = await fetch('index.php', { method: 'POST', body });
+    if (response.status === 401) {
+        location.assign('login.php');
+        throw new Error('Die Sitzung ist abgelaufen.');
+    }
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Die Anfrage ist fehlgeschlagen.');
+    return result;
+}
+
 // Admin Section Management
 function showAdminSection(section, element) {
     // Hide all sections
@@ -65,7 +77,7 @@ async function loadResource(type) {
     contentEl.innerHTML = '<div class="loading">Lade ' + type + '...</div>';
     
     try {
-        const result = await AdminCore.makeRequest('get_resources', { type: type });
+        const result = await requestDashboardAdmin('get_resources', { type: type });
         
         if (result.success) {
             contentEl.innerHTML = result.data.html || '<div class="no-data">Keine Daten</div>';
@@ -102,147 +114,36 @@ function filterResource(type, searchValue) {
     });
 }
 
-// Refresh All Stats
-async function refreshAllStats() {
-    showNotification('Aktualisiere alle Statistiken...', 'info');
-    
-    try {
-        const result = await AdminCore.makeRequest('refresh_all_stats');
-        
-        if (result.success) {
-            // Update stat cards
-            for (const [key, stat] of Object.entries(result.data)) {
-                const countEl = document.getElementById(key + '-count');
-                if (countEl) {
-                    countEl.textContent = stat.count;
-                }
-                
-                // Update status if exists
-                const card = document.querySelector(`[data-stat="${key}"]`);
-                if (card && stat.status_text) {
-                    let statusEl = card.querySelector('.stat-status');
-                    if (!statusEl) {
-                        statusEl = document.createElement('div');
-                        statusEl.className = 'stat-status';
-                        card.appendChild(statusEl);
-                    }
-                    statusEl.textContent = stat.status_text;
-                    statusEl.className = 'stat-status ' + stat.status;
-                }
-            }
-            
-            showNotification('Statistiken erfolgreich aktualisiert', 'success');
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
+let statisticsInFlight = false;
+async function refreshAllStats(quiet = false) {
+    const cards = [...document.querySelectorAll('[data-stat]')].filter(card => card.dataset.stat !== 'storage');
+    if (statisticsInFlight || cards.length === 0) return;
+    statisticsInFlight = true;
+    const update = async card => {
+        const key = card.dataset.stat;
+        const status = card.querySelector('.stat-status');
+        try {
+            const result = await requestDashboardAdmin(quiet ? 'get_dashboard_stats' : 'refresh_all_stats', { stat: key });
+            const stat = result.data?.[key];
+            if (!result.success || !stat) throw new Error('Daten nicht verfügbar');
+            document.getElementById(key + '-count').textContent = stat.count;
+            status.textContent = stat.status_text;
+            status.className = 'stat-status ' + stat.status;
+            return stat.status !== 'error';
+        } catch {
+            status.textContent = 'Abruf fehlgeschlagen';
+            status.className = 'stat-status error';
+            return false;
         }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
+    };
+    const results = await Promise.all(cards.map(update));
+    statisticsInFlight = false;
+    if (!quiet) {
+        const ok = results.every(Boolean);
+        showNotification(ok ? 'Kennzahlen aktualisiert' : 'Einige Kennzahlen sind derzeit nicht verfügbar.', ok ? 'success' : 'warning');
     }
 }
 
-// Clear Cache
-async function clearCache() {
-    if (!confirm('Cache wirklich leeren?')) return;
-    
-    try {
-        const result = await AdminCore.makeRequest('clear_cache');
-        
-        if (result.success) {
-            showNotification('Cache erfolgreich geleert', 'success');
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
-}
-
-// Test All Connections
-async function testAllConnections() {
-    showNotification('Teste alle Verbindungen...', 'info');
-    
-    try {
-        const result = await AdminCore.makeRequest('test_connections');
-        
-        if (result.success) {
-            let message = 'Verbindungstests:\n';
-            for (const [service, test] of Object.entries(result.data)) {
-                message += `\n${service}: ${test.status === 'success' ? '✅' : '❌'} ${test.message}`;
-            }
-            alert(message);
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
-}
-
-// VM Control
-async function controlVM(node, vmid, action) {
-    if (!confirm(`VM ${vmid} wirklich ${action}?`)) return;
-    
-    try {
-        const result = await AdminCore.makeRequest('control_vm', {
-            node: node,
-            vmid: vmid,
-            action: action
-        });
-        
-        if (result.success) {
-            showNotification(`VM ${vmid} ${action} erfolgreich`, 'success');
-            // Reload VMs after 2 seconds
-            setTimeout(() => loadResource('vms'), 2000);
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
-}
-
-// Delete VM
-async function deleteVM(node, vmid) {
-    if (!confirm(`VM ${vmid} wirklich LÖSCHEN? Diese Aktion kann nicht rückgängig gemacht werden!`)) return;
-    
-    try {
-        const result = await AdminCore.makeRequest('delete_vm', {
-            node: node,
-            vmid: vmid
-        });
-        
-        if (result.success) {
-            showNotification(`VM ${vmid} wurde gelöscht`, 'success');
-            loadResource('vms');
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
-}
-
-// Delete Website
-async function deleteWebsite(domainId) {
-    if (!confirm('Website wirklich löschen?')) return;
-    
-    try {
-        const result = await AdminCore.makeRequest('delete_website', {
-            domain_id: domainId
-        });
-        
-        if (result.success) {
-            showNotification('Website wurde gelöscht', 'success');
-            loadResource('websites');
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
-}
-
-// Plugin Management
 function openPlugin(pluginKey) {
     window.location.assign('?option=modules&mod=' + encodeURIComponent(pluginKey));
 }
@@ -252,23 +153,26 @@ function closePlugin() {
 }
 
 async function togglePlugin(pluginKey, enable) {
-    try {
-        const result = await AdminCore.makeRequest('toggle_plugin', {
-            plugin: pluginKey,
-            enable: enable
-        });
-        
-        if (result.success) {
-            showNotification('Plugin ' + (enable ? 'aktiviert' : 'deaktiviert'), 'success');
-            // Reload page to apply changes
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            showNotification('Fehler: ' + result.error, 'error');
-        }
-    } catch (error) {
-        showNotification('Netzwerkfehler', 'error');
-    }
+    const result = await requestDashboardAdmin('toggle_plugin', {
+        plugin_key: pluginKey,
+        enabled: enable ? '1' : '0',
+    });
+    if (!result.success) throw new Error(result.error || 'Modulstatus konnte nicht gespeichert werden.');
+    location.reload();
 }
+
+document.addEventListener('change', async event => {
+    const control = event.target;
+    if (!control.matches('[data-module-toggle]')) return;
+    control.disabled = true;
+    try {
+        await togglePlugin(control.dataset.moduleToggle, control.checked);
+    } catch (error) {
+        control.checked = !control.checked;
+        control.disabled = false;
+        showNotification(error.message, 'error');
+    }
+});
 
 // Activity Logs
 async function loadLogs() {
@@ -283,7 +187,7 @@ async function loadLogs() {
             date: document.getElementById('log-date').value
         };
         
-        const result = await AdminCore.makeRequest('get_activity_logs', filters);
+        const result = await requestDashboardAdmin('get_activity_logs', filters);
         
         if (result.success) {
             contentEl.innerHTML = result.data.html || '<div class="no-data">Keine Logs gefunden</div>';
@@ -309,7 +213,7 @@ async function saveSettings() {
     });
     
     try {
-        const result = await AdminCore.makeRequest('save_settings', settings);
+        const result = await requestDashboardAdmin('save_settings', settings);
         
         if (result.success) {
             showNotification('Einstellungen gespeichert', 'success');
@@ -346,18 +250,14 @@ function showNotification(message, type = 'info') {
     }, 5000);
 }
 
-// Initialize on load
 document.addEventListener('DOMContentLoaded', function() {
-    // Load initial stats
-    refreshAllStats();
-    
-    // Auto-refresh stats if enabled
-    if (window.dashboardConfig && window.dashboardConfig.refresh_interval) {
-        setInterval(refreshAllStats, window.dashboardConfig.refresh_interval * 1000);
+    if (!document.querySelector('[data-stat]')) return;
+    refreshAllStats(true);
+    if (window.dashboardConfig?.refresh_interval) {
+        setInterval(() => {
+            if (!document.hidden) refreshAllStats(true);
+        }, Math.max(30, window.dashboardConfig.refresh_interval) * 1000);
     }
-    
-    // Initialize tooltips, charts, etc.
-    console.log('Admin Dashboard initialized');
 });
 
 // Legacy support for old function calls

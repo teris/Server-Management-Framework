@@ -38,31 +38,10 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
     <div class="col-12">
         <div class="card">
             <div class="card-header">
-                <h2 class="mb-0"><i class="bi bi-graph-up"></i> <?= t('overview') ?></h2>
+                <h2 class="mb-0"><i class="bi bi-graph-up"></i> <?= t('administration') ?></h2>
             </div>
             <div class="card-body">
-                <!-- Statistik-Karten -->
-                <div class="row mb-4">
-                    <?php foreach ($dashboardStats as $key => $stat): ?>
-                    <div class="col-md-3 col-sm-6 mb-3">
-                        <div class="card border-0 bg-light" data-stat="<?= $key ?>">
-                            <div class="card-body text-center">
-                                <h5 class="card-title text-muted"><?= htmlspecialchars($stat['label']) ?></h5>
-                                <div class="display-6 fw-bold text-primary" id="<?= $key ?>-count"><?= $stat['count'] ?></div>
-                                <?php if (isset($stat['status'])): ?>
-                                <span class="badge bg-<?= $stat['status'] === 'running' ? 'success' : ($stat['status'] === 'stopped' ? 'danger' : 'warning') ?>">
-                                    <?= $stat['status_text'] ?>
-                                </span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
-                
-                <!-- Admin-Navigation -->
                 <div class="mb-4">
-                    <h3><i class="bi bi-gear"></i> <?= t('administration') ?></h3>
                     <ul class="nav nav-tabs" id="adminTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#admin-overview" type="button" role="tab">
@@ -125,26 +104,10 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
                         </div>
                     </div>
                                     
-                    <!-- Plugin-Verwaltung -->
                     <div class="tab-pane fade" id="admin-plugins" role="tabpanel">
-                        <h4><?= t('available_plugins') ?></h4>
-                        <div class="row">
-                            <?php foreach ($pluginManager->getEnabledPlugins() as $plugin_key => $plugin_info): ?>
-                            <div class="col-md-6 col-lg-4 mb-3">
-                                <div class="card h-100">
-                                    <div class="card-body">
-                                        <h5 class="card-title"><?= htmlspecialchars($plugin_info['name'] ?? $plugin_key) ?></h5>
-                                        <p class="card-text text-muted"><?= htmlspecialchars($plugin_info['description'] ?? t('no_description_available')) ?></p>
-                                        <a href="?option=<?= $plugin_key ?>" class="btn btn-primary btn-sm">
-                                            <i class="bi bi-box-arrow-up-right"></i> <?= t('open') ?>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                            <?php endforeach; ?>
-                        </div>
+                        <a href="?option=modules" class="btn btn-outline-secondary">Zur Modulverwaltung</a>
                     </div>
-                    
+
                     <!-- Logs -->
                     <div class="tab-pane fade" id="admin-logs" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">

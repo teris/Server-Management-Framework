@@ -32,14 +32,19 @@ class AdminHandler {
             switch ($action) {
                 // Dashboard Stats
                 case 'get_dashboard_stats':
-                    return $this->success($this->adminCore->getDashboardStats());
+                    $key = is_string($data['stat'] ?? null) ? $data['stat'] : null;
+                    return $this->success($this->adminCore->getDashboardStats($key));
                 
                 // Ressourcen-Management
                 case 'get_resources':
                     return $this->getResources($data);
                 
                 case 'refresh_all_stats':
-                    return $this->refreshAllStats();
+                    return $this->success($this->adminCore->getDashboardStats(
+                        is_string($data['stat'] ?? null) ? $data['stat'] : null, true));
+
+                case 'get_ip_inventory':
+                    return $this->success($this->adminCore->getIpInventory(($data['details'] ?? '') === '1'));
                 
                 // VM-Aktionen
                 case 'control_vm':
@@ -516,24 +521,22 @@ class AdminHandler {
      * Plugin umschalten
      */
     private function togglePlugin($data) {
-        if (!isset($data['plugin_key']) || !isset($data['enabled'])) {
-            return $this->error('Fehlende Parameter');
+        $module = $data['plugin_key'] ?? $data['plugin'] ?? null;
+        $value = $data['enabled'] ?? $data['enable'] ?? null;
+        if (!is_string($module) || !in_array($value, ['1', '0', 'true', 'false', true, false], true)) {
+            return $this->error('Modul und gewünschten Status angeben.');
         }
-        
         try {
-            // Plugin-Status in der Konfiguration ändern
-            $config = getModuleConfig($data['plugin_key']);
-            $config['enabled'] = (bool) $data['enabled'];
-            
-            // TODO: Konfiguration speichern
-            $this->log("Plugin {$data['plugin_key']} " . ($data['enabled'] ? 'enabled' : 'disabled'));
-            
-            return $this->success(null, 'Plugin-Status geändert');
-        } catch (Exception $e) {
-            return $this->error($e->getMessage());
+            require_once __DIR__ . '/ResourceAccess.php';
+            HttpSecurity::requireCsrf();
+            $enabled = in_array($value, ['1', 'true', true], true);
+            SystemConfiguration::setModuleEnabled($module, $enabled);
+            return $this->success(['enabled' => $enabled], 'Modulstatus gespeichert');
+        } catch (Exception $error) {
+            return $this->error($error->getMessage());
         }
     }
-    
+
     /**
      * Plugin-Liste abrufen
      */
@@ -547,7 +550,7 @@ class AdminHandler {
                 $list[] = [
                     'key' => $key,
                     'name' => $plugin['name'] ?? $key,
-                    'enabled' => in_array($key, $enabled),
+                    'enabled' => isset($enabled[$key]),
                     'description' => $plugin['description'] ?? ''
                 ];
             }

@@ -73,8 +73,8 @@ class AdminCore {
      * Hole Dashboard-Statistiken
      * @return array Dashboard-Statistiken als Array
      */
-    public function getDashboardStats(): array {
-        $stats = [
+    public static function dashboardStatDefaults(): array {
+        return [
             'vms' => [
                 'label' => 'Virtuelle Maschinen',
                 'count' => 0,
@@ -118,189 +118,120 @@ class AdminCore {
                 'status_text' => ''
             ]
         ];
-        
-        // VMs zählen (Proxmox)
-        try {
-            $vms = $this->serviceManager->getProxmoxVMs();
-            $stats['vms']['count'] = count($vms);
-            
-            $running = 0;
-            foreach ($vms as $vm) {
-                // Robuste Behandlung von VM-Objekten und Arrays
-                $status = null;
-                
-                if (is_object($vm)) {
-                    // Versuche verschiedene Eigenschaftsnamen mit sicherer Abfrage
-                    $status = $this->safeGetProperty($vm, 'status');
-                    if ($status === null) {
-                        $status = $this->safeGetProperty($vm, 'state');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetProperty($vm, 'vm_status');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetProperty($vm, 'vm_state');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetProperty($vm, 'running_state');
-                    }
-                    
-                    // Versuche Methodenaufruf als Fallback
-                    if ($status === null && method_exists($vm, 'getStatus')) {
-                        try {
-                            $status = $vm->getStatus();
-                        } catch (Exception $e) {
-                            error_log("Error calling getStatus method: " . $e->getMessage());
-                            $status = null;
-                        }
-                    }
-                } elseif (is_array($vm)) {
-                    $status = $this->safeGetArrayValue($vm, 'status');
-                    if ($status === null) {
-                        $status = $this->safeGetArrayValue($vm, 'state');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetArrayValue($vm, 'vm_status');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetArrayValue($vm, 'vm_state');
-                    }
-                    if ($status === null) {
-                        $status = $this->safeGetArrayValue($vm, 'running_state');
-                    }
-                }
-                
-                // Status normalisieren und prüfen
-                if ($status !== null) {
-                    $status = strtolower(trim((string)$status));
-                    if (in_array($status, ['running', 'active', 'started', 'up', 'online', '1', 'true'])) {
-                        $running++;
-                    }
-                }
+    }
+
+    public static function dashboardPreview(): array {
+        $stats = self::dashboardStatDefaults();
+        $loaders = self::dashboardSources();
+        foreach ($stats as $key => &$stat) {
+            $stat['count'] = '–';
+            $stat['status'] = 'pending';
+            $stat['status_text'] = 'Wird geladen';
+            if (isset($loaders[$key])) {
+                $cached = self::readDashboardCache($key);
+                if ($cached) $stat = $cached['value'];
             }
-            $stats['vms']['status_text'] = "$running laufend";
-        } catch (Exception $e) {
-            $stats['vms']['status'] = 'error';
-            $stats['vms']['status_text'] = 'Fehler';
-            error_log("Error getting VMs: " . $e->getMessage());
         }
-        
-        // Websites zählen (ISPConfig)
-        try {
-            $websites = $this->serviceManager->getISPConfigWebsites();
-            $stats['websites']['count'] = count($websites);
-            
-            $active = 0;
-            foreach ($websites as $site) {
-                // Robuste Behandlung von Website-Objekten und Arrays
-                $is_active = false;
-                
-                if (is_object($site)) {
-                    // Versuche verschiedene Eigenschaftsnamen mit sicherer Abfrage
-                    $active_val = $this->safeGetProperty($site, 'active');
-                    if ($active_val !== null) {
-                        $is_active = ($active_val === 'y' || $active_val === true || $active_val === 1);
-                    }
-                    
-                    if (!$is_active) {
-                        $status_val = $this->safeGetProperty($site, 'status');
-                        if ($status_val !== null) {
-                            $is_active = ($status_val === 'active' || $status_val === 'y' || $status_val === 1);
-                        }
-                    }
-                    
-                    if (!$is_active) {
-                        $enabled_val = $this->safeGetProperty($site, 'enabled');
-                        if ($enabled_val !== null) {
-                            $is_active = ($enabled_val === 'y' || $enabled_val === true || $enabled_val === 1);
-                        }
-                    }
-                    
-                    if (!$is_active) {
-                        $is_active_val = $this->safeGetProperty($site, 'is_active');
-                        if ($is_active_val !== null) {
-                            $is_active = ($is_active_val === 'y' || $is_active_val === true || $is_active_val === 1);
-                        }
-                    }
-                } elseif (is_array($site)) {
-                    $active_val = $this->safeGetArrayValue($site, 'active');
-                    if ($active_val !== null) {
-                        $is_active = ($active_val === 'y' || $active_val === true || $active_val === 1);
-                    }
-                    
-                    if (!$is_active) {
-                        $status_val = $this->safeGetArrayValue($site, 'status');
-                        if ($status_val !== null) {
-                            $is_active = ($status_val === 'active' || $status_val === 'y' || $status_val === 1);
-                        }
-                    }
-                    
-                    if (!$is_active) {
-                        $enabled_val = $this->safeGetArrayValue($site, 'enabled');
-                        if ($enabled_val !== null) {
-                            $is_active = ($enabled_val === 'y' || $enabled_val === true || $enabled_val === 1);
-                        }
-                    }
-                }
-                
-                if ($is_active) {
-                    $active++;
-                }
-            }
-            $stats['websites']['status_text'] = "$active aktiv";
-        } catch (Exception $e) {
-            $stats['websites']['status'] = 'error';
-            $stats['websites']['status_text'] = 'Fehler';
-            error_log("Error getting websites: " . $e->getMessage());
-        }
-        
-        // Datenbanken zählen (ISPConfig)
-        try {
-            $databases = $this->serviceManager->getISPConfigDatabases();
-            $stats['databases']['count'] = count($databases);
-            $stats['databases']['status_text'] = "Alle aktiv";
-        } catch (Exception $e) {
-            $stats['databases']['status'] = 'error';
-            $stats['databases']['status_text'] = 'Fehler';
-            error_log("Error getting databases: " . $e->getMessage());
-        }
-        
-        // E-Mails zählen (ISPConfig)
-        try {
-            $emails = $this->serviceManager->getISPConfigEmails();
-            $stats['emails']['count'] = count($emails);
-            $stats['emails']['status_text'] = "Alle aktiv";
-        } catch (Exception $e) {
-            $stats['emails']['status'] = 'error';
-            $stats['emails']['status_text'] = 'Fehler';
-            error_log("Error getting emails: " . $e->getMessage());
-        }
-        
-        // Domains zählen (OVH)
-        try {
-            $domains = $this->serviceManager->getOVHDomains();
-            $stats['domains']['count'] = count($domains);
-            $stats['domains']['status_text'] = "Alle aktiv";
-        } catch (Exception $e) {
-            $stats['domains']['status'] = 'error';
-            $stats['domains']['status_text'] = 'Fehler';
-            error_log("Error getting domains: " . $e->getMessage());
-        }
-        
-        // Speicher-Info
-        try {
-            $diskUsage = $this->getDiskUsage();
-            $stats['storage']['count'] = $diskUsage['formatted'];
-            $stats['storage']['status_text'] = $diskUsage['percent'] . '% genutzt';
-        } catch (Exception $e) {
+        unset($stat);
+        $disk = dirname(__DIR__);
+        $total = function_exists('disk_total_space') ? @disk_total_space($disk) : false;
+        $free = function_exists('disk_free_space') ? @disk_free_space($disk) : false;
+        if ($total > 0 && $free !== false) {
+            $stats['storage']['count'] = number_format(($total - $free) / (1024 ** 3), 1, ',', '.') . ' GB';
+            $stats['storage']['status_text'] = round(100 * ($total - $free) / $total) . ' % belegt';
+            $stats['storage']['status'] = 'normal';
+        } else {
+            $stats['storage']['status_text'] = 'Vom Hosting nicht verfügbar';
             $stats['storage']['status'] = 'error';
-            $stats['storage']['status_text'] = 'Fehler';
-            error_log("Error getting disk usage: " . $e->getMessage());
         }
-        
         return $stats;
     }
-    
+
+    private static function dashboardSources(): array {
+        return ['vms' => 'Proxmox', 'websites' => 'ISPConfig', 'databases' => 'ISPConfig',
+            'emails' => 'ISPConfig', 'domains' => 'OVH'];
+    }
+
+    private static function dashboardCachePath(string $key): string {
+        global $modus_type;
+        $mode = $modus_type['modus'] ?? 'api';
+        return HttpSecurity::privateDirectory('cache') . '/dashboard-' . hash('sha256', $mode . ':' . $key) . '.json';
+    }
+
+    private static function readDashboardCache(string $key): ?array {
+        $path = self::dashboardCachePath($key);
+        $entry = is_file($path) ? json_decode((string) @file_get_contents($path), true) : null;
+        return is_array($entry) && isset($entry['saved'], $entry['value']['count']) ? $entry : null;
+    }
+
+    public function getDashboardStats(?string $only = null, bool $refresh = false): array {
+        global $modus_type;
+        $stats = self::dashboardPreview();
+        if ($only !== null) {
+            if (!isset($stats[$only])) throw new InvalidArgumentException('Unbekannte Kennzahl.');
+            $stats = [$only => $stats[$only]];
+        }
+        $cachedMode = in_array($modus_type['modus'] ?? 'api', ['database', 'mysql'], true);
+        $methods = [
+            'websites' => 'getISPConfigWebsites', 'databases' => 'getISPConfigDatabases',
+            'emails' => 'getISPConfigEmails', 'domains' => 'getOVHDomains'
+        ];
+        foreach (array_intersect_key(self::dashboardSources(), $stats) as $key => $provider) {
+            $previous = self::readDashboardCache($key);
+            if (!$refresh && $previous && time() - $previous['saved'] < 60) continue;
+            $stat = $stats[$key];
+            try {
+                if ($key === 'vms') {
+                    $rows = $this->proxmoxGuests();
+                } elseif ($key === 'domains' && !$cachedMode) {
+                    $rows = $this->serviceManager->OvhAPI('get', '/domain');
+                } else {
+                    $rows = $this->serviceManager->{$methods[$key]}();
+                }
+                if (!is_array($rows) || ($rows['success'] ?? true) === false
+                    || (($key === 'domains' && !$cachedMode) && !array_is_list($rows))) {
+                    throw new RuntimeException('Anbieterantwort nicht verfügbar');
+                }
+                $stat['count'] = count($rows);
+                $stat['status'] = 'normal';
+                $stat['status_text'] = $cachedMode ? 'Datenbanksynchronisation' : $provider;
+                if ($key === 'vms') {
+                    $containers = count(array_filter($rows, static fn(array $row) => $row['type'] === 'lxc'));
+                    $stat['status_text'] = (count($rows) - $containers) . ' VMs · ' . $containers . ' LXC'
+                        . ($cachedMode ? ' · Datenbank' : '');
+                }
+            } catch (Throwable $error) {
+                $stat['status'] = 'error';
+                $stat['status_text'] = $previous && $stat['count'] !== '–'
+                    ? 'Letzter Stand · Abruf fehlgeschlagen' : $provider . ' nicht verfügbar';
+                error_log('Dashboard provider failed: ' . $key . ' ' . get_class($error));
+            }
+            $stats[$key] = $stat;
+            $path = self::dashboardCachePath($key);
+            $temp = tempnam(dirname($path), 'stat-');
+            if ($temp !== false) {
+                if (file_put_contents($temp, HttpSecurity::encode(['saved' => time(), 'value' => $stat])) === false
+                    || !rename($temp, $path)) unlink($temp);
+            }
+        }
+        return $stats;
+    }
+
+    private function proxmoxGuests(): array {
+        global $modus_type;
+        if (in_array($modus_type['modus'] ?? 'api', ['mysql', 'database'], true)) {
+            return array_map(static fn(array $row) => $row + ['type' => 'qemu'], $this->getVMs());
+        }
+        $rows = $this->serviceManager->getProxmoxGuests();
+        return array_map(static fn(array $row) => $row + [
+            'cores' => $row['maxcpu'] ?? null,
+            'cpu_usage' => $row['cpu'] ?? null,
+            'memory' => $row['maxmem'] ?? null,
+            'memory_usage' => $row['mem'] ?? null,
+            'disk' => $row['maxdisk'] ?? null
+        ], $rows);
+    }
+
     /**
      * Hole Ressourcen-Daten
      */
@@ -332,7 +263,7 @@ class AdminCore {
     private function getVMs() {
         global $modus_type;
         try {
-            if ($modus_type['modus']  == 'mysql') {
+            if (in_array($modus_type['modus'] ?? 'api', ['mysql', 'database'], true)) {
                 $dbInstance = Database::getInstance();
                 $db = $dbInstance->getConnection();
                 if (!$db) {
@@ -357,22 +288,8 @@ class AdminCore {
                     ];
                 }
                 return $result;
-            } else {
-                $vms = $this->serviceManager->getProxmoxVMs();
-                $result = [];
-                foreach ($vms as $vm) {
-                    if (is_object($vm)) {
-                        if (method_exists($vm, 'toArray')) {
-                            $result[] = $vm->toArray();
-                        } else {
-                            $result[] = (array) $vm;
-                        }
-                    } else {
-                        $result[] = $vm;
-                    }
-                }
-                return $result;
             }
+            return $this->proxmoxGuests();
         } catch (Exception $e) {
             error_log("Error getting VMs: " . $e->getMessage());
             return [];
@@ -576,7 +493,7 @@ class AdminCore {
     private function getIP() {
         global $modus_type;
         try {
-            if ($modus_type['modus']  === 'mysql') {
+            if (in_array($modus_type['modus'] ?? 'api', ['mysql', 'database'], true)) {
                 // Aus der Datenbank lesen
                 $dbInstance = Database::getInstance();
                 $db = $dbInstance->getConnection();
@@ -611,50 +528,27 @@ class AdminCore {
         }
     }
 
-    /**
-     * Hole OGP Server-Liste
-     */
-    private function getOGPServers() {
-        try {
-            $servers = $this->serviceManager->getOGPServerList();
-
-            if (isset($servers['status']) && $servers['status'] == 200 && isset($servers['message'])) {
-                // Nach IP-Adresse sortieren
-                $serverList = $servers['message'];
-                usort($serverList, function($a, $b) {
-                    return ip2long($a['agent_ip']) - ip2long($b['agent_ip']);
-                });
-
-                return $serverList;
-            }
-            error_log("OGP Servers: No valid data returned");
-            return [];
-        } catch (Exception $e) {
-            error_log("Error getting OGP servers: " . $e->getMessage());
-            return [];
-        }
+    private function getOGPServers(): array {
+        return $this->getOGPServerRows('getOGPServerList');
     }
 
-    /**
-     * Hole OGP GameServer-Liste
-     */
-    private function getOGPGameServers() {
+    private function getOGPGameServers(): array {
+        return $this->getOGPServerRows('getOGPGameServers');
+    }
+
+    private function getOGPServerRows(string $method): array {
         try {
-            $gameServers = $this->serviceManager->getOGPGameServers();
-
-            if (isset($gameServers['status']) && $gameServers['status'] == 200 && isset($gameServers['message'])) {
-                // Nach IP-Adresse sortieren
-                $serverList = $gameServers['message'];
-                usort($serverList, function($a, $b) {
-                    return ip2long($a['agent_ip']) - ip2long($b['agent_ip']);
-                });
-
-                return $serverList;
+            $response = $this->serviceManager->{$method}();
+            if ((int) ($response['status'] ?? 0) !== 200 || !is_array($response['message'] ?? null)) {
+                return [];
             }
-            error_log("OGP GameServers: No valid data returned");
-            return [];
-        } catch (Exception $e) {
-            error_log("Error getting OGP game servers: " . $e->getMessage());
+            $rows = array_values(array_filter($response['message'], 'is_array'));
+            usort($rows, static function (array $a, array $b): int {
+                return strnatcasecmp((string) ($a['agent_ip'] ?? ''), (string) ($b['agent_ip'] ?? ''));
+            });
+            return $rows;
+        } catch (Exception $error) {
+            error_log('Unable to load OGP server list: ' . get_class($error));
             return [];
         }
     }
@@ -673,8 +567,11 @@ class AdminCore {
                 foreach ($architectures as $architecture) {
                     $gameList = $this->serviceManager->getOGPGamesList($system, $architecture);
                     
-                    if (isset($gameList['status']) && $gameList['status'] == 200 && isset($gameList['message'])) {
+                    if ((int) ($gameList['status'] ?? 0) === 200 && is_array($gameList['message'] ?? null)) {
                         foreach ($gameList['message'] as $game) {
+                            if (!is_array($game) || !isset($game['game_key'], $game['game_name'], $game['home_cfg_id'], $game['home_cfg_file'])) {
+                                continue;
+                            }
                             $gameKey = $game['game_key'];
                             if (!isset($games[$gameKey])) {
                                 $games[$gameKey] = [
@@ -689,7 +586,7 @@ class AdminCore {
                                 'home_cfg_file' => $game['home_cfg_file'],
                                 'system' => $system,
                                 'architecture' => $architecture,
-                                'mods' => isset($game['mods']) ? $game['mods'] : []
+                                'mods' => is_array($game['mods'] ?? null) ? $game['mods'] : []
                             ];
                             
                             $games[$gameKey]['variants'][] = $variant;
@@ -708,6 +605,45 @@ class AdminCore {
         }
     }
     
+    public function getIpInventory(bool $includeDetails = false): array {
+        global $modus_type;
+        $cached = in_array($modus_type['modus'] ?? 'api', ['mysql', 'database'], true);
+        $source = $cached ? 'Datenbanksynchronisation' : 'OVH';
+        $blocks = $cached ? array_keys($this->getIP()) : $this->serviceManager->OvhAPI('get', '/ip');
+        if (!is_array($blocks) || !array_is_list($blocks)) {
+            throw new RuntimeException('Die OVH-IP-Liste konnte nicht geladen werden. Prüfe den API-Zugriff auf /ip.');
+        }
+        $rows = [];
+        foreach ($blocks as $block) {
+            if (!is_string($block)) continue;
+            $ip = explode('/', $block, 2)[0];
+            if (filter_var($ip, FILTER_VALIDATE_IP) === false) continue;
+            $rows[$block] = ['block' => $block, 'ipReverse' => '', 'reverse' => '', 'macAddress' => '', 'type' => ''];
+        }
+        if (!$includeDetails || !$rows) return ['source' => $source, 'rows' => array_values($rows)];
+        $details = $cached ? $this->getIP() : $this->serviceManager->getOvhIP();
+        if (!is_array($details) || ($details['success'] ?? true) === false) {
+            throw new RuntimeException('Reverse-DNS-Daten konnten nicht geladen werden.');
+        }
+        $macs = $cached ? [] : $this->serviceManager->getCompleteVirtualMacInfo();
+        $macs = is_array($macs) && ($macs['success'] ?? true) !== false ? $macs : [];
+        $result = [];
+        foreach ($rows as $block => $row) {
+            $entries = $details[$block] ?? [];
+            if (!is_array($entries) || !$entries) {
+                $result[] = $row;
+                continue;
+            }
+            foreach ($entries as $address => $record) {
+                $address = $record['ipReverse'] ?? $address;
+                $mac = $this->findMacAndType($macs, $address);
+                $result[] = ['block' => $block, 'ipReverse' => $address, 'reverse' => $record['reverse'] ?? '',
+                    'macAddress' => $mac['macAddress'], 'type' => $mac['type']];
+            }
+        }
+        return ['source' => $source, 'rows' => $result];
+    }
+
     /**
      * Gibt eine kombinierte Liste aller IPs mit zugehörigem Reverse-DNS, MAC-Adresse und Typ zurück
      * Nur Einträge mit passender MAC-Adresse werden ausgegeben

@@ -1,6 +1,24 @@
 <?php
 if(PHP_SAPI!=='cli'&&(get_included_files()[0]??null)===__FILE__){http_response_code(404);exit;}
+require_once __DIR__ . '/MonitorState.php';
+
 final class SystemConfiguration {
+    private static ?array $moduleStates = null;
+
+    public static function moduleStates(): array {
+        return self::$moduleStates ??= (new MonitorState('config'))->get('module-states');
+    }
+
+    public static function setModuleEnabled(string $module, bool $enabled): void {
+        if (getPluginConfig($module) === null || !in_array($module, ResourceAccess::MODULES, true) ||
+            $module === 'file-editor') {
+            throw new InvalidArgumentException('Dieses Modul ist nicht umschaltbar.');
+        }
+        self::$moduleStates = (new MonitorState('config'))->change('module-states', static function (array &$states) use ($module, $enabled): array {
+            $states[$module] = $enabled;
+            return $states;
+        });
+    }
     private static function file():string{return HttpSecurity::privateDirectory('config').'/ui-settings.json';}
     public static function load():array{ $file=self::file();if(is_link($file))throw new RuntimeException('Settings symlink rejected');return is_file($file)?json_decode(file_get_contents($file),true,64,JSON_THROW_ON_ERROR):[]; }
     public static function apply():void{

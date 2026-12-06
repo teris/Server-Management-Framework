@@ -8,7 +8,9 @@ final class Identity {
         HttpSecurity::session();
         if (!in_array($realm, ['backend', 'customer'], true)) return null;
         $identity = $_SESSION['identities'][$realm] ?? null;
-        if (!is_array($identity) || time() - ($identity['last_activity'] ?? 0) > HttpSecurity::timeout()) {
+        $now = time();
+        $timeout = $realm === 'backend' ? HttpSecurity::BACKEND_TIMEOUT : HttpSecurity::timeout();
+        if (!is_array($identity) || $now - ($identity['last_activity'] ?? 0) >= $timeout) {
             self::clear($realm); return null;
         }
         $sql = $realm === 'backend'
@@ -20,12 +22,20 @@ final class Identity {
             self::clear($realm); return null;
         }
         $role = $realm === 'backend' ? $row['role'] : 'customer';
-        if (($_POST['action'] ?? '') !== 'heartbeat' && !isset($_GET['heartbeat'])) $_SESSION['identities'][$realm]['last_activity'] = time();
+        $action = $_POST['action'] ?? '';
+        $passive = $action === 'heartbeat' || isset($_GET['heartbeat']);
+        if ($realm === 'backend') {
+            $passive = $passive || (($_POST['core'] ?? '') === 'admin' && $action === 'get_dashboard_stats')
+                || (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+                    && in_array(basename(HttpSecurity::requestScript()), ['monitor.php', 'certificates.php'], true)
+                    && !isset($_GET['download']));
+        }
+        if (!$passive) $_SESSION['identities'][$realm]['last_activity'] = $now;
         $_SESSION['identities'][$realm]['role'] = $role;
         if ($realm === 'backend') {
             $_SESSION['user'] = ['id' => (int) $row['id'], 'username' => $row['username'], 'email' => $row['email'], 'full_name' => $row['full_name'], 'role' => $role];
             foreach ($_SESSION['user'] as $key => $value) $_SESSION[$key === 'id' ? 'user_id' : $key] = $value;
-            $_SESSION['last_activity'] = time();
+            $_SESSION['last_activity'] = $_SESSION['identities'][$realm]['last_activity'];
         } else {
             $_SESSION['customer_logged_in'] = true; $_SESSION['customer_id'] = (int) $row['id'];
             $_SESSION['customer_email'] = $row['email']; $_SESSION['customer_name'] = trim($row['first_name'] . ' ' . $row['last_name']);

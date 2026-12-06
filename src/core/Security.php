@@ -86,6 +86,8 @@ final class HttpSecurity {
         return max(60, min(86400, (int) ($system_config['session_timeout'] ?? 3600)));
     }
 
+    public const BACKEND_TIMEOUT = 900;
+
     public static function session() {
         if (session_status() === PHP_SESSION_ACTIVE) return;
         if (headers_sent()) throw new RuntimeException('Session must start before output');
@@ -93,7 +95,7 @@ final class HttpSecurity {
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.save_path', self::privateDirectory('sessions'));
-        ini_set('session.gc_maxlifetime', (string) self::timeout());
+        ini_set('session.gc_maxlifetime', (string) max(self::timeout(), self::BACKEND_TIMEOUT));
         ini_set('session.gc_probability', '1');
         ini_set('session.gc_divisor', '100');
         session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => self::isHttps(), 'httponly' => true, 'samesite' => 'Lax']);
@@ -130,14 +132,34 @@ final class HttpSecurity {
         } finally { flock($file, LOCK_UN); fclose($file); }
     }
 
-    public static function guardRequest() {
-        if (PHP_SAPI === 'cli') return;
-        $localPreview = PHP_SAPI === 'cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
-        if (!self::isHttps() && !$localPreview) throw new SecurityViolation('Für diese Anwendung ist HTTPS erforderlich.', 426);
+    private static function lockDuringRequest(): void {
         $lockPath = self::privateDirectory('locks') . '/deployment.lock';
         if (is_link($lockPath)) throw new RuntimeException('Deployment lock symlink rejected');
         self::$deploymentLock = fopen($lockPath, 'c');
         if (!self::$deploymentLock || !flock(self::$deploymentLock, LOCK_SH | LOCK_NB)) throw new SecurityViolation('Die Anwendung wird aktualisiert. Bitte später erneut versuchen.', 503);
+    }
+
+    public static function guardMonitorIngest(): void {
+        if (!self::isHttps() && !(PHP_SAPI === 'cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true))) {
+            throw new SecurityViolation('Für Agentenberichte ist HTTPS erforderlich.', 426);
+        }
+        if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'POST'], true)) {
+            throw new SecurityViolation('Methode nicht erlaubt.', 405);
+        }
+        self::lockDuringRequest();
+        $maintenance = self::privateDirectory('updates') . '/maintenance.json';
+        if (is_file($maintenance)) {
+            throw new SecurityViolation('Die Anwendung befindet sich im Wartungsmodus.', 503);
+        }
+        self::rateLimit('monitor-agent', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 120, 60);
+        header('X-Content-Type-Options: nosniff');
+    }
+
+    public static function guardRequest() {
+        if (PHP_SAPI === 'cli') return;
+        $localPreview = PHP_SAPI === 'cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+        if (!self::isHttps() && !$localPreview) throw new SecurityViolation('Für diese Anwendung ist HTTPS erforderlich.', 426);
+        self::lockDuringRequest();
         $maintenance = self::privateDirectory('updates') . '/maintenance.json';
         if (is_file($maintenance) && (!realpath(self::requestScript()) || !in_array(realpath(self::requestScript()),[realpath(dirname(__DIR__).'/api/updates.php'),realpath(dirname(__DIR__,2).'/upgrade.php')],true))) throw new SecurityViolation('Die Anwendung befindet sich im Wartungsmodus.', 503);
         self::session();

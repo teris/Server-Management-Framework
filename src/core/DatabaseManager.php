@@ -70,6 +70,13 @@ class DatabaseDriver {
         try { $this->connection = new PortablePDO($dsn, $user, $password, $options); }
         catch (PDOException $e) { throw new RuntimeException('Datenbankverbindung fehlgeschlagen (' . $type . ')'); }
         if ($type === 'sqlite') {
+            $version = $this->connection->query('SELECT sqlite_version()')->fetchColumn();
+            if (version_compare((string) $version, '3.44.0', '<')) {
+                // Older SQLite releases lack CONCAT, which is used by shared provider and customer queries.
+                $this->connection->sqliteCreateFunction('concat', static function (...$parts): string {
+                    return implode('', array_map(static fn($part): string => (string) $part, $parts));
+                }, -1, PDO::SQLITE_DETERMINISTIC);
+            }
             $this->connection->exec('PRAGMA foreign_keys = ON');
             $this->connection->exec('PRAGMA journal_mode = WAL');
             $this->connection->exec('PRAGMA busy_timeout = 10000');

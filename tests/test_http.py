@@ -1,4 +1,5 @@
-import contextlib, http.cookiejar, http.server, json, os, re, shutil, socket, sqlite3, ssl, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import base64
+import contextlib, hashlib, http.cookiejar, http.server, json, os, re, shutil, socket, sqlite3, ssl, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from php_runtime import php_command, fixture_environment
 from tls_helpers import certificate_files
@@ -103,7 +104,153 @@ with tempfile.TemporaryDirectory(prefix='smf-http-') as tmp:
         status,body,_=administrator.request('/src/index.php','POST',{'action':'extend_session','csrf_token':csrf});extended=json.loads(body)
         check(status==200 and extended['remaining']>=extended['timeout']-1,'explicit user activity extends server session')
         check(len(Provider.calls)==count,'session management does not initialize providers')
+        check(remaining['timeout']==900 and extended['timeout']==900,'backend session has a 15 minute idle timeout')
+        serialized=sessionfile.read_text()
+        aged=re.sub(r'("last_activity";i:)\d+(;)',lambda m:m[1]+str(int(time.time())-120)+m[2],serialized,count=1)
+        sessionfile.write_text(aged)
+        code,body,_=administrator.request('/src/index.php','POST',{'core':'admin','action':'get_dashboard_stats','stat':'storage','csrf_token':csrf})
+        check(code==200 and json.loads(body)['success'],'passive dashboard refresh succeeds')
+        code,body,_=administrator.request('/src/index.php?heartbeat=1')
+        check(code==200 and json.loads(body)['remaining']<=781,'dashboard refresh leaves backend expiry unchanged')
+        aged=re.sub(r'("last_activity";i:)\d+(;)',lambda m:m[1]+str(int(time.time())-900)+m[2],serialized,count=1)
+        sessionfile.write_text(aged)
+        check(administrator.request('/src/index.php?heartbeat=1')[0]==401,'backend session is rejected at 900 seconds idle')
+        check(administrator.login('backend','admin','Backend test password')[0]==303,'administrator can reauthenticate after idle expiry')
         token=administrator.token('/src/password_change.php'); status,body,_=administrator.request('/src/index.php','POST',{'plugin':'proxmox','action':'getContent','csrf_token':token}); check(status==200 and isinstance(json.loads(body).get('content'),str) and 'proxmox-content' in json.loads(body)['content'],'Proxmox rendering returns a string inside valid JSON')
+        download = '/src/api/monitor-ingest.php?download=agent'
+        check(client.request(download)[0] == 401, 'agent package requires an agent key')
+        token = administrator.token('/src/password_change.php')
+        status, body, _ = administrator.request('/src/api/monitor.php', 'POST',
+                                                {'action': 'create', 'name': 'HTTP fixture', 'csrf_token': token})
+        check(status == 200 and 'token' in json.loads(body), 'admin registers an installation key')
+        agent = json.loads(body)
+        status, body, headers = client.request(download, headers={'X-SMF-Agent-Token': agent['token']})
+        check(status == 200 and headers.get_content_type() == 'application/octet-stream',
+              'registered agent key downloads the installer without an admin session')
+        check('\r' not in body and agent['token'] not in body, 'installer uses LF and contains no credentials')
+        entries = re.findall(r"""base64 -d > "\$staging/([^"]+)" <<'SMF_FILE'\n(.*?)\nSMF_FILE""", body, re.S)
+        check(len(entries) == 12, 'installer contains service, probe, updater and version files')
+        for filename, encoded in entries:
+            check(base64.b64decode(encoded.replace('\n', ''), validate=True) ==
+                  (ROOT / 'integrations' / 'monitor-agent' / filename).read_bytes(),
+                  'installer payload is byte-exact: ' + filename)
+        # Older deployments replace the plugin catalogue with a private PHP configuration.
+        legacy = tmp / 'private/config/system.local.php'
+        legacy.write_text('<?php $plugins = [];')
+        status, content, _ = administrator.request('/src/index.php?option=portainer')
+        check(status == 200 and 'portainer-form' in content and 'aria-current="page"' in content,
+              'Portainer is registered in the admin UI even when a legacy config replaces the module catalogue')
+        status, inventory, _ = administrator.request('/src/index.php', 'POST',
+            {'plugin': 'portainer', 'action': 'inventory', 'csrf_token': token})
+        check(status == 200 and json.loads(inventory) == {'success': True, 'data': {'configured': False}},
+              'Portainer inventory works through the shared module dispatcher without credentials')
+        legacy.write_text("<?php $plugins = ['portainer' => ['enabled' => false]];")
+        check(administrator.request('/src/api/monitor.php?view=portainer')[0] == 403,
+              'an explicit Portainer module override disables the previous API entry point')
+        legacy.unlink()
+        # Monitor cards hide absent checks and the certificate archive uses the modular dispatcher.
+        archive_target = 'a' * 64
+        report = {'management_protocol': 1, 'checks': {
+            'docker': {'state':'ok', 'summary':'3 running', 'metrics':{'running':3,'stopped':4}},
+            'mysql': {'state':'absent', 'summary':'Fixture MySQL absent'},
+            'php': {'state':'ok', 'summary':'Fixture', 'metrics':{'versions':[{'version':'8.5','workers':2,'limit':7}]}},
+            'certificates': {'state':'critical','summary':'Fixture expired <test>','metrics':{
+                 'archive_candidates':[archive_target],
+                 'certificates':[{'archive_key':archive_target,'domain':'expired.fixture.example','days':-3}]}}
+        }}
+        def agent_report(payload):
+            data = json.dumps(payload).encode()
+            request = urllib.request.Request(client.base + '/src/api/monitor-ingest.php', data=data,
+                headers={'X-SMF-Agent-Token':agent['token'],'Content-Type':'application/json'})
+            with client.opener.open(request,timeout=10) as response:
+                return json.load(response)
+        agent_report(report)
+        status, content, _ = administrator.request('/src/index.php?option=monitor')
+        check(status == 200 and '3 / 7' in content and 'PHP 8.5-FPM' in content and '2 / 7' in content and
+              'Fixture MySQL absent' not in content and 'data-monitor-report=' not in content,
+              'compact cards show actual metrics, without details or absent checks')
+        status, content, _ = administrator.request('/src/api/monitor.php?view=summary&server=' + agent['id'])
+        card = json.loads(content)['reports'][agent['id']]
+        check(status == 200 and 'data-status="critical"' in card and '<strong>Zertifikate</strong>' in card and
+              'Fixture expired &lt;test&gt;' in card and 'Fixture MySQL absent' not in card,
+              'refreshed card marks the critical check and escapes its reported reason')
+        status, content, _ = administrator.request('/src/index.php?option=monitor&server=' + agent['id'])
+        check(status == 200 and 'data-monitor-report=' in content and 'Fixture MySQL absent' not in content,
+              'single-server view contains administrative and detail sections')
+        status, content, _ = administrator.request('/src/index.php?option=modules&mod=certificates')
+        check(status == 200 and 'cert-archive-confirm' in content, 'certificate screen is registered as a framework module')
+        check(administrator.request('/src/index.php?option=system&tab=plugins')[0] == 303 and
+              'name="plugin_key[]"' not in administrator.request('/src/index.php?option=system')[1],
+              'old plugin management redirects to the current module centre')
+        status, content, _ = administrator.request('/src/index.php?option=modules&mod=proxmox')
+        check(status == 200 and 'href="?option=modules&amp;mod=proxmox"' in content and
+              'Aktive Module' in content and 'data-module-toggle' not in content,
+              'active provider module has a direct sidebar link')
+        status, content, headers = administrator.request('/src/api/certificates.php?download=cleanup')
+        check(status == 200 and 'smf-certificate-cleanup.py' in headers['Content-Disposition'] and
+              content.startswith('#!/usr/bin/env python3') and 'def archive(' in content and 'def cleanup(' in content and
+              client.request('/src/api/certificates.php?download=cleanup')[0] in (401,403),
+              'agentless certificate cleanup is an authenticated standalone download')
+        local_api = '/src/api/certificates.php?view=local'
+        check(json.loads(administrator.request(local_api)[1])['servers'][0]['checks'].keys()=={'certificates'},
+              'certificate module inventory exposes only certificate checks')
+        def switch(module, enabled):
+            return json.loads(administrator.request('/src/index.php','POST', {
+                'core':'admin','action':'toggle_plugin','plugin_key':module,'enabled':enabled,'csrf_token':token})[1])
+        check(switch('monitor','0')['success'] and administrator.request('/src/api/monitor.php')[0]==403 and
+              administrator.request('/src/index.php?option=monitor')[0]==404 and
+              json.loads(administrator.request(local_api)[1])['available'] is False,
+              'monitor switch persists across dashboard and agent API requests')
+        check(switch('monitor','1')['success'] and administrator.request('/src/api/monitor.php')[0]==200,
+              'monitor can be re-enabled with its agents intact')
+        check(switch('certificates','0')['success'] and administrator.request(local_api)[0]==403 and
+              administrator.request('/src/api/monitor.php')[0]==200 and switch('certificates','1')['success'],
+              'certificate module can be toggled independently of monitoring')
+        base_archive = {'plugin':'certificates','action':'archive','host':agent['id'],'target':archive_target,'csrf_token':token}
+        status, content, _ = administrator.request('/src/index.php','POST', base_archive)
+        check(status == 200 and not json.loads(content)['success'], 'certificate archive requires explicit confirmation')
+        status, content, _ = administrator.request('/src/index.php','POST', {**base_archive,'confirmed':'1'})
+        queued = json.loads(content)
+        check(status == 200 and queued['success'] and queued['data']['status']=='queued',
+              'registered archive candidate can be queued through the certificate module')
+        job = agent_report(report)['operation']
+        check(job['action']=='archive' and job['target']==archive_target, 'agent receives the typed archive operation')
+        key = tmp / 'agent-signing.pem'
+        package = project / 'deploy/agent-release.json'
+        subprocess.run(['openssl','genpkey','-algorithm','RSA','-pkeyopt','rsa_keygen_bits:2048','-out',str(key)],
+                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
+        subprocess.run(['python3',str(project/'bin/build-agent-release.py'),'--key',str(key),'--output',str(package)],
+                       stdout=subprocess.DEVNULL,check=True)
+        signed = json.loads(package.read_bytes())
+        target = hashlib.sha256(base64.b64decode(signed['payload'])).hexdigest()
+        trust = hashlib.sha256(signed['public_key'].encode()).hexdigest()
+        version = json.loads(base64.b64decode(signed['payload']))['version']
+        status, trusted_installer, _ = client.request(download, headers={'X-SMF-Agent-Token':agent['token']})
+        check(status==200 and 'release-public.pem' in trusted_installer and 'version.txt' in trusted_installer,
+              'initial installer provisions the signed release trust anchor')
+        api = f'/src/api/monitor.php?view=agent-release&server={agent["id"]}'
+        check(json.loads(administrator.request(api)[1])['state']=='bootstrap', 'old agents require initial setup')
+        report['agent_release'] = {'version':'3.11.2','release_key':trust}
+        agent_report(report)
+        check(json.loads(administrator.request(api)[1])['digest']==target, 'newer signed release matches the per-agent key')
+        inputs = {'id':agent['id'],'kind':'agent','operation':'upgrade','action':'operation','target':target,'csrf_token':token}
+        check(administrator.request('/src/api/monitor.php','POST',inputs)[0]==400,'agent update needs explicit confirmation')
+        status, response, _ = administrator.request('/src/api/monitor.php','POST',{**inputs,'confirmed':'1'})
+        queued = json.loads(response)
+        check(status==200 and queued['status']=='queued','admin can queue a verified version')
+        release_route = f'/src/api/monitor-ingest.php?download=release&digest={target}&job={queued["id"]}'
+        auth = {'X-SMF-Agent-Token':agent['token']}
+        check(client.request(release_route,headers=auth)[0]==404,'queued update is not downloadable before agent claim')
+        operation = agent_report(report)['operation']
+        check(operation == {'id':queued['id'],'kind':'agent','target':target,'action':'upgrade'},'agent receives only the typed update')
+        status, content, _ = client.request(release_route,headers=auth)
+        check(status==200 and content.encode()==package.read_bytes(),'agent can fetch only the approved signed release')
+        report['agent_release']['version'] = version
+        report['operation_result'] = {'id':queued['id'],'status':'succeeded','detail':'Fixture upgraded'}
+        agent_report(report)
+        current_release=json.loads(administrator.request(api)[1])
+        check(current_release['state']=='current' and current_release['jobs'][0]['status']=='succeeded' and
+              client.request(release_route,headers=auth)[0]==404,'reconnected version completes and closes update authorization')
         check(client.request('/public/support.php?debug=1')[0]==404,'customer cannot enable internal support diagnostics')
         check(client.request('/public/dashboard.php?logout=1')[0]==405,'GET cannot log out customer')
         current=client.token('/public/profile.php');check(client.request('/public/dashboard.php','POST',{'action':'logout','csrf_token':current})[0]==303,'POST logout succeeds')

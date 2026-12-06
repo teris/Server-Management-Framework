@@ -16,6 +16,7 @@ require_once __DIR__ . '/../../config/load.php';
 require_once dirname(__DIR__) . '/kernel/autoload.php';
 require_once __DIR__ . '/DatabaseManager.php';
 require_once __DIR__ . '/SchemaManager.php';
+require_once __DIR__ . '/FrameworkServices.php';
 
 // =============================================================================
 // DATABASE CLASS (angepasst für neue Abstraktionsschicht)

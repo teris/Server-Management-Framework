@@ -1,14 +1,16 @@
 // Session-Informationen werden global als window.sessionInfo erwartet
 let sessionTimer;
 let warningShown = false;
+let sessionDeadline = 0;
 
 // Session-Timer initialisieren
 function initSessionTimer() {
     if (!window.sessionInfo) return;
+    sessionDeadline = Date.now() + window.sessionInfo.timeRemaining * 1000;
     updateSessionDisplay();
     // Timer jede Sekunde aktualisieren
     sessionTimer = setInterval(() => {
-        window.sessionInfo.timeRemaining--;
+        window.sessionInfo.timeRemaining = Math.max(0, Math.ceil((sessionDeadline - Date.now()) / 1000));
         updateSessionDisplay();
         // Warnung bei 2 Minuten
         if (window.sessionInfo.timeRemaining <= 120 && !warningShown) {
@@ -29,12 +31,13 @@ function updateSessionDisplay() {
     const minutes = Math.floor(window.sessionInfo.timeRemaining / 60);
     const seconds = window.sessionInfo.timeRemaining % 60;
     timeDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-    timer.className = 'session-timer';
+    timer.classList.add('session-timer');
+    timer.classList.remove('warning', 'danger');
     if (window.sessionInfo.timeRemaining <= 120) {
-        timer.className += ' warning';
+        timer.classList.add('warning');
     }
     if (window.sessionInfo.timeRemaining <= 60) {
-        timer.className += ' danger';
+        timer.classList.add('danger');
     }
 }
 
@@ -61,9 +64,16 @@ function showSessionExpired() {
     clearInterval(sessionTimer);
     const expired = document.getElementById('sessionExpired');
     if (expired) expired.style.display = 'flex';
-    setTimeout(() => {
-        window.location.href = 'login.php';
-    }, 5000);
+    fetch('index.php?heartbeat=1', {headers: {'Accept': 'application/json'}})
+        .then(async response => {
+            if (!response.ok || response.redirected) throw new Error('Session abgelaufen');
+            const result = await response.json();
+            if (!result.success || result.remaining <= 0) throw new Error('Session abgelaufen');
+            window.sessionInfo.timeRemaining = result.remaining;
+            if (expired) expired.style.display = 'none';
+            initSessionTimer();
+        })
+        .catch(() => { window.location.href = 'login.php'; });
 }
 
 let extendingSession = false;
@@ -83,6 +93,7 @@ function extendSession() {
         }
         window.sessionInfo.timeRemaining = result.remaining;
         window.sessionInfo.timeout = result.timeout;
+        sessionDeadline = Date.now() + result.remaining * 1000;
         lastSessionExtension = Date.now();
         warningShown = false;
         updateSessionDisplay();
@@ -92,8 +103,10 @@ function extendSession() {
 }
 
 // Throttle real user activity; continuous mouse movement must not postpone it forever.
-['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'].forEach(event => {
-    document.addEventListener(event, () => {
-        if (Date.now() - lastSessionExtension >= 30000) extendSession();
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(event => {
+    document.addEventListener(event, activity => {
+        if (activity.isTrusted && Date.now() - lastSessionExtension >= 15000) extendSession();
     }, true);
 });
+
+document.addEventListener('DOMContentLoaded', initSessionTimer);

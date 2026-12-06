@@ -4,7 +4,7 @@ require_once __DIR__ . '/core/Identity.php';
 
 /** Compatibility facade; Identity is the single source for current account status and roles. */
 class SessionManager {
-    const SESSION_TIMEOUT = 3600;
+    const SESSION_TIMEOUT = HttpSecurity::BACKEND_TIMEOUT;
     const SESSION_NAME = 'server_mgmt_session';
     public static function startSession() { HttpSecurity::session(); }
     public static function isLoggedIn() { return Identity::current('backend') !== null; }
@@ -19,7 +19,7 @@ class SessionManager {
     }
     public static function getSessionTimeRemaining() {
         $last = $_SESSION['identities']['backend']['last_activity'] ?? 0;
-        return max(0, HttpSecurity::timeout() - (time() - $last));
+        return max(0, self::SESSION_TIMEOUT - (time() - $last));
     }
 }
 
@@ -105,11 +105,11 @@ function checkAjaxAuth() {
 }
 function requireLogin() {
     if (!Identity::current('backend')) {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') HttpSecurity::abort(401, 'Anmeldung erforderlich.');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' || isset($_GET['heartbeat'])) HttpSecurity::abort(401, 'Anmeldung erforderlich.');
         header('Location: login.php', true, 303); exit;
     }
 }
 function getSessionInfoForJS() {
     if (!SessionManager::isLoggedIn()) return null;
-    return ['user' => SessionManager::getUserInfo(), 'timeRemaining' => SessionManager::getSessionTimeRemaining(), 'timeout' => HttpSecurity::timeout()];
+    return ['user' => SessionManager::getUserInfo(), 'timeRemaining' => SessionManager::getSessionTimeRemaining(), 'timeout' => HttpSecurity::BACKEND_TIMEOUT];
 }

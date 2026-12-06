@@ -276,10 +276,10 @@ function replaceTemplateVariables($content, $variables) {
             </div>
             <div class="card-body">
                 <!-- Template-Liste -->
-                <div class="row mb-4">
-                    <div class="col-md-8">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6><?= t('existing_templates') ?></h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-lg-8">
+                        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                            <h6 class="mb-0"><?= t('existing_templates') ?></h6>
                             <button class="btn btn-primary btn-sm" id="create-template-btn">
                                 <i class="bi bi-plus"></i> <?= t('create_new_template') ?>
                             </button>
@@ -289,7 +289,7 @@ function replaceTemplateVariables($content, $variables) {
                         </div>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-lg-4">
                         <div class="card">
                             <div class="card-header">
                                 <h6 class="mb-0"><?= t('template_variables') ?></h6>

@@ -4,6 +4,33 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 
 
 
+## [3.11.3] - 2026-12-06
+
+- Servermonitor zeigt Agentenversion, veröffentlichtes Paket und Updateverlauf. Nach einmaliger Einrichtung können Admins signierte Updates je Agent freigeben. Erfolg wird erst nach Rückmeldung der Zielversion angezeigt.
+- Module können über `FrameworkServices` Aufträge für bekannte Aktionen an registrierte Agenten senden. Der Agent prüft Aktionskennung und lokalen Zielumfang und meldet das Ergebnis zurück.
+
+## [3.11.2] - 2026-12-06
+
+- Eine Modulverwaltung unter **Module**. Der alte Plugin-Tab leitet dorthin weiter. Aktive Module erhalten einen direkten Eintrag in der Navigation.
+- Das Zertifikatsmodul bietet ein einmalig auf dem Zielserver ausführbares Werkzeug für Prüfung, Archivierung und bestätigtes Löschen aus lokalen Certbot- und acme.sh-Speichern.
+
+## [3.11.1] - 2026-12-06
+
+- Portainer-Agenten werden im Inventar und im Containerdialog gegen dieselbe Serverversion geprüft. Der Dialog prüft das konkrete Ziel-Tag in der Registry.
+- Servermonitor mit Agenten und Zertifikatsverwaltung sind einzeln schaltbare Module. Die lokale Zertifikatsliste zeigt, warum eine Archivierung gesperrt ist, und verlinkt auf den Agenten-Updatebefehl.
+- Eigene UIs können die Provider- und Monitoring-Dienste aus `framework.php` über `FrameworkServices` und die vorhandene `ServiceManager`-API aufrufen.
+
+## [3.11.0] - 2026-12-06
+
+- Serverkarten markieren Warnungen und kritische Zustände farblich und zeigen die auslösenden Prüfungen mit ihrer Meldung.
+- Neues AdminUI mit Infrastrukturübersicht, kompakten Serverkarten und einer separaten Verwaltung je Agent.
+- Serverkarten zeigen erkannte Dienste und verdichtete Live-Kennzahlen. PHP-FPM meldet Worker und lesbare Prozesslimits je Version. Agenten liefern Docker-, Cron-, systemd- und Zertifikatsinventare.
+- Proxmox-Inventar enthält VMs und LXC. Das OVH-IP-Inventar lädt separat von Reverse-DNS- und MAC-Daten. Admin-Sitzungen laufen nach 15 Minuten Inaktivität ab.
+- Portainer ist als Framework-Modul und als lesender Dienst der Basis verfügbar. Der Admin kann Docker-Umgebungen und Container filtern und im Modul verfügbare Image-Updates prüfen.
+- Die Portainer-Update-Übersicht zeigt die Serverversion, Agent-Ist- und Zielversion je Umgebung sowie getrennt die Docker-Engine-Version. Je Container zeigt der Image-Abgleich Digests und erkennt bereits heruntergeladene Ziel-Images.
+- Das Zertifikatsmodul bündelt öffentliche HTTPS-Prüfung, Agenteninventare und den optionalen CertBot-WebUI-Anschluss. Bestätigte Einzelaufträge archivieren unterstützte abgelaufene Certbot- und acme.sh-Bestände auf dem jeweiligen Linux-Host.
+- Der Agenteninstaller kann bestehende Installationen mit ihrer lokalen Konfiguration aktualisieren. Die Archivierung erfordert einen aktualisierten Agenten. Archivierte Dateien und Wiederherstellungsliste liegen in einem root-geschützten Verzeichnis auf dem jeweiligen Host.
+
 ## [3.10.0] - 2026-10-24
 
 AP31 und AP35–AP46: eigenständige Provider-/Produktmodule und vollständiger Gameserverweg.

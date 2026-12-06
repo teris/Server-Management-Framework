@@ -7,7 +7,7 @@ require_once dirname(__DIR__).'/config/load.php';
  * Server Management Framework
  * 
  * @author Teris
- * @version 3.10.0
+ * @version 3.11.3
  */
 
 // LanguageManager einbinden (falls verfügbar)
@@ -15,6 +15,36 @@ if (file_exists(__DIR__ . '/core/LanguageManager.php')) {
     require_once __DIR__ . '/core/LanguageManager.php';
 }
 
+
+$portainerDefaults = [
+    'enabled' => true,
+    'name' => 'Portainer',
+    'icon' => '📦',
+    'path' => 'module/portainer',
+    'version' => '1.0.0',
+    'description' => 'Docker-Umgebungen und Container über Portainer überwachen',
+    'require_admin' => true,
+];
+
+$certificateModuleDefaults = [
+    'enabled' => true,
+    'name' => 'Zertifikate',
+    'icon' => '🛡️',
+    'path' => 'module/certificates',
+    'version' => '1.0.0',
+    'description' => 'Öffentliche HTTPS-Prüfung, lokales Inventar und Archivierung',
+    'require_admin' => true,
+];
+
+$monitorModuleDefaults = [
+    'enabled' => true,
+    'name' => 'Servermonitor',
+    'icon' => '📈',
+    'path' => 'module/monitor',
+    'version' => '1.0.0',
+    'description' => 'Serverstatus, Messwerte und Linux-Agenten',
+    'require_admin' => true,
+];
 
 // --- PLUGINS START ---
 $plugins = array (
@@ -164,7 +194,7 @@ $plugins = array (
 
 // --- SYSTEM_CONFIG START ---
 $system_config = array (
-  'version' => '3.10.0',
+  'version' => '3.11.3',
   'theme' => 'default',
   'language' => 'de',
   'available_languages' => 'de,en,fr,es,it',
@@ -266,6 +296,13 @@ $modus_type =[
 require_once __DIR__ . '/core/Security.php';
 $localConfiguration = getenv('SMF_SYSTEM_CONFIG_FILE') ?: HttpSecurity::privateDirectory('config') . '/system.local.php';
 if (is_file($localConfiguration)) require $localConfiguration;
+// Existing private configurations can replace the catalogue. Preserve explicit Portainer overrides.
+$plugins['portainer'] = array_replace($portainerDefaults, $plugins['portainer'] ?? []);
+unset($portainerDefaults);
+$plugins['certificates'] = array_replace($certificateModuleDefaults, $plugins['certificates'] ?? []);
+unset($certificateModuleDefaults);
+$plugins['monitor'] = array_replace($monitorModuleDefaults, $plugins['monitor'] ?? []);
+unset($monitorModuleDefaults);
 require_once __DIR__ . '/core/SystemConfiguration.php';
 SystemConfiguration::apply();
 
@@ -273,28 +310,24 @@ SystemConfiguration::apply();
 function getEnabledPlugins() {
     global $plugins;
     $enabled = [];
-    foreach ($plugins as $key => $plugin) {
-        if ($plugin['enabled']) {
-            $enabled[$key] = $plugin;
-        }
+    foreach (array_keys($plugins) as $key) {
+        $config = getPluginConfig($key);
+        if (!empty($config['enabled'])) $enabled[$key] = $config;
     }
     return $enabled;
 }
 
 function isPluginEnabled($plugin_key) {
-    global $plugins;
-    
-    // Check session override first
-    if (isset($_SESSION['plugin_states'][$plugin_key])) {
-        return $_SESSION['plugin_states'][$plugin_key];
-    }
-    
-    return isset($plugins[$plugin_key]) && $plugins[$plugin_key]['enabled'];
+    return !empty(getPluginConfig($plugin_key)['enabled']);
 }
 
 function getPluginConfig($plugin_key) {
     global $plugins;
-    return isset($plugins[$plugin_key]) ? $plugins[$plugin_key] : null;
+    if (!isset($plugins[$plugin_key])) return null;
+    $config = $plugins[$plugin_key];
+    $override = SystemConfiguration::moduleStates()[$plugin_key] ?? null;
+    if (is_bool($override)) $config['enabled'] = $override;
+    return $config;
 }
 
 /**
@@ -497,4 +530,7 @@ if (PHP_SAPI !== 'cli') set_exception_handler(function ($error) {
     error_log('Framework request failed: ' . get_class($error));
     HttpSecurity::abort(503, 'Die Anfrage kann gerade nicht verarbeitet werden.');
 });
-HttpSecurity::guardRequest();
+// The agent ingress authenticates with its own token and applies guardMonitorIngest().
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __DIR__ . '/api/monitor-ingest.php') {
+    HttpSecurity::guardRequest();
+}

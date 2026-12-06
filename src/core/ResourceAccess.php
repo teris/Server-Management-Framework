@@ -5,7 +5,7 @@ require_once __DIR__ . '/Identity.php';
 
 final class ResourceAccess {
     // Legacy screens enumerate whole provider accounts. Scoped access uses execute(), below.
-    const MODULES = ['admin', 'custom-module', 'database', 'dns', 'email', 'endpoints', 'file-editor', 'ispconfig', 'migration', 'network', 'ovh', 'proxmox', 'support-tickets', 'virtual-mac'];
+    const MODULES = ['admin', 'certificates', 'custom-module', 'database', 'dns', 'email', 'endpoints', 'file-editor', 'ispconfig', 'migration', 'monitor', 'network', 'ovh', 'portainer', 'proxmox', 'support-tickets', 'virtual-mac'];
     const TYPES = [
         'proxmox' => ['proxmox', ['qemu', 'lxc']], 'network' => ['proxmox', ['qemu', 'lxc']],
         'ispconfig' => ['ispconfig', ['website']], 'database' => ['ispconfig', ['database']], 'email' => ['ispconfig', ['mail']],
