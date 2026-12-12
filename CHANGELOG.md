@@ -1,211 +1,133 @@
 # 📋 Changelog
+
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [4.0.0] - 2026-12-12
 
-## [3.3.0]
+- GitHub Actions verwendet die vorhandenen PHP-, Python-, Rust- und WebUI-Tests statt entfernter Test- und Release-Skripte der alten Architektur.
+- Paketprüfung für Composer-ZIP, Python-Wheel/Quellarchiv und Rust-Crate; isolierte Nutzung von PHP-Archiv und Wheel. Gepinnte Actions verwenden aktuelle Versionen.
+- Regressionstest für fehlende Workflow-Eingaben, Provider-/Modulkonsistenz und HTML-Links; pytest und PyYAML als Entwicklungsabhängigkeiten ergänzt.
+- Zweisprachige HTML-Dokumentation mit CI-Ablauf, SDK-Beispielen, Provider-Konfiguration und aktuellem Status der noch fehlenden Datenbank-/XML-Sprachintegration.
+- SDK-Buildverzeichnisse und private Provider-/WebUI-Konfiguration werden beim Git-Upload ignoriert. Version 3.2.7 bleibt ein separates Backup.
 
-### 🎉 Modulverwaltung - Neues System
-
-#### Wichtige Änderungen
-
-- **Module in separates Repository verschoben**
-  - Alle optionalen Module sind jetzt im separaten Repository verfügbar
-  - Repository: [github.com/teris/SMF-Module](https://github.com/teris/SMF-Module)
-  - Module können von dort installiert und aktualisiert werden
-
-- **Modulverwaltungstool aus System-Einstellungen entfernt**
-  - Die Plugin-Verwaltung unter `System-Einstellungen → Plugins` wurde durch eine dedizierte Modulverwaltung ersetzt
-  - Neue Route: `index.php?option=module-manager`
-
-#### Hinzugefügt
-
-- **Neue Modulverwaltung (`module-manager.php`)**
-  - Zwei-Tab-System:
-    - **Installierte Module**: Übersicht aller installierten Module mit Aktivieren/Deaktivieren/Deinstallieren
-    - **Verfügbare Module**: GitHub-Katalog mit 1-Klick Installation
-  - Moderne Karten-Ansicht mit Modul-Informationen (Name, Autor, Version, Beschreibung, Icon)
-  - Status-Badges (Aktiviert/Deaktiviert/Verfügbar/Update)
-  - Smooth Animations (Fade-in, Slide-in, gestaffelte Karten-Animation)
-
-- **Installation von Modulen**
-  - **Manuell**: ZIP-Upload mit Strukturprüfung (`module/<name>/module.json`, `Module.php`, `templates/main.php`)
-  - **GitHub-Katalog**: 1-Klick Installation direkt von [github.com/teris/SMF-Module](https://github.com/teris/SMF-Module)
-  - Automatische Validierung (PHP-Version, Abhängigkeiten, Pflichtdateien)
-  - Fehlerbehandlung mit hilfreichen Meldungen und Link zum Modul-Repository
-
-- **Update von Modulen**
-  - **Manuell**: ZIP-Upload für Update
-  - **via Katalog**: Automatisches Update von GitHub
-  - Automatische Versionsprüfung gegen GitHub-Katalog
-  - Update-Badges wenn neue Version verfügbar
-  - Erhaltung des enabled-Status bei Updates
-
-- **Deinstallation**
-  - Komplettes Löschen der Modul-Dateien aus `module/<name>/`
-  - Entfernung des Modul-Eintrags aus `sys.conf.php`
-  - Logging aller Aktionen
-
-- **module.json für alle Module**
-  - Jedes Modul hat jetzt eine `module.json` Metadaten-Datei
-  - Felder: name, author, version, description, min_php, dependencies, icon, require_admin
-  - Module ohne `module.json` werden angezeigt aber können nicht aktiviert werden
-
-- **GitHub-Integration**
-  - `GitHubModuleInstaller` Klasse für GitHub-Operationen
-  - Katalog-Caching (1 Stunde TTL)
-  - Lokale Katalog-Datei als Fallback (`src/module/modules.json`)
-  - Automatische Versionsprüfung (zeigt "Update: X.X.X" oder "(unbekannt)")
-  - Download, Entpacken und Installation in einem Schritt
-
-- **ModuleManager Klasse**
-  - Zentrale Verwaltung aller Modul-Operationen
-  - `installModule()` - ZIP-Upload mit Strukturvalidierung
-  - `installFromGitHub()` - Installation vom GitHub-Katalog
-  - `updateModule()` - Manuelles Update via ZIP
-  - `updateFromGitHub()` - Automatisches Update von GitHub
-  - `enableModule()` - Aktivierung (setzt `enabled = true` in sys.conf.php)
-  - `disableModule()` - Deaktivierung (setzt `enabled = false`)
-  - `uninstallModule()` - Komplette Deinstallation (löscht Dateien + Config-Eintrag)
-  - `checkGitHubUpdate()` - Prüft verfügbare Updates
-  - `getGitHubCatalog()` - Lädt Modul-Katalog
-
-- **Sprachunterstützung**
-  - Deutsche und englische Übersetzungen für alle Modulverwaltungs-Texte
-  - Integration in `src/core/lang/de.xml` und `en.xml`
-
-- **Template-Modul**
-  - Vollständiges Beispiel-Modul als Vorlage für neue Module
-  - Pfad: `module-template/` (siehe Repo-Root)
-  - Enthält: module.json, Module.php, templates, Sprachdateien, AJAX-Beispiele
-
-- **Umfangreiche Dokumentation**
-  - `MODULE_MANAGER_README.md` - Technische Dokumentation der Modulverwaltung
-  - `MODULE_TEMPLATE_README.md` - Anleitung zum Erstellen eigener Module
-  - `MODULVERWALTUNG_INSTALLATION.md` - Installations- und Verwendungsanleitung
-  - `KOMPATIBILITAET_MODULE_SYSTEME.md` - Kompatibilität mit bestehendem System
-  - `GITHUB_INTEGRATION.md` - GitHub-Katalog-Integration
-  - `MODULVERWALTUNG_FINAL_V2.md` - Vollständige Feature-Liste
-
-#### Geändert
-
-- **sys.conf.php**
-  - Alle Helper-Funktionen mit `function_exists()` geschützt (verhindert Redeclaration-Fehler)
-  - `$plugins` Array wird weiterhin verwendet (100% kompatibel)
-  - Speichermethode bleibt `var_export()` (kompatibel mit System-Einstellungen)
-
-- **index.php**
-  - Navigation erweitert: Neuer Menüpunkt "Modulverwaltung" unter "Optionen"
-  - Routing für `?option=module-manager` hinzugefügt
-  - Module Manager JavaScript direkt eingebunden
-
-- **Modul-Struktur**
-  - Jedes Modul benötigt jetzt zwingend:
-    - `module.json` (Metadaten)
-    - `Module.php` (Hauptklasse)
-    - `templates/main.php` (UI-Template)
-  - Optional: `lang/` (Übersetzungen), `assets/` (CSS/JS)
-
-#### Technische Details
-
-- **Installation-Flow**:
-  1. ZIP-Upload oder GitHub-Download
-  2. Entpacken in temporäres Verzeichnis
-  3. Strukturvalidierung (`module/<name>/module.json`, `Module.php`, `templates/main.php`)
-  4. Kopieren nach `src/module/<name>/`
-  5. Config-Eintrag in `sys.conf.php` erstellen (`enabled = false`)
-  6. Bei Fehler: Rollback und Fehlermeldung mit GitHub-Link
-
-- **Update-Flow**:
-  1. Wie Installation, aber behält `enabled`-Status
-  2. Alte Dateien werden überschrieben
-  3. Versionsnummer in Config aktualisiert
-
-- **Deinstallation-Flow**:
-  1. Dateien aus `module/<name>/` komplett löschen
-  2. Config-Eintrag aus `sys.conf.php` entfernen (`unset($plugins[<name>])`)
-  3. Logging der Aktion
-
-- **Kompatibilität**:
-  - Alle Module funktionieren nach wie vor mit dem selben Shema
-
-#### Sicherheit
-
-- Nur Administratoren haben Zugriff auf Modulverwaltung
-- PHP-Versions-Prüfung vor Installation
-- Abhängigkeiten-Validierung
-- Strukturvalidierung bei ZIP-Uploads
-- Logging aller Modul-Operationen
-
-#### UI/UX
-
-- Moderne Bootstrap 5 Karten-Ansicht
-- Smooth CSS-Animationen (Fade-in, Slide-in, Hover-Effekte)
-- Gestaffelte Karten-Animation (0.05s - 0.45s)
-- Loading-Overlay bei Aktionen
-- Alert-Nachrichten mit Slide-Animation
-- Tab-System mit Smooth-Transitions
-- Responsive Design
-
-#### Performance
-
-- GitHub-Katalog wird 1 Stunde gecacht
-- Lokale Katalog-Datei als Fallback
-- Lazy Loading der verfügbaren Module (nur bei Tab-Wechsel)
+GitHub Actions now runs the existing 4.0.0 SDK/WebUI tests, builds native SDK packages and checks workflow inputs and documentation links. See the [English HTML documentation](docs/en/index.html) for the CI process and current architecture gaps. Version 3.2.7 remains a separate backup.
 
 
-## [3.2.8]
 
-### Hinzugefügt
+## [3.11.6] - 2026-12-06
 
-- Shop-Modul – Frontend/Backend Bestell-Flow
-  - Frontend `public/shop.php`: UI für Warenkorb und Kasse (Bootstrap-Modal), Mengenänderung, Login-/Registrierungsabfrage, lokalisierte Summen
-  - Backend-Endpunkte im Modul: `src/module/shop/ordering/cart.php` (add/remove/set/clear/list) und `src/module/shop/ordering/order.php` (summary/create/select_payment/confirm/auth)
-  - Include-Bridge im Frontend: `shop.php?include=cart|order&action=...` lädt JSON-Endpunkte aus dem Modul
+- Der Dateikopf von `framework.php` trägt die Release-Version. Die Paketprüfung vergleicht sie mit der Systemkonfiguration.
+- Die Ticket-API prüft JSON-Felder und erzeugt auch bei parallelen Anfragen eindeutige Ticketnummern. Das öffentliche Formular übermittelt die Formularfreigabe.
+- Der Endpoint-Tester schlägt registrierte Aktionen vor, unterstützt LXC-Gäste und bietet lesende Abfragen für Portainer und Servermonitor. Die Diagnose blendet Provider-Schlüssel aus.
+- ISPConfig lädt Kunden und ordnet Websites, Postfächer, Datenbanken und FTP-Konten ihrer Kundengruppe zu. Die Zuordnung steht eigenen UIs im Framework zur Verfügung.
+- Virtual MAC verwendet das gemeinsame OVH-Inventar für Seitenansicht und API. Die Übersicht verarbeitet MAC-Objekte und zugehörige IP-Adressen. Erstellung und Zuordnung verwenden die von OVH verlangte IPv4-Adresse und den VM-Namen.
 
-- Shop-Installer
-  - Erstellt `public/shop.php` beim Installieren des Moduls
-  - Legt Bestelltabellen an: `shop_orders`, `shop_order_items`
-  - Schreibt `shop_settings` in `src/sys.conf.php` (maintenance, categories, addons)
-  - Optionales Anlegen von E-Mail-Templates (nur wenn `email_templates` Tabelle existiert und Templates fehlen):
-    - „Bestellbestätigung“ (Variablen: `{order_number}`, `{order_total}`, `{order_items}`, `{site_name}`)
-    - „Bestellung bestätigt“ (Variablen: `{order_number}`, `{site_name}`)
-    - „Bestellung abgelehnt“ (Variablen: `{order_number}`, `{site_name}`)
+## [3.11.5] - 2026-12-06
 
-- Shop-Admin-UI
-  - Tabs: Produkte, Einstellungen, Addons, Bestellungen
-  - Produkte: Preis-Eingabe im Normalformat (z. B. „1,99 €“), Parsing zu cents+currency; Datumsausgabe de-DE
-  - Kategorien: Slug als Hauptkategorie, mehrere Subkategorien pro Slug
-  - Addons: Scan von `addons/*/Addon.php`, Toggle aktiviert/disabled (PayPal-Stubs)
-  - Bestellungen: Liste, Detailmodal mit Positionen, Aktionen Bestätigen/Ablehnen/Löschen
-  - Einstellungen: Info-Box „E-Mail Template-Variablen“ für Bestellbestätigung
+- Der API-Endpoint-Tester trennt die Modulaktion vom Zielaufruf. Der gemeinsame Dienst ist über `FrameworkServices::endpointTester()` auch in eigenen Oberflächen verfügbar. Schreibtests müssen bestätigt werden.
 
-### Geändert
+## [3.11.4] - 2026-12-06
 
-- Frontend-`shop.php`
-  - Wartungsmodus aus `shop_settings` (sys.conf.php)
-  - Robuste Fetch-/JSON-Fehlerbehandlung (zeigt Alerts statt roher JSON-Ausgabe)
-  - Login-Erkennung vereinheitlicht: `$_SESSION['customer_logged_in']` und serverseitige Verifikation via `action=auth`
+- Abgelaufene Zertifikate lassen sich im AdminUI über den Agenten prüfen, archivieren oder nach Eingabe des Zertifikatsnamens endgültig löschen. Der Agent prüft bekannte Konfigurationsverweise erneut vor jeder Änderung.
+- Certbot-Standardbestände ohne Erneuerungsdatei können geprüft und bei passenden Sicherheitsprüfungen bereinigt werden.
 
-- Backend / Robustheit
-  - Verhindert doppelte `session_start()` Notices in Endpunkten
-  - E-Mail-Versand bei Checkout (Bestellbestätigung) und bei Statuswechsel (Bestellung bestätigt/abgelehnt), Nutzung des vorhandenen Templatesystems, Fallback auf Plain-Text
+## [3.11.3] - 2026-12-06
 
-### Ausstehend (TODO – wird in kommenden Versionen ergänzt)
+- Servermonitor zeigt Agentenversion, veröffentlichtes Paket und Updateverlauf. Nach einmaliger Einrichtung können Admins signierte Updates je Agent freigeben. Erfolg wird erst nach Rückmeldung der Zielversion angezeigt.
+- Module können über `FrameworkServices` Aufträge für bekannte Aktionen an registrierte Agenten senden. Der Agent prüft Aktionskennung und lokalen Zielumfang und meldet das Ergebnis zurück.
 
-- Bestätigte Bestellungen automatisch in Kundenbestellungen anlegen
-  - Beim Statuswechsel auf "paid" automatisiert Kundenauftrag/-vertrag erzeugen (inkl. Referenz zu `customer_id`)
-  - Optionale Provisionierungs-Hooks
-- Bestell-/Konto-Informationen im Frontend-Dashboard einbinden
-  - Übersicht über letzte Bestellungen, Status, Summen; Link zu Details
-- API-Kommunikation prüfen/härten
-  - Auth/Session-Handling, konsistente JSON-Responses, Logging
-- Erste Bezahlmethode: Überweisung (Vorkasse)
-  - Addon `banktransfer` mit Konfiguration (Empfänger, IBAN, BIC, Verwendungszweck `{order_number}`)
-  - Auswahl im Checkout; E-Mail-Template mit Zahlungsanweisung
-- Shop auf Sprachmodell umstellen
-  - `lang/`-Ordner mit XML-Dateien für Übersetzungen
+## [3.11.2] - 2026-12-06
 
+- Eine Modulverwaltung unter **Module**. Der alte Plugin-Tab leitet dorthin weiter. Aktive Module erhalten einen direkten Eintrag in der Navigation.
+- Das Zertifikatsmodul bietet ein einmalig auf dem Zielserver ausführbares Werkzeug für Prüfung, Archivierung und bestätigtes Löschen aus lokalen Certbot- und acme.sh-Speichern.
 
+## [3.11.1] - 2026-12-06
+
+- Portainer-Agenten werden im Inventar und im Containerdialog gegen dieselbe Serverversion geprüft. Der Dialog prüft das konkrete Ziel-Tag in der Registry.
+- Servermonitor mit Agenten und Zertifikatsverwaltung sind einzeln schaltbare Module. Die lokale Zertifikatsliste zeigt, warum eine Archivierung gesperrt ist, und verlinkt auf den Agenten-Updatebefehl.
+- Eigene UIs können die Provider- und Monitoring-Dienste aus `framework.php` über `FrameworkServices` und die vorhandene `ServiceManager`-API aufrufen.
+
+## [3.11.0] - 2026-12-06
+
+- Serverkarten markieren Warnungen und kritische Zustände farblich und zeigen die auslösenden Prüfungen mit ihrer Meldung.
+- Neues AdminUI mit Infrastrukturübersicht, kompakten Serverkarten und einer separaten Verwaltung je Agent.
+- Serverkarten zeigen erkannte Dienste und verdichtete Live-Kennzahlen. PHP-FPM meldet Worker und lesbare Prozesslimits je Version. Agenten liefern Docker-, Cron-, systemd- und Zertifikatsinventare.
+- Proxmox-Inventar enthält VMs und LXC. Das OVH-IP-Inventar lädt separat von Reverse-DNS- und MAC-Daten. Admin-Sitzungen laufen nach 15 Minuten Inaktivität ab.
+- Portainer ist als Framework-Modul und als lesender Dienst der Basis verfügbar. Der Admin kann Docker-Umgebungen und Container filtern und im Modul verfügbare Image-Updates prüfen.
+- Die Portainer-Update-Übersicht zeigt die Serverversion, Agent-Ist- und Zielversion je Umgebung sowie getrennt die Docker-Engine-Version. Je Container zeigt der Image-Abgleich Digests und erkennt bereits heruntergeladene Ziel-Images.
+- Das Zertifikatsmodul bündelt öffentliche HTTPS-Prüfung, Agenteninventare und den optionalen CertBot-WebUI-Anschluss. Bestätigte Einzelaufträge archivieren unterstützte abgelaufene Certbot- und acme.sh-Bestände auf dem jeweiligen Linux-Host.
+- Der Agenteninstaller kann bestehende Installationen mit ihrer lokalen Konfiguration aktualisieren. Die Archivierung erfordert einen aktualisierten Agenten. Archivierte Dateien und Wiederherstellungsliste liegen in einem root-geschützten Verzeichnis auf dem jeweiligen Host.
+
+## [3.10.0] - 2026-10-24
+
+AP31 und AP35–AP46: eigenständige Provider-/Produktmodule und vollständiger Gameserverweg.
+
+- Deklarierte Provider-/Produkt-/UI-/Workerbeiträge; gemeinsame verschlüsselte Anschlüsse und begrenzte Fähigkeitsnachweise für OGP, ISPConfig, Proxmox und OVH.
+- Gameserverangebote mit geprüften Spiel-/Moddefinitionen, Startkarte, Slots, Preisberechnung und exklusiven Portkontingenten. Bestätigte Bereitstellung, Kundensteuerung/RCON, Verlängerung, Sperre und gezielte Beendigung im gemeinsamen Zahlungs-/Rechnungs-/Vertragsweg.
+- Optionale GPL-lizenzierte OGP-Erweiterung für Installationsstatus, physische Identität, zufällige Spielverzeichnisse, begrenzte Logs und bestätigte Homeentfernung. Initialisierte Startparameter umgehen den PHP-8-Fehler leerer nativer OGP-Parameter, ohne bestehende OGP-Dateien zu ersetzen.
+- Physische Trennung von Webhosting- und VPS-Fachlogik, Schema, Worker- und UI-Beiträgen. Reduzierte Hosting- und Gameserverinstallationen benötigen die jeweils fremden Providerdateien nicht.
+- Gemeinsame Einrichtung mit SMTP-Test an eigene Adresse und echtem Workerheartbeat; angemeldeter Upgrade-/Recoveryweg mit nativer Datenbank- und privater Konfigurationssicherung.
+- Reproduzierbare, separat signierte Kern-/Commerce-/Provider-/Produktpakete. CLI prüft Schlüssel-Fingerprint, Signatur, Dateiinhalte und alle Abhängigkeiten vor Installation; fehlerhafte Modulmigrationen rollen Quelle und Datenbank zurück.
+- ISPConfig-DKIM ist optional; verfügbare Funktionen und ausdrücklich hinterlegte Benutzerfreigaben bleiben getrennt. Proxmox-/OVH-Schreibfähigkeiten folgen den jeweiligen Berechtigungen. Deaktivierte oder geänderte Anschlüsse sperren alte Adapter vor Zugriffen.
+- Reale, begrenzte OGP-/SteamCMD-Abnahme einschließlich laufender Half-Life-Testleistung, RCON und kontrollierter Entfernung; die ursprünglichen fünf Homes bleiben unverändert. Kein echter Zahlungsumsatz. Andere Provider-Neuanlagen sind nicht Teil dieser Liveabnahme.
+
+Upgradehinweise, Paketprüfung, API-Grenzen und Prüfdetails: [Modulbetrieb](docs/pruefung-2026-10-24/MODULE-AP31-AP46.md). Linux/SteamCMD ist der freigegebene OGP-Direktweg; Windows, Rsync und nicht durchsetzbare RAM-/Disk-/CPU-Garantien bleiben Anfragebetrieb. Sandbox bleibt Standard.
+
+## [3.9.9] - 2026-10-24
+
+Öffentliches Sammelrelease des modularen Shops (AP18–AP27) und der geschützten Erstinstallation (AP32–AP34). Der bisherige interne Stand 3.3.0 wurde nicht separat veröffentlicht.
+
+### Installation und OpenGamePanel
+
+- Neuer Arbeitsplan AP31–AP46 für eigenständige Provider-/Produktmodule und den vollständigen Gameserver-Verkaufsablauf über OpenGamePanel.
+- Geschützter Browserassistent für neue Shops ohne vorbereitete Konfiguration: Datenbank, privater Speicher, Administrator, Mailverfahren, Modulauswahl und Sandbox. CLI-Einstieg und FTP-Freigabedatei mit eigenem HTTP-Schutz.
+- Lokale Installationshinweise und gezielte HTTPS-Prüfungen von ISPConfig/OGP mit bestehenden Zugangsdaten. Nicht überprüfbare Systeme werden nicht als fehlende Installation ausgegeben; ungeprüfte Anschlüsse bleiben aus.
+- Wiederaufnahme nach Installationsabbruch, Schutz vorhandener Datenbanken/Konten und Ausschluss privater Installationsschlüssel aus Update-/Releasepaketen.
+- Bestehende OGP-Tokenprüfung und explizite Tokenanlage übertragen Geheimnisse im POST-Body; eine fehlgeschlagene Anmeldung wird nicht als gültiger Token übernommen.
+- Automatische OGP-Gameserverbereitstellung bleibt Teil der noch offenen Fachpakete. Keine erneute Installation des bestehenden Testsystems.
+
+### Modularer Kern und Shop (bisheriger Stand 3.3.0)
+
+AP18–AP27: modularer Kern und Übernahme des vorhandenen Online Shops. Auf dem eigenen Testsystem am 24.10.2026 aktiviert und abgenommen; dieser Stand ist in 3.9.9 enthalten.
+
+- Namensraum-Autoloading, Servicecontainer, geprüfte Modulmanifeste und explizite, mit Prüfsummen gesicherte Migrationen. Elf Shop-Erweiterungen lassen sich unabhängig innerhalb ihrer Abhängigkeiten schalten.
+- Gemeinsame Kunden-/Adminidentität, CSRF und Providerkonten für Framework und Shop. Öffentlicher Zustand ohne Infrastrukturdetails, zugeordnete Exporte und korrelierte Betriebsereignisse.
+- Netzwerkänderung mit wirklichem Proxmox-Node, erhaltenen NIC-Optionen und überprüfter Cloud-Init-IP-Konfiguration statt festem `pve`.
+- Bestehender Katalog, Konfigurator, Anfragen, Angebote, PayPal, Worker, Rechnungen/PDF, Verträge, Benachrichtigungen und Erweiterungsabos hinter Modulgrenzen übernommen. Betreiberwerte und private Dateien bleiben getrennt.
+- PayPal prüft Betrag, Währung, Empfänger und Signatur; Zahlungs- und Ereignisreferenzen verhindern doppelte Buchungen. Sandbox und Livezugriffe sind getrennt.
+- Dauerhafte Jobs mit Sperren, Phasen und Klärungszustand für unsichere Providerresultate. Abgelaufene Worker dürfen keinen Abschluss buchen; Sandbox-Aufträge können keine Live-Ressourcen anlegen.
+- Prüffähiger Shopimport mit ID-Abgleich, Betragsvergleich, Schlüsselwechsel, PDF-Prüfsummen, Wiederholschutz und Wiederherstellung. Name-basierte Modulbestände des Testservers werden verlustfrei ergänzt.
+- Direkte Kernanmeldungen laden die private Konfiguration vor der Sicherheitsinitialisierung; leere Verwaltungsseiten und das bisherige Kunden-Dashboard funktionieren auch beim gemeinsamen Shopzugang.
+- Keine Providerzugangsdaten per Mail. Schrift-/PDF-/Mailbibliotheken und ihre Lizenzen liegen im optionalen Shop-Paket.
+
+Installation und Grenzen: [Modularer Betrieb](docs/pruefung-2026-10-24/BETRIEB-AP18-AP27.md). Prüf- und Servernachweis: [AP18–AP27](docs/pruefung-2026-10-24/UMSETZUNG-AP18-AP27.md).
+
+## [3.2.8] - 2026-10-24
+
+Sicherheits- und Stabilitätsrelease des geprüften 3.2-Zweigs (AP01–AP17).
+
+### Upgradevoraussetzungen
+
+- **PHP >= 8.3 ist erforderlich**; die bisherige Angabe PHP >= 7.4 ist aufgehoben.
+- Anwendung, Datenbank und private Konfiguration einschließlich Schlüssel gemeinsam sichern; Migration ausdrücklich mit `php bin/migrate.php` ausführen. Webinstaller und bisheriger unsignierter Web-Updater sind gesperrt.
+- MongoDB ist nicht unterstützt; alte Bestätigungs-/Remember-Links werden widerrufen. Providerzugänge werden privat serverseitig gepflegt.
+
+### Sicherheit
+
+- Gemeinsame Identität, Rollen-/Ressourcenprüfung, CSRF, Zugriffslimits, sichere Sitzungen und rotierende gehashte Remember-Tokens.
+- Diagnose-/Includezugriffe geschlossen, Dateien und Exporte an Eigentümer gebunden; private Konfiguration und Schlüssel geschützt.
+- TLS-/Hostnameprüfung für Provider und SMTPS; keine Benutzerpasswörter per Mail.
+
+### Behoben und ergänzt
+
+- Registrierung, E-Mail-Bestätigung, erneuter Versand, Ablauf/Wiederverwendung und Passwort-Rücksetzlinks.
+- Verbindliches Schema mit 41 Kerntabellen, Prüfsummenmigration und CLI-Neuinstallation ohne Beispielkonten. SQL-Adapter für SQLite, MySQL/MariaDB und PostgreSQL korrigiert.
+- Fehlende Nutzer-/Providermethoden, Ergebnisverträge, Teilfehler und Schutz des letzten aktiven Administrators.
+- Numerische/Textvalidierung, Sprachen, UTF-8, Proxmox-Rendering, statisches JavaScript und geschützte JSON-Konfiguration.
+- Signierte Updateaufträge mit CLI-Worker, obligatorischer Sicherung, Kandidatenmigration, atomarem Wechsel und kontrolliertem Rückrollen.
+- Lokale Browserbibliotheken, private Einstellungsdatei, korrekte Apache-2.0-Lizenz, Plattform-/Upgrade-Dokumentation und Regressionen.
+
+Releasepaket, Upgradegrenzen und Prüfungen: [Release Notes 3.2.8](docs/releases/3.2.8.md). Der separate 3.3.0-Modulmanager und das spätere Shopsystem sind nicht enthalten.
 
 ## [3.2.7]
 

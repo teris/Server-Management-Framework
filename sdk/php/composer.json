@@ -1,0 +1,10 @@
+{
+  "name": "teris/smf-sdk",
+  "description": "Headless Server Management Framework SDK",
+  "type": "library",
+  "license": "Apache-2.0",
+  "require": {"php": "^8.3", "ext-curl": "*", "ext-json": "*"},
+  "suggest": {"ext-soap": "ISPConfig SOAP transport"},
+  "autoload": {"psr-4": {"Smf\\Sdk\\": "src/"}},
+  "scripts": {"test": "php tests/run.php"}
+}

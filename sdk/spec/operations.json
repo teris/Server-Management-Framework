@@ -1,0 +1,1094 @@
+{
+  "proxmox": {
+    "label": "Proxmox VE",
+    "operations": {
+      "list_nodes": {
+        "method": "GET",
+        "path": "/nodes"
+      },
+      "node_status": {
+        "method": "GET",
+        "path": "/nodes/{node}/status"
+      },
+      "list_qemu": {
+        "method": "GET",
+        "path": "/nodes/{node}/qemu"
+      },
+      "create_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu",
+        "body": true
+      },
+      "get_qemu": {
+        "method": "GET",
+        "path": "/nodes/{node}/qemu/{vmid}/status/current"
+      },
+      "update_qemu": {
+        "method": "PUT",
+        "path": "/nodes/{node}/qemu/{vmid}/config",
+        "body": true
+      },
+      "delete_qemu": {
+        "method": "DELETE",
+        "path": "/nodes/{node}/qemu/{vmid}"
+      },
+      "start_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/start"
+      },
+      "stop_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/stop"
+      },
+      "shutdown_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/shutdown"
+      },
+      "reboot_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/reboot"
+      },
+      "suspend_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/suspend"
+      },
+      "resume_qemu": {
+        "method": "POST",
+        "path": "/nodes/{node}/qemu/{vmid}/status/resume"
+      },
+      "list_lxc": {
+        "method": "GET",
+        "path": "/nodes/{node}/lxc"
+      },
+      "create_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc",
+        "body": true
+      },
+      "get_lxc": {
+        "method": "GET",
+        "path": "/nodes/{node}/lxc/{vmid}/status/current"
+      },
+      "update_lxc": {
+        "method": "PUT",
+        "path": "/nodes/{node}/lxc/{vmid}/config",
+        "body": true
+      },
+      "delete_lxc": {
+        "method": "DELETE",
+        "path": "/nodes/{node}/lxc/{vmid}"
+      },
+      "start_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/start"
+      },
+      "stop_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/stop"
+      },
+      "shutdown_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/shutdown"
+      },
+      "reboot_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/reboot"
+      },
+      "suspend_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/suspend"
+      },
+      "resume_lxc": {
+        "method": "POST",
+        "path": "/nodes/{node}/lxc/{vmid}/status/resume"
+      },
+      "list_storage": {
+        "method": "GET",
+        "path": "/storage"
+      },
+      "get_storage": {
+        "method": "GET",
+        "path": "/storage/{storage}"
+      },
+      "create_storage": {
+        "method": "POST",
+        "path": "/storage",
+        "body": true
+      },
+      "update_storage": {
+        "method": "PUT",
+        "path": "/storage/{storage}",
+        "body": true
+      },
+      "delete_storage": {
+        "method": "DELETE",
+        "path": "/storage/{storage}"
+      },
+      "list_network": {
+        "method": "GET",
+        "path": "/nodes/{node}/network"
+      },
+      "get_network": {
+        "method": "GET",
+        "path": "/nodes/{node}/network/{iface}"
+      },
+      "create_network": {
+        "method": "POST",
+        "path": "/nodes/{node}/network",
+        "body": true
+      },
+      "update_network": {
+        "method": "PUT",
+        "path": "/nodes/{node}/network/{iface}",
+        "body": true
+      },
+      "delete_network": {
+        "method": "DELETE",
+        "path": "/nodes/{node}/network/{iface}"
+      },
+      "list_users": {
+        "method": "GET",
+        "path": "/access/users"
+      },
+      "get_users": {
+        "method": "GET",
+        "path": "/access/users/{userid}"
+      },
+      "create_users": {
+        "method": "POST",
+        "path": "/access/users",
+        "body": true
+      },
+      "update_users": {
+        "method": "PUT",
+        "path": "/access/users/{userid}",
+        "body": true
+      },
+      "delete_users": {
+        "method": "DELETE",
+        "path": "/access/users/{userid}"
+      },
+      "get_token": {
+        "method": "GET",
+        "path": "/access/users/{userid}/token/{tokenid}"
+      },
+      "create_token": {
+        "method": "POST",
+        "path": "/access/users/{userid}/token/{tokenid}",
+        "body": true
+      },
+      "update_token": {
+        "method": "PUT",
+        "path": "/access/users/{userid}/token/{tokenid}",
+        "body": true
+      },
+      "delete_token": {
+        "method": "DELETE",
+        "path": "/access/users/{userid}/token/{tokenid}"
+      },
+      "list_tokens": {
+        "method": "GET",
+        "path": "/access/users/{userid}/token"
+      },
+      "backup": {
+        "method": "POST",
+        "path": "/nodes/{node}/vzdump",
+        "body": true
+      },
+      "list_backups": {
+        "method": "GET",
+        "path": "/nodes/{node}/storage/{storage}/content",
+        "query": {
+          "content": "backup"
+        }
+      },
+      "list_backup_jobs": {
+        "method": "GET",
+        "path": "/cluster/backup"
+      },
+      "get_backup_jobs": {
+        "method": "GET",
+        "path": "/cluster/backup/{id}"
+      },
+      "create_backup_jobs": {
+        "method": "POST",
+        "path": "/cluster/backup",
+        "body": true
+      },
+      "update_backup_jobs": {
+        "method": "PUT",
+        "path": "/cluster/backup/{id}",
+        "body": true
+      },
+      "delete_backup_jobs": {
+        "method": "DELETE",
+        "path": "/cluster/backup/{id}"
+      }
+    }
+  },
+  "ispconfig": {
+    "label": "ISPConfig 3",
+    "operations": {
+      "get_client": {
+        "method": "RPC",
+        "path": "client_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_client": {
+        "method": "RPC",
+        "path": "client_add",
+        "body": true
+      },
+      "update_client": {
+        "method": "RPC",
+        "path": "client_update",
+        "body": true
+      },
+      "delete_client": {
+        "method": "RPC",
+        "path": "client_delete",
+        "body": true
+      },
+      "get_website": {
+        "method": "RPC",
+        "path": "sites_web_domain_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_website": {
+        "method": "RPC",
+        "path": "sites_web_domain_add",
+        "body": true
+      },
+      "update_website": {
+        "method": "RPC",
+        "path": "sites_web_domain_update",
+        "body": true
+      },
+      "delete_website": {
+        "method": "RPC",
+        "path": "sites_web_domain_delete",
+        "body": true
+      },
+      "get_database": {
+        "method": "RPC",
+        "path": "sites_database_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_database": {
+        "method": "RPC",
+        "path": "sites_database_add",
+        "body": true
+      },
+      "update_database": {
+        "method": "RPC",
+        "path": "sites_database_update",
+        "body": true
+      },
+      "delete_database": {
+        "method": "RPC",
+        "path": "sites_database_delete",
+        "body": true
+      },
+      "get_mailbox": {
+        "method": "RPC",
+        "path": "mail_user_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_mailbox": {
+        "method": "RPC",
+        "path": "mail_user_add",
+        "body": true
+      },
+      "update_mailbox": {
+        "method": "RPC",
+        "path": "mail_user_update",
+        "body": true
+      },
+      "delete_mailbox": {
+        "method": "RPC",
+        "path": "mail_user_delete",
+        "body": true
+      },
+      "get_dns_zone": {
+        "method": "RPC",
+        "path": "dns_zone_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_dns_zone": {
+        "method": "RPC",
+        "path": "dns_zone_add",
+        "body": true
+      },
+      "update_dns_zone": {
+        "method": "RPC",
+        "path": "dns_zone_update",
+        "body": true
+      },
+      "delete_dns_zone": {
+        "method": "RPC",
+        "path": "dns_zone_delete",
+        "body": true
+      },
+      "get_dns_a_record": {
+        "method": "RPC",
+        "path": "dns_a_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_dns_a_record": {
+        "method": "RPC",
+        "path": "dns_a_add",
+        "body": true
+      },
+      "update_dns_a_record": {
+        "method": "RPC",
+        "path": "dns_a_update",
+        "body": true
+      },
+      "delete_dns_a_record": {
+        "method": "RPC",
+        "path": "dns_a_delete",
+        "body": true
+      },
+      "list_websites": {
+        "method": "RPC",
+        "path": "sites_web_domain_get",
+        "body": true,
+        "read_only": true
+      },
+      "list_dns_zones": {
+        "method": "RPC",
+        "path": "dns_zone_get",
+        "body": true,
+        "read_only": true
+      },
+      "update_website_ssl": {
+        "method": "RPC",
+        "path": "sites_web_domain_update",
+        "body": true
+      },
+      "get_website_ssl": {
+        "method": "RPC",
+        "path": "sites_web_domain_get",
+        "body": true,
+        "read_only": true
+      }
+    }
+  },
+  "opengamepanel": {
+    "label": "Open Game Panel",
+    "operations": {
+      "list_agents": {
+        "method": "RPC",
+        "path": "server/list",
+        "read_only": true
+      },
+      "agent_status": {
+        "method": "RPC",
+        "path": "server/status",
+        "body": true,
+        "read_only": true
+      },
+      "list_game_servers": {
+        "method": "RPC",
+        "path": "user_games/list_servers",
+        "body": true,
+        "read_only": true
+      },
+      "create_game_server": {
+        "method": "RPC",
+        "path": "user_games/create",
+        "body": true
+      },
+      "start_game_server": {
+        "method": "RPC",
+        "path": "gamemanager/start",
+        "body": true
+      },
+      "stop_game_server": {
+        "method": "RPC",
+        "path": "gamemanager/stop",
+        "body": true
+      },
+      "restart_game_server": {
+        "method": "RPC",
+        "path": "gamemanager/restart",
+        "body": true
+      },
+      "install_game_server": {
+        "method": "RPC",
+        "path": "gamemanager/update",
+        "body": true
+      },
+      "install_addon": {
+        "method": "RPC",
+        "path": "addonsmanager/install",
+        "body": true
+      },
+      "game_server_status": {
+        "method": "RPC",
+        "path": "bridge/status",
+        "body": true,
+        "read_only": true
+      },
+      "update_game_server": {
+        "method": "RPC",
+        "path": "bridge/configure",
+        "body": true
+      },
+      "delete_game_server": {
+        "method": "RPC",
+        "path": "bridge/delete",
+        "body": true
+      }
+    }
+  },
+  "ovh": {
+    "label": "OVHcloud",
+    "operations": {
+      "list_vps": {
+        "method": "GET",
+        "path": "/vps"
+      },
+      "get_vps": {
+        "method": "GET",
+        "path": "/vps/{service}"
+      },
+      "reboot_vps": {
+        "method": "POST",
+        "path": "/vps/{service}/reboot"
+      },
+      "list_dedicated": {
+        "method": "GET",
+        "path": "/dedicated/server"
+      },
+      "get_dedicated": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}"
+      },
+      "reboot_dedicated": {
+        "method": "POST",
+        "path": "/dedicated/server/{service}/reboot"
+      },
+      "list_domains": {
+        "method": "GET",
+        "path": "/domain"
+      },
+      "get_domains": {
+        "method": "GET",
+        "path": "/domain/{service}"
+      },
+      "list_ips": {
+        "method": "GET",
+        "path": "/ip"
+      },
+      "get_ips": {
+        "method": "GET",
+        "path": "/ip/{service}"
+      },
+      "move_failover_ip": {
+        "method": "POST",
+        "path": "/ip/{ip}/move",
+        "body": true
+      },
+      "list_virtual_macs": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}/virtualMac"
+      },
+      "create_virtual_mac": {
+        "method": "POST",
+        "path": "/dedicated/server/{service}/virtualMac",
+        "body": true
+      },
+      "delete_virtual_mac": {
+        "method": "DELETE",
+        "path": "/dedicated/server/{service}/virtualMac/{mac}/virtualAddress/{ip}"
+      },
+      "list_dns_records": {
+        "method": "GET",
+        "path": "/domain/zone/{zone}/record"
+      },
+      "get_dns_records": {
+        "method": "GET",
+        "path": "/domain/zone/{zone}/record/{id}"
+      },
+      "create_dns_records": {
+        "method": "POST",
+        "path": "/domain/zone/{zone}/record",
+        "body": true
+      },
+      "update_dns_records": {
+        "method": "PUT",
+        "path": "/domain/zone/{zone}/record/{id}",
+        "body": true
+      },
+      "delete_dns_records": {
+        "method": "DELETE",
+        "path": "/domain/zone/{zone}/record/{id}"
+      },
+      "refresh_dns": {
+        "method": "POST",
+        "path": "/domain/zone/{zone}/refresh"
+      }
+    }
+  },
+  "opensearch": {
+    "label": "OpenSearch",
+    "operations": {
+      "cluster_health": {
+        "method": "GET",
+        "path": "/_cluster/health"
+      },
+      "nodes": {
+        "method": "GET",
+        "path": "/_nodes"
+      },
+      "node_stats": {
+        "method": "GET",
+        "path": "/_nodes/stats"
+      },
+      "list_indices": {
+        "method": "GET",
+        "path": "/_cat/indices",
+        "query": {
+          "format": "json"
+        }
+      },
+      "list_aliases": {
+        "method": "GET",
+        "path": "/_alias"
+      },
+      "list_snapshot_repositories": {
+        "method": "GET",
+        "path": "/_snapshot"
+      },
+      "get_index": {
+        "method": "GET",
+        "path": "/{index}"
+      },
+      "create_index": {
+        "method": "PUT",
+        "path": "/{index}",
+        "body": true
+      },
+      "update_index": {
+        "method": "PUT",
+        "path": "/{index}/_settings",
+        "body": true
+      },
+      "delete_index": {
+        "method": "DELETE",
+        "path": "/{index}"
+      },
+      "get_document": {
+        "method": "GET",
+        "path": "/{index}/_doc/{id}"
+      },
+      "put_document": {
+        "method": "PUT",
+        "path": "/{index}/_doc/{id}",
+        "body": true
+      },
+      "update_document": {
+        "method": "POST",
+        "path": "/{index}/_update/{id}",
+        "body": true
+      },
+      "delete_document": {
+        "method": "DELETE",
+        "path": "/{index}/_doc/{id}"
+      },
+      "search": {
+        "method": "POST",
+        "path": "/{index}/_search",
+        "body": true
+      },
+      "update_aliases": {
+        "method": "POST",
+        "path": "/_aliases",
+        "body": true
+      },
+      "list_snapshots": {
+        "method": "GET",
+        "path": "/_snapshot/{repository}/_all"
+      },
+      "create_snapshot": {
+        "method": "PUT",
+        "path": "/_snapshot/{repository}/{snapshot}",
+        "body": true
+      },
+      "restore_snapshot": {
+        "method": "POST",
+        "path": "/_snapshot/{repository}/{snapshot}/_restore",
+        "body": true
+      },
+      "delete_snapshot": {
+        "method": "DELETE",
+        "path": "/_snapshot/{repository}/{snapshot}"
+      }
+    }
+  },
+  "nextcloud": {
+    "label": "Nextcloud",
+    "operations": {
+      "status": {
+        "method": "GET",
+        "path": "/status.php"
+      },
+      "server_info": {
+        "method": "GET",
+        "path": "/ocs/v2.php/apps/serverinfo/api/v1/info",
+        "query": {
+          "format": "json"
+        }
+      },
+      "list_users": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/users"
+      },
+      "get_users": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/users/{id}"
+      },
+      "create_users": {
+        "method": "POST",
+        "path": "/ocs/v2.php/cloud/users",
+        "body": true
+      },
+      "update_users": {
+        "method": "PUT",
+        "path": "/ocs/v2.php/cloud/users/{id}",
+        "body": true
+      },
+      "delete_users": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/cloud/users/{id}"
+      },
+      "list_groups": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/groups"
+      },
+      "get_groups": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/groups/{id}"
+      },
+      "create_groups": {
+        "method": "POST",
+        "path": "/ocs/v2.php/cloud/groups",
+        "body": true
+      },
+      "delete_groups": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/cloud/groups/{id}"
+      },
+      "add_user_to_group": {
+        "method": "POST",
+        "path": "/ocs/v2.php/cloud/users/{id}/groups",
+        "body": true
+      },
+      "remove_user_from_group": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/cloud/users/{id}/groups",
+        "body": true
+      },
+      "list_apps": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/apps"
+      },
+      "enable_app": {
+        "method": "POST",
+        "path": "/ocs/v2.php/cloud/apps/{id}"
+      },
+      "disable_app": {
+        "method": "DELETE",
+        "path": "/ocs/v2.php/cloud/apps/{id}"
+      },
+      "update_groups": {
+        "method": "PUT",
+        "path": "/ocs/v2.php/cloud/groups/{id}",
+        "body": true
+      },
+      "get_app": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/apps/{id}"
+      }
+    }
+  },
+  "docker": {
+    "label": "Docker Engine",
+    "operations": {
+      "list_containers": {
+        "method": "GET",
+        "path": "/containers/json",
+        "query": {
+          "all": "true"
+        }
+      },
+      "get_containers": {
+        "method": "GET",
+        "path": "/containers/{id}/json"
+      },
+      "create_containers": {
+        "method": "POST",
+        "path": "/containers/create",
+        "body": true
+      },
+      "update_containers": {
+        "method": "POST",
+        "path": "/containers/{id}/update",
+        "body": true
+      },
+      "delete_containers": {
+        "method": "DELETE",
+        "path": "/containers/{id}"
+      },
+      "list_images": {
+        "method": "GET",
+        "path": "/images/json"
+      },
+      "get_images": {
+        "method": "GET",
+        "path": "/images/{id}/json"
+      },
+      "create_images": {
+        "method": "POST",
+        "path": "/images/create"
+      },
+      "delete_images": {
+        "method": "DELETE",
+        "path": "/images/{id}"
+      },
+      "list_volumes": {
+        "method": "GET",
+        "path": "/volumes"
+      },
+      "get_volumes": {
+        "method": "GET",
+        "path": "/volumes/{id}"
+      },
+      "create_volumes": {
+        "method": "POST",
+        "path": "/volumes/create",
+        "body": true
+      },
+      "update_volumes": {
+        "method": "PUT",
+        "path": "/volumes/{id}",
+        "body": true
+      },
+      "delete_volumes": {
+        "method": "DELETE",
+        "path": "/volumes/{id}"
+      },
+      "list_networks": {
+        "method": "GET",
+        "path": "/networks"
+      },
+      "get_networks": {
+        "method": "GET",
+        "path": "/networks/{id}"
+      },
+      "create_networks": {
+        "method": "POST",
+        "path": "/networks/create",
+        "body": true
+      },
+      "delete_networks": {
+        "method": "DELETE",
+        "path": "/networks/{id}"
+      },
+      "start_container": {
+        "method": "POST",
+        "path": "/containers/{id}/start"
+      },
+      "stop_container": {
+        "method": "POST",
+        "path": "/containers/{id}/stop"
+      },
+      "restart_container": {
+        "method": "POST",
+        "path": "/containers/{id}/restart"
+      },
+      "kill_container": {
+        "method": "POST",
+        "path": "/containers/{id}/kill"
+      },
+      "pause_container": {
+        "method": "POST",
+        "path": "/containers/{id}/pause"
+      },
+      "unpause_container": {
+        "method": "POST",
+        "path": "/containers/{id}/unpause"
+      },
+      "container_logs": {
+        "method": "GET",
+        "path": "/containers/{id}/logs"
+      },
+      "pull_image": {
+        "method": "POST",
+        "path": "/images/create"
+      },
+      "connect_network": {
+        "method": "POST",
+        "path": "/networks/{id}/connect",
+        "body": true
+      },
+      "disconnect_network": {
+        "method": "POST",
+        "path": "/networks/{id}/disconnect",
+        "body": true
+      },
+      "version": {
+        "method": "GET",
+        "path": "/version"
+      },
+      "tag_image": {
+        "method": "POST",
+        "path": "/images/{id}/tag"
+      }
+    }
+  },
+  "portainer": {
+    "label": "Portainer",
+    "operations": {
+      "list_containers": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/containers/json",
+        "query": {
+          "all": "true"
+        }
+      },
+      "get_containers": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/containers/{id}/json"
+      },
+      "create_containers": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/create",
+        "body": true
+      },
+      "update_containers": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/update",
+        "body": true
+      },
+      "delete_containers": {
+        "method": "DELETE",
+        "path": "/endpoints/{environment}/docker/containers/{id}"
+      },
+      "list_images": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/images/json"
+      },
+      "get_images": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/images/{id}/json"
+      },
+      "create_images": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/images/create"
+      },
+      "delete_images": {
+        "method": "DELETE",
+        "path": "/endpoints/{environment}/docker/images/{id}"
+      },
+      "list_volumes": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/volumes"
+      },
+      "get_volumes": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/volumes/{id}"
+      },
+      "create_volumes": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/volumes/create",
+        "body": true
+      },
+      "update_volumes": {
+        "method": "PUT",
+        "path": "/endpoints/{environment}/docker/volumes/{id}",
+        "body": true
+      },
+      "delete_volumes": {
+        "method": "DELETE",
+        "path": "/endpoints/{environment}/docker/volumes/{id}"
+      },
+      "list_networks": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/networks"
+      },
+      "get_networks": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/networks/{id}"
+      },
+      "create_networks": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/networks/create",
+        "body": true
+      },
+      "delete_networks": {
+        "method": "DELETE",
+        "path": "/endpoints/{environment}/docker/networks/{id}"
+      },
+      "start_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/start"
+      },
+      "stop_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/stop"
+      },
+      "restart_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/restart"
+      },
+      "kill_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/kill"
+      },
+      "pause_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/pause"
+      },
+      "unpause_container": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/containers/{id}/unpause"
+      },
+      "container_logs": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/containers/{id}/logs"
+      },
+      "pull_image": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/images/create"
+      },
+      "connect_network": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/networks/{id}/connect",
+        "body": true
+      },
+      "disconnect_network": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/networks/{id}/disconnect",
+        "body": true
+      },
+      "version": {
+        "method": "GET",
+        "path": "/endpoints/{environment}/docker/version"
+      },
+      "list_environments": {
+        "method": "GET",
+        "path": "/endpoints"
+      },
+      "get_environments": {
+        "method": "GET",
+        "path": "/endpoints/{environment}"
+      },
+      "create_environments": {
+        "method": "POST",
+        "path": "/endpoints",
+        "body": true
+      },
+      "update_environments": {
+        "method": "PUT",
+        "path": "/endpoints/{environment}",
+        "body": true
+      },
+      "delete_environments": {
+        "method": "DELETE",
+        "path": "/endpoints/{environment}"
+      },
+      "list_stacks": {
+        "method": "GET",
+        "path": "/stacks"
+      },
+      "get_stacks": {
+        "method": "GET",
+        "path": "/stacks/{id}"
+      },
+      "create_stacks": {
+        "method": "POST",
+        "path": "/stacks/create/standalone/string",
+        "body": true
+      },
+      "update_stacks": {
+        "method": "PUT",
+        "path": "/stacks/{id}",
+        "body": true
+      },
+      "delete_stacks": {
+        "method": "DELETE",
+        "path": "/stacks/{id}"
+      },
+      "redeploy_stack": {
+        "method": "PUT",
+        "path": "/stacks/{id}",
+        "body": true
+      },
+      "stack_file": {
+        "method": "GET",
+        "path": "/stacks/{id}/file"
+      },
+      "tag_image": {
+        "method": "POST",
+        "path": "/endpoints/{environment}/docker/images/{id}/tag"
+      }
+    }
+  },
+  "letsencrypt": {
+    "label": "Let's Encrypt / Certbot",
+    "operations": {
+      "list_certificates": {
+        "method": "GET",
+        "path": "/api/public/sentry/inventory"
+      },
+      "certificate_status": {
+        "method": "GET",
+        "path": "/api/public/sentry/inventory"
+      },
+      "renewal_jobs": {
+        "method": "GET",
+        "path": "/api/public/sentry/renewal",
+        "protocol": "sentry"
+      },
+      "renew_certificate": {
+        "method": "POST",
+        "path": "/api/public/sentry/renewal",
+        "body": true
+      },
+      "list_archived_certificates": {
+        "method": "GET",
+        "path": "/certificates/archive",
+        "protocol": "certbot"
+      },
+      "archive_certificate": {
+        "method": "POST",
+        "path": "/certificates/{name}/archive",
+        "protocol": "certbot"
+      },
+      "delete_certificate": {
+        "method": "DELETE",
+        "path": "/certificates/{name}",
+        "protocol": "certbot"
+      },
+      "issue_certificate": {
+        "method": "POST",
+        "path": "/certificates",
+        "body": true,
+        "protocol": "certbot"
+      },
+      "get_certificate": {
+        "method": "GET",
+        "path": "/certificates/{name}",
+        "protocol": "certbot"
+      }
+    }
+  }
+}

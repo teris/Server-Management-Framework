@@ -1,0 +1,6 @@
+{
+  "id": "proxmox",
+  "provider": "proxmox",
+  "label": "Proxmox VE",
+  "permission": "view"
+}

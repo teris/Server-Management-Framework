@@ -1,0 +1,103 @@
+{
+  "providers": {
+    "proxmox": {
+      "enabled": false,
+      "endpoint": "https://pve.example.invalid:8006/api2/json",
+      "auth": {
+        "token_id": "${SMF_PVE_TOKEN_ID}",
+        "token_secret": "${SMF_PVE_TOKEN_SECRET}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    },
+    "ispconfig": {
+      "enabled": false,
+      "endpoint": "https://panel.example.invalid:8080/remote/json.php",
+      "auth": {
+        "username": "${SMF_ISPCONFIG_USER}",
+        "password": "${SMF_ISPCONFIG_PASSWORD}"
+      },
+      "tls": {
+        "verify_ssl": true
+      },
+      "soap_uri": "urn:ISPConfig"
+    },
+    "opengamepanel": {
+      "enabled": false,
+      "endpoint": "https://ogp.example.invalid",
+      "auth": {
+        "token": "${SMF_OGP_TOKEN}"
+      },
+      "tls": {
+        "verify_ssl": true
+      },
+      "rpc_path": "/ogp_api.php",
+      "bridge_path": "/smf_ogp_bridge.php"
+    },
+    "ovh": {
+      "enabled": false,
+      "endpoint": "https://eu.api.ovh.com/1.0",
+      "auth": {
+        "application_key": "${SMF_OVH_APPLICATION_KEY}",
+        "application_secret": "${SMF_OVH_APPLICATION_SECRET}",
+        "consumer_key": "${SMF_OVH_CONSUMER_KEY}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    },
+    "opensearch": {
+      "enabled": false,
+      "endpoint": "https://search.example.invalid:9200",
+      "auth": {
+        "username": "${SMF_OPENSEARCH_USER}",
+        "password": "${SMF_OPENSEARCH_PASSWORD}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    },
+    "nextcloud": {
+      "enabled": false,
+      "endpoint": "https://cloud.example.invalid",
+      "auth": {
+        "username": "${SMF_NEXTCLOUD_USER}",
+        "password": "${SMF_NEXTCLOUD_APP_PASSWORD}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    },
+    "docker": {
+      "enabled": false,
+      "endpoint": "http://localhost",
+      "auth": {},
+      "tls": {
+        "verify_ssl": true
+      },
+      "socket": "/var/run/docker.sock"
+    },
+    "portainer": {
+      "enabled": false,
+      "endpoint": "https://portainer.example.invalid:9443/api",
+      "auth": {
+        "api_key": "${SMF_PORTAINER_API_KEY}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    },
+    "letsencrypt": {
+      "enabled": false,
+      "endpoint": "https://certbot.example.invalid",
+      "auth": {
+        "inventory_token": "${SMF_CERTBOT_INVENTORY_TOKEN}",
+        "control_token": "${SMF_CERTBOT_CONTROL_TOKEN}"
+      },
+      "tls": {
+        "verify_ssl": true
+      }
+    }
+  }
+}

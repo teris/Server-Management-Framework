@@ -1,0 +1,6 @@
+{
+  "id": "docker",
+  "provider": "docker",
+  "label": "Docker Engine",
+  "permission": "view"
+}

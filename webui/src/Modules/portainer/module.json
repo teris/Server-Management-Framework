@@ -1,0 +1,6 @@
+{
+  "id": "portainer",
+  "provider": "portainer",
+  "label": "Portainer",
+  "permission": "view"
+}

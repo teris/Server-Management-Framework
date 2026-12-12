@@ -1,0 +1,6 @@
+{
+  "id": "nextcloud",
+  "provider": "nextcloud",
+  "label": "Nextcloud",
+  "permission": "view"
+}

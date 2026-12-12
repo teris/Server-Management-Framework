@@ -1,0 +1,111 @@
+<?php
+declare(strict_types=1);
+
+use Smf\Sdk\Config\ConfigLoader;
+use Smf\Sdk\Contracts\TransportInterface;
+use Smf\Sdk\Http\Response;
+use Smf\Sdk\Registry\ProviderRegistry;
+
+require dirname(__DIR__) . '/autoload.php';
+
+function check(bool $valid, string $reason): void
+{
+    if (!$valid) {
+        throw new RuntimeException($reason);
+    }
+}
+
+final class FixtureTransport implements TransportInterface
+{
+    public array $calls = [];
+    public array $responses = [];
+
+    public function send(string $method, string $url, ?string $body, array $headers): Response
+    {
+        $this->calls[] = [$method, $url, $body, $headers];
+        return array_shift($this->responses) ?? Response::http(200, '{"fixture":true}');
+    }
+}
+
+$root = dirname(__DIR__, 3);
+$catalog = json_decode(file_get_contents("$root/sdk/spec/operations.json"), true, flags: JSON_THROW_ON_ERROR);
+$example = ConfigLoader::read("$root/config/providers.example.json");
+check(count($example['providers']) === 9, 'example contains all providers');
+check((new ProviderRegistry($example))->all() === [], 'disabled providers skipped before resolving secrets');
+
+$settings = [
+    'proxmox' => ['auth' => ['token_id' => 'user@pve!api', 'token_secret' => 'pve']],
+    'ispconfig' => ['auth' => ['username' => 'user', 'password' => 'password']],
+    'opengamepanel' => ['auth' => ['token' => 'token', 'bridge_key' => 'bridge']],
+    'ovh' => ['auth' => ['application_key' => 'application', 'application_secret' => 'secret', 'consumer_key' => 'consumer']],
+    'opensearch' => ['auth' => ['username' => 'search', 'password' => 'password']],
+    'nextcloud' => ['auth' => ['username' => 'nextcloud', 'password' => 'password']],
+    'docker' => [],
+    'portainer' => ['auth' => ['api_key' => 'key']],
+    'letsencrypt' => ['auth' => ['inventory_token' => 'inventory', 'control_token' => 'control']],
+];
+$entries = array_map(static fn ($entry) => $entry + ['endpoint' => 'https://provider.test/api', 'enabled' => true], $settings);
+$fixture = new FixtureTransport();
+$registry = new ProviderRegistry(['providers' => $entries], static fn () => $fixture);
+check(count($registry->all()) === 9, 'registry initializes all providers');
+foreach ($registry->all() as $id => $provider) {
+    foreach ($catalog[$id]['operations'] as $name => $operation) {
+        $words = explode('_', $name);
+        $camel = array_shift($words) . implode('', array_map('ucfirst', $words));
+        check(method_exists($provider, $camel), "missing typed operation $id/$name");
+    }
+}
+$docker = $registry->get('docker');
+foreach (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as $method) {
+    $reply = $docker->request($method, '/fixture', '{"hello":true}', ['query' => 'a b'], ['X-Test' => 'ok']);
+    $call = $fixture->calls[array_key_last($fixture->calls)];
+    check($reply->jsonSerialize()['success'] && $call[0] === $method && $call[1] === 'https://provider.test/api/fixture?query=a%20b'
+        && $call[2] === '{"hello":true}' && $call[3]['x-test'] === 'ok', "$method wire contract");
+}
+check(!$docker->request('GET', '//foreign.test')->jsonSerialize()['success'], 'reject foreign paths');
+check(!$docker->request('GET', '/fixture', headers: ['Host' => 'foreign.test'])->jsonSerialize()['success'], 'reserved header rejected');
+$fixture->calls = [];
+$registry->get('proxmox')->startQemu('n/a', '42');
+check($fixture->calls[0][1] === 'https://provider.test/api/nodes/n%2Fa/qemu/42/status/start', 'PVE path segments');
+check($fixture->calls[0][3]['authorization'] === 'PVEAPIToken=user@pve!api=pve', 'PVE token');
+
+$fixture->calls = [];
+$registry->get('portainer')->createEnvironments(['Name' => 'demo', 'EndpointCreationType' => 1]);
+$multipart = $fixture->calls[0];
+check(str_starts_with($multipart[3]['content-type'], 'multipart/form-data; boundary=')
+    && str_contains($multipart[2], "name=\"Name\"\r\n\r\ndemo"), 'Portainer environment multipart');
+
+$fixture->calls = [];
+$fixture->responses = [Response::http(200, '1700000000'), Response::http(200, '{}')];
+$registry->get('ovh')->request('PATCH', '/service', ['name' => 'new'], ['id' => 'a b']);
+[$method, $url, $body, $headers] = $fixture->calls[1];
+check($headers['x-ovh-signature'] === '$1$' . sha1("secret+consumer+$method+$url+$body+1700000000"), 'OVH signature exact bytes');
+
+$fixture->calls = [];
+$fixture->responses = [Response::http(200, '{"status":200,"message":[42]}')];
+$reply = $registry->get('opengamepanel')->rpc('bridge/status', ['token' => 'override', 'home' => 42]);
+parse_str($fixture->calls[0][2], $ogpArgs);
+check($reply->jsonSerialize()['data'] === [42] && $ogpArgs['token'] === 'token' && $ogpArgs['bridge_key'] === 'bridge', 'OGP bridge body auth');
+
+$fixture->calls = [];
+$fixture->responses = [
+    Response::http(200, '{"code":"ok","response":"session"}'),
+    Response::http(200, '{"code":"denied","response":null}'),
+    Response::http(200, '{"code":"ok","response":true}'),
+];
+$reply = $registry->get('ispconfig')->getClient(['client_id' => 42, 'session_id' => 'override']);
+check(!$reply->jsonSerialize()['success'] && count($fixture->calls) === 3, 'ISPConfig RPC failure and logout');
+check(json_decode($fixture->calls[1][2], true)['session_id'] === 'session', 'ISPConfig inserts session');
+
+if (class_exists(SoapClient::class)) {
+    $soap = static fn (string $operation, string $value) => Response::http(200,
+        '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">'
+        . "<s:Body><{$operation}Response><return xsi:type=\"xsd:string\">$value</return></{$operation}Response></s:Body></s:Envelope>");
+    $fixture->calls = [];
+    $fixture->responses = [$soap('login', 'session'), $soap('client_get', 'client'), $soap('logout', 'done')];
+    $registry = new ProviderRegistry(['providers' => ['ispconfig' => $entries['ispconfig'] + ['protocol' => 'soap']]], static fn () => $fixture);
+    $reply = $registry->get('ispconfig')->getClient(['client_id' => 42])->jsonSerialize();
+    check($reply['success'] && $reply['data'] === 'client' && count($fixture->calls) === 3, 'SOAP session lifecycle');
+    check(str_contains($fixture->calls[1][2], '<session_id') && str_contains($fixture->calls[1][2], '<client_id'), 'SOAP typed arguments');
+}
+fwrite(STDOUT, "PHP provider contracts passed.\n");

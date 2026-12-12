@@ -1,0 +1,6 @@
+{
+  "id": "letsencrypt",
+  "provider": "letsencrypt",
+  "label": "Let's Encrypt / Certbot",
+  "permission": "view"
+}

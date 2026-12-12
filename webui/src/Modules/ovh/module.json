@@ -1,0 +1,6 @@
+{
+  "id": "ovh",
+  "provider": "ovh",
+  "label": "OVHcloud",
+  "permission": "view"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "opensearch",
+  "provider": "opensearch",
+  "label": "OpenSearch",
+  "permission": "view"
+}

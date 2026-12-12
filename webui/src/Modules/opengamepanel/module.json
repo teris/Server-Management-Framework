@@ -1,0 +1,6 @@
+{
+  "id": "opengamepanel",
+  "provider": "opengamepanel",
+  "label": "Open Game Panel",
+  "permission": "view"
+}

@@ -1,0 +1,2361 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF Version 4.0.0 – SDKs und CI</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<button class="sidebar-toggle" type="button" aria-label="Navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+<nav class="sidebar" id="sidebar">
+<div class="sidebar-header">
+<h2>Navigation</h2>
+</div>
+<div class="sidebar-nav">
+<ul>
+<li>
+<a href="#overview">Übersicht</a>
+</li>
+<li>
+<a href="#ci">GitHub-Prüfungen</a>
+</li>
+<li>
+<a href="#sdk">Installation und Raw-API</a>
+</li>
+<li>
+<a href="#providers">Provider und Konfiguration</a>
+</li>
+<li>
+<a href="#limits">Architekturstand</a>
+</li>
+<li>
+<a href="../en/index.html" lang="en">English</a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="container">
+<header class="header">
+<h1>Server Management Framework</h1>
+<p>Version 4.0.0 – SDKs und CI</p>
+</header>
+<section class="section" id="overview">
+<h2>Übersicht</h2>
+<p>Version 4.0.0 enthält eigenständige Headless-SDKs für PHP, Python und Rust sowie ein WebUI auf Basis des PHP-SDKs. Version 3.2.7 bleibt ein separates Backup. Lade den Inhalt des Ordners Version 4.0.0 in die Repository-Wurzel hoch; .github/workflows muss dort direkt liegen.</p>
+<h3>Provider- und Sprach-Matrix</h3>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>PHP</th>
+<th>Python</th>
+<th>Rust</th>
+<th>WebUI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="#proxmox">Proxmox VE</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#ispconfig">ISPConfig 3</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#opengamepanel">Open Game Panel</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#ovh">OVHcloud</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#opensearch">OpenSearch</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#nextcloud">Nextcloud</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#docker">Docker Engine</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#portainer">Portainer</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+<tr>
+<td>
+<a href="#letsencrypt">Let&#x27;s Encrypt / Certbot</a>
+</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>implementiert</td>
+<td>Modul vorhanden; Core-Lücken unten</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="ci">
+<h2>GitHub-Prüfungen</h2>
+<p>Die Jobs des Laufs vom 11.12.2026 scheiterten vor der Ausführung: tests/run_all.py, tests/test_database_engines.py und tests/test_browser_stability.py gehören zur entfernten Architektur. Auch bin/build-release.py fehlt. Der Workflow security.yml verwendet jetzt die vorhandenen 4.0.0-Prüfungen.</p>
+<p>PHP 8.3/8.4/8.5: Syntax, Composer, SDK-Verträge und WebUI-HTTP (Anmeldung, Rollen, CSRF, Provider-Toggles, Raw-HTTP). Python 3.11/3.14: Ruff, Format, mypy und pytest. Rust stable: rustfmt, cargo check, Clippy und cargo test. Der Paketjob startet erst nach erfolgreichen Sprachjobs und baut Composer-ZIP, Python-Wheel/Quellarchiv und eine verifizierte Rust-Crate. Das PHP-Archiv wird außerhalb des Checkouts geladen; das Wheel wird dort in einer separaten Umgebung installiert. Die Pakete stehen als GitHub-Actions-Artefakt smf-4.0.0-sdk-packages bereit; es erfolgt keine Veröffentlichung.</p>
+<p>tests/test_repository.py prüft die lokalen Workflow-Eingaben, Provider-Konfiguration gegen Modulmanifeste sowie Links der zweisprachigen HTML-Dokumentation. pytest und PyYAML sind zusätzliche Entwicklungsabhängigkeiten; die Laufzeitabhängigkeiten der SDKs bleiben unverändert. Die SDK-Paketversion bleibt vorerst 0.1.0; 4.0.0 bezeichnet den Framework-Stand.</p>
+<h3>Lokale Prüfung vom 12.12.2026</h3>
+<p>Erfolgreich unter Ubuntu 24.04 in WSL: PHP 8.3 (63 Syntaxprüfungen, Composer-Metadaten und Provider-Verträge), ein WebUI-HTTP-Integrationstest, Python 3.12 (Ruff, Format, mypy und elf pytest-Tests), Rust 1.100.1 (rustfmt, check, Clippy und sieben Vertragstests) sowie actionlint 1.7.12. Composer-ZIP, Python-Wheel/Quellarchiv und Rust-Crate wurden gebaut; PHP-Archiv und Wheel wurden außerhalb des Checkouts geladen, die Crate wurde beim Paketbau verifiziert.</p>
+<p>Ein erneuter GitHub-Lauf steht nach dem Hochladen aus. PHP 8.4/8.5 und Python 3.11/3.14 sind im Workflow enthalten und wurden bei dieser lokalen Prüfung nicht ausgeführt. Alle 1751 Dateien des Backups Version 3.2.7 blieben unverändert. Provider-Vorlage und Operationskatalog wurden geprüft und unverändert übernommen; diese CI-Korrektur ändert keine Datenbank-Schemata oder WebUI-Texte.</p>
+
+<pre>
+<code>find sdk/php webui -name &#x27;*.php&#x27; -print0 | xargs -0 -n1 php -l
+composer --working-dir=sdk/php validate --strict
+composer --working-dir=sdk/php test
+python3 -m unittest discover -s webui/tests -v
+python -m pip install -e &#x27;./sdk/python[dev]&#x27;
+ruff check sdk/python webui/tests tests
+ruff format --check sdk/python webui/tests tests
+mypy --python-version 3.11 sdk/python/smf_sdk
+python -m pytest -q sdk/python/tests tests
+cargo fmt --manifest-path sdk/rust/Cargo.toml --check
+cargo check --locked --manifest-path sdk/rust/Cargo.toml
+cargo clippy --locked --manifest-path sdk/rust/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path sdk/rust/Cargo.toml</code>
+</pre>
+<p>
+<a href="https://github.com/teris/Server-Management-Framework/actions/runs/48894349704">GitHub Actions: 48894349704</a>
+</p>
+</section>
+<section class="section" id="sdk">
+<h2>Installation und Raw-API</h2>
+<p>Alle Beispiele werden aus der Repository-Wurzel gestartet. PHP benötigt 8.3+, cURL und für ISPConfig-SOAP ext-soap. Standalone genügt autoload.php; in Composer-Projekten kann sdk/php als Path-Repository eingebunden werden. Python benötigt 3.11+. Rust benötigt eine aktuelle Stable-Toolchain. Aktiviere und konfiguriere den Provider, bevor du ihn aus der Registry abfragst.</p>
+<p>request(method, endpoint, payload, query, headers) liefert success, status_code, data, error und raw. Die fünf HTTP-Verben stehen bei allen Providern zur Verfügung. /example ist ein Platzhalter und muss gegen einen geeigneten API-Pfad ausgetauscht werden. ISPConfig und OGP bieten zusätzlich RPC. Lokale Certbot-Aufrufe und Protokollbesonderheiten sind in den Provider-Notizen beschrieben.</p>
+<h3>PHP</h3>
+<pre>
+<code>require &#x27;sdk/php/autoload.php&#x27;;
+$registry = Smf\Sdk\Registry\ProviderRegistry::fromFile(&#x27;config/providers.json&#x27;);
+$provider = $registry-&gt;get(&#x27;docker&#x27;);
+if ($provider instanceof Smf\Sdk\Providers\Docker) {
+    $result = $provider-&gt;listContainers();
+    foreach ([&#x27;GET&#x27;, &#x27;POST&#x27;, &#x27;PUT&#x27;, &#x27;PATCH&#x27;, &#x27;DELETE&#x27;] as $method) {
+        $raw = $provider-&gt;request($method, &#x27;/example&#x27;, null, [], []);
+    }
+}</code>
+</pre>
+<h3>Python</h3>
+<pre>
+<code># python -m pip install ./sdk/python
+from smf_sdk import ProviderRegistry
+from smf_sdk.providers import Docker
+
+with ProviderRegistry.from_file(&#x27;config/providers.json&#x27;) as registry:
+    provider = registry.get(&#x27;docker&#x27;)
+    if isinstance(provider, Docker):
+        result = provider.list_containers()
+        for method in (&#x27;GET&#x27;, &#x27;POST&#x27;, &#x27;PUT&#x27;, &#x27;PATCH&#x27;, &#x27;DELETE&#x27;):
+            raw = provider.request(method, &#x27;/example&#x27;, None, {}, {})</code>
+</pre>
+<h3>Rust</h3>
+<pre>
+<code># Cargo.toml: smf-sdk = { path = &quot;sdk/rust&quot; }
+use smf_sdk::BlockingRegistry;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let registry = BlockingRegistry::from_file(&quot;config/providers.json&quot;)?;
+    if let Some(provider) = registry.providers().docker() {
+        let result = registry.run(provider.list_containers(None));
+        for method in [&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;] {
+            let raw = registry.request(&quot;docker&quot;, method, &quot;/example&quot;, None, None, None);
+            println!(&quot;{}&quot;, raw.success);
+        }
+    }
+    Ok(())
+}</code>
+</pre>
+</section>
+<section class="section" id="providers">
+<h2>Provider und Konfiguration</h2>
+<p>Die Vorlage enthält alle neun Provider mit enabled=false. Kopiere sie nach config/providers.json. ${NAME} wird aus der Prozessumgebung aufgelöst. Deaktivierte Provider werden nicht registriert oder im WebUI geroutet. Die folgenden Blöcke zeigen unverändert die Schlüssel der Vorlage.</p>
+<p>
+<a href="../../config/providers.example.json">providers.example.json</a> · <a href="../../sdk/spec/providers.schema.json">providers.schema.json</a> · <a href="../../sdk/spec/operations.json">operations.json</a>
+</p>
+</section>
+<section class="section" id="proxmox">
+<h2>Proxmox VE</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;proxmox&#x27;);
+Python: provider = registry.get(&#x27;proxmox&#x27;)
+Rust: let provider = registry.proxmox();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://pve.example.invalid:8006/api2/json&quot;,
+  &quot;auth&quot;: {
+    &quot;token_id&quot;: &quot;${SMF_PVE_TOKEN_ID}&quot;,
+    &quot;token_secret&quot;: &quot;${SMF_PVE_TOKEN_SECRET}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listNodes / list_nodes</code>
+</td>
+<td>
+<code>GET /nodes</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>nodeStatus / node_status</code>
+</td>
+<td>
+<code>GET /nodes/{node}/status</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listQemu / list_qemu</code>
+</td>
+<td>
+<code>GET /nodes/{node}/qemu</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createQemu / create_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getQemu / get_qemu</code>
+</td>
+<td>
+<code>GET /nodes/{node}/qemu/{vmid}/status/current</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateQemu / update_qemu</code>
+</td>
+<td>
+<code>PUT /nodes/{node}/qemu/{vmid}/config</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteQemu / delete_qemu</code>
+</td>
+<td>
+<code>DELETE /nodes/{node}/qemu/{vmid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>startQemu / start_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/start</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stopQemu / stop_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/stop</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>shutdownQemu / shutdown_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/shutdown</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>rebootQemu / reboot_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/reboot</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>suspendQemu / suspend_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/suspend</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>resumeQemu / resume_qemu</code>
+</td>
+<td>
+<code>POST /nodes/{node}/qemu/{vmid}/status/resume</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listLxc / list_lxc</code>
+</td>
+<td>
+<code>GET /nodes/{node}/lxc</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createLxc / create_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getLxc / get_lxc</code>
+</td>
+<td>
+<code>GET /nodes/{node}/lxc/{vmid}/status/current</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateLxc / update_lxc</code>
+</td>
+<td>
+<code>PUT /nodes/{node}/lxc/{vmid}/config</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteLxc / delete_lxc</code>
+</td>
+<td>
+<code>DELETE /nodes/{node}/lxc/{vmid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>startLxc / start_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/start</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stopLxc / stop_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/stop</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>shutdownLxc / shutdown_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/shutdown</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>rebootLxc / reboot_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/reboot</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>suspendLxc / suspend_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/suspend</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>resumeLxc / resume_lxc</code>
+</td>
+<td>
+<code>POST /nodes/{node}/lxc/{vmid}/status/resume</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listStorage / list_storage</code>
+</td>
+<td>
+<code>GET /storage</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getStorage / get_storage</code>
+</td>
+<td>
+<code>GET /storage/{storage}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createStorage / create_storage</code>
+</td>
+<td>
+<code>POST /storage</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateStorage / update_storage</code>
+</td>
+<td>
+<code>PUT /storage/{storage}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteStorage / delete_storage</code>
+</td>
+<td>
+<code>DELETE /storage/{storage}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listNetwork / list_network</code>
+</td>
+<td>
+<code>GET /nodes/{node}/network</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getNetwork / get_network</code>
+</td>
+<td>
+<code>GET /nodes/{node}/network/{iface}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createNetwork / create_network</code>
+</td>
+<td>
+<code>POST /nodes/{node}/network</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateNetwork / update_network</code>
+</td>
+<td>
+<code>PUT /nodes/{node}/network/{iface}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteNetwork / delete_network</code>
+</td>
+<td>
+<code>DELETE /nodes/{node}/network/{iface}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listUsers / list_users</code>
+</td>
+<td>
+<code>GET /access/users</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getUsers / get_users</code>
+</td>
+<td>
+<code>GET /access/users/{userid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createUsers / create_users</code>
+</td>
+<td>
+<code>POST /access/users</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateUsers / update_users</code>
+</td>
+<td>
+<code>PUT /access/users/{userid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteUsers / delete_users</code>
+</td>
+<td>
+<code>DELETE /access/users/{userid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getToken / get_token</code>
+</td>
+<td>
+<code>GET /access/users/{userid}/token/{tokenid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createToken / create_token</code>
+</td>
+<td>
+<code>POST /access/users/{userid}/token/{tokenid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateToken / update_token</code>
+</td>
+<td>
+<code>PUT /access/users/{userid}/token/{tokenid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteToken / delete_token</code>
+</td>
+<td>
+<code>DELETE /access/users/{userid}/token/{tokenid}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listTokens / list_tokens</code>
+</td>
+<td>
+<code>GET /access/users/{userid}/token</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>backup / backup</code>
+</td>
+<td>
+<code>POST /nodes/{node}/vzdump</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listBackups / list_backups</code>
+</td>
+<td>
+<code>GET /nodes/{node}/storage/{storage}/content</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listBackupJobs / list_backup_jobs</code>
+</td>
+<td>
+<code>GET /cluster/backup</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getBackupJobs / get_backup_jobs</code>
+</td>
+<td>
+<code>GET /cluster/backup/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createBackupJobs / create_backup_jobs</code>
+</td>
+<td>
+<code>POST /cluster/backup</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateBackupJobs / update_backup_jobs</code>
+</td>
+<td>
+<code>PUT /cluster/backup/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteBackupJobs / delete_backup_jobs</code>
+</td>
+<td>
+<code>DELETE /cluster/backup/{id}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="ispconfig">
+<h2>ISPConfig 3</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;ispconfig&#x27;);
+Python: provider = registry.get(&#x27;ispconfig&#x27;)
+Rust: let provider = registry.ispconfig();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://panel.example.invalid:8080/remote/json.php&quot;,
+  &quot;auth&quot;: {
+    &quot;username&quot;: &quot;${SMF_ISPCONFIG_USER}&quot;,
+    &quot;password&quot;: &quot;${SMF_ISPCONFIG_PASSWORD}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  },
+  &quot;soap_uri&quot;: &quot;urn:ISPConfig&quot;
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>getClient / get_client</code>
+</td>
+<td>
+<code>RPC client_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createClient / create_client</code>
+</td>
+<td>
+<code>RPC client_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateClient / update_client</code>
+</td>
+<td>
+<code>RPC client_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteClient / delete_client</code>
+</td>
+<td>
+<code>RPC client_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getWebsite / get_website</code>
+</td>
+<td>
+<code>RPC sites_web_domain_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createWebsite / create_website</code>
+</td>
+<td>
+<code>RPC sites_web_domain_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateWebsite / update_website</code>
+</td>
+<td>
+<code>RPC sites_web_domain_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteWebsite / delete_website</code>
+</td>
+<td>
+<code>RPC sites_web_domain_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDatabase / get_database</code>
+</td>
+<td>
+<code>RPC sites_database_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createDatabase / create_database</code>
+</td>
+<td>
+<code>RPC sites_database_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateDatabase / update_database</code>
+</td>
+<td>
+<code>RPC sites_database_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteDatabase / delete_database</code>
+</td>
+<td>
+<code>RPC sites_database_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getMailbox / get_mailbox</code>
+</td>
+<td>
+<code>RPC mail_user_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createMailbox / create_mailbox</code>
+</td>
+<td>
+<code>RPC mail_user_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateMailbox / update_mailbox</code>
+</td>
+<td>
+<code>RPC mail_user_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteMailbox / delete_mailbox</code>
+</td>
+<td>
+<code>RPC mail_user_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDnsZone / get_dns_zone</code>
+</td>
+<td>
+<code>RPC dns_zone_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createDnsZone / create_dns_zone</code>
+</td>
+<td>
+<code>RPC dns_zone_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateDnsZone / update_dns_zone</code>
+</td>
+<td>
+<code>RPC dns_zone_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteDnsZone / delete_dns_zone</code>
+</td>
+<td>
+<code>RPC dns_zone_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDnsARecord / get_dns_a_record</code>
+</td>
+<td>
+<code>RPC dns_a_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createDnsARecord / create_dns_a_record</code>
+</td>
+<td>
+<code>RPC dns_a_add</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateDnsARecord / update_dns_a_record</code>
+</td>
+<td>
+<code>RPC dns_a_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteDnsARecord / delete_dns_a_record</code>
+</td>
+<td>
+<code>RPC dns_a_delete</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listWebsites / list_websites</code>
+</td>
+<td>
+<code>RPC sites_web_domain_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listDnsZones / list_dns_zones</code>
+</td>
+<td>
+<code>RPC dns_zone_get</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateWebsiteSsl / update_website_ssl</code>
+</td>
+<td>
+<code>RPC sites_web_domain_update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getWebsiteSsl / get_website_ssl</code>
+</td>
+<td>
+<code>RPC sites_web_domain_get</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="opengamepanel">
+<h2>Open Game Panel</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;opengamepanel&#x27;);
+Python: provider = registry.get(&#x27;opengamepanel&#x27;)
+Rust: let provider = registry.opengamepanel();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://ogp.example.invalid&quot;,
+  &quot;auth&quot;: {
+    &quot;token&quot;: &quot;${SMF_OGP_TOKEN}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  },
+  &quot;rpc_path&quot;: &quot;/ogp_api.php&quot;,
+  &quot;bridge_path&quot;: &quot;/smf_ogp_bridge.php&quot;
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listAgents / list_agents</code>
+</td>
+<td>
+<code>RPC server/list</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>agentStatus / agent_status</code>
+</td>
+<td>
+<code>RPC server/status</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listGameServers / list_game_servers</code>
+</td>
+<td>
+<code>RPC user_games/list_servers</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createGameServer / create_game_server</code>
+</td>
+<td>
+<code>RPC user_games/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>startGameServer / start_game_server</code>
+</td>
+<td>
+<code>RPC gamemanager/start</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stopGameServer / stop_game_server</code>
+</td>
+<td>
+<code>RPC gamemanager/stop</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>restartGameServer / restart_game_server</code>
+</td>
+<td>
+<code>RPC gamemanager/restart</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>installGameServer / install_game_server</code>
+</td>
+<td>
+<code>RPC gamemanager/update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>installAddon / install_addon</code>
+</td>
+<td>
+<code>RPC addonsmanager/install</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>gameServerStatus / game_server_status</code>
+</td>
+<td>
+<code>RPC bridge/status</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateGameServer / update_game_server</code>
+</td>
+<td>
+<code>RPC bridge/configure</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteGameServer / delete_game_server</code>
+</td>
+<td>
+<code>RPC bridge/delete</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="ovh">
+<h2>OVHcloud</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;ovh&#x27;);
+Python: provider = registry.get(&#x27;ovh&#x27;)
+Rust: let provider = registry.ovh();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://eu.api.ovh.com/1.0&quot;,
+  &quot;auth&quot;: {
+    &quot;application_key&quot;: &quot;${SMF_OVH_APPLICATION_KEY}&quot;,
+    &quot;application_secret&quot;: &quot;${SMF_OVH_APPLICATION_SECRET}&quot;,
+    &quot;consumer_key&quot;: &quot;${SMF_OVH_CONSUMER_KEY}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listVps / list_vps</code>
+</td>
+<td>
+<code>GET /vps</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getVps / get_vps</code>
+</td>
+<td>
+<code>GET /vps/{service}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>rebootVps / reboot_vps</code>
+</td>
+<td>
+<code>POST /vps/{service}/reboot</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listDedicated / list_dedicated</code>
+</td>
+<td>
+<code>GET /dedicated/server</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDedicated / get_dedicated</code>
+</td>
+<td>
+<code>GET /dedicated/server/{service}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>rebootDedicated / reboot_dedicated</code>
+</td>
+<td>
+<code>POST /dedicated/server/{service}/reboot</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listDomains / list_domains</code>
+</td>
+<td>
+<code>GET /domain</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDomains / get_domains</code>
+</td>
+<td>
+<code>GET /domain/{service}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listIps / list_ips</code>
+</td>
+<td>
+<code>GET /ip</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getIps / get_ips</code>
+</td>
+<td>
+<code>GET /ip/{service}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>moveFailoverIp / move_failover_ip</code>
+</td>
+<td>
+<code>POST /ip/{ip}/move</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listVirtualMacs / list_virtual_macs</code>
+</td>
+<td>
+<code>GET /dedicated/server/{service}/virtualMac</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createVirtualMac / create_virtual_mac</code>
+</td>
+<td>
+<code>POST /dedicated/server/{service}/virtualMac</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteVirtualMac / delete_virtual_mac</code>
+</td>
+<td>
+<code>DELETE /dedicated/server/{service}/virtualMac/{mac}/virtualAddress/{ip}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listDnsRecords / list_dns_records</code>
+</td>
+<td>
+<code>GET /domain/zone/{zone}/record</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDnsRecords / get_dns_records</code>
+</td>
+<td>
+<code>GET /domain/zone/{zone}/record/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createDnsRecords / create_dns_records</code>
+</td>
+<td>
+<code>POST /domain/zone/{zone}/record</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateDnsRecords / update_dns_records</code>
+</td>
+<td>
+<code>PUT /domain/zone/{zone}/record/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteDnsRecords / delete_dns_records</code>
+</td>
+<td>
+<code>DELETE /domain/zone/{zone}/record/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>refreshDns / refresh_dns</code>
+</td>
+<td>
+<code>POST /domain/zone/{zone}/refresh</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="opensearch">
+<h2>OpenSearch</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;opensearch&#x27;);
+Python: provider = registry.get(&#x27;opensearch&#x27;)
+Rust: let provider = registry.opensearch();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://search.example.invalid:9200&quot;,
+  &quot;auth&quot;: {
+    &quot;username&quot;: &quot;${SMF_OPENSEARCH_USER}&quot;,
+    &quot;password&quot;: &quot;${SMF_OPENSEARCH_PASSWORD}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>clusterHealth / cluster_health</code>
+</td>
+<td>
+<code>GET /_cluster/health</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>nodes / nodes</code>
+</td>
+<td>
+<code>GET /_nodes</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>nodeStats / node_stats</code>
+</td>
+<td>
+<code>GET /_nodes/stats</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listIndices / list_indices</code>
+</td>
+<td>
+<code>GET /_cat/indices</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listAliases / list_aliases</code>
+</td>
+<td>
+<code>GET /_alias</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listSnapshotRepositories / list_snapshot_repositories</code>
+</td>
+<td>
+<code>GET /_snapshot</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getIndex / get_index</code>
+</td>
+<td>
+<code>GET /{index}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createIndex / create_index</code>
+</td>
+<td>
+<code>PUT /{index}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateIndex / update_index</code>
+</td>
+<td>
+<code>PUT /{index}/_settings</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteIndex / delete_index</code>
+</td>
+<td>
+<code>DELETE /{index}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getDocument / get_document</code>
+</td>
+<td>
+<code>GET /{index}/_doc/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>putDocument / put_document</code>
+</td>
+<td>
+<code>PUT /{index}/_doc/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateDocument / update_document</code>
+</td>
+<td>
+<code>POST /{index}/_update/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteDocument / delete_document</code>
+</td>
+<td>
+<code>DELETE /{index}/_doc/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>search / search</code>
+</td>
+<td>
+<code>POST /{index}/_search</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateAliases / update_aliases</code>
+</td>
+<td>
+<code>POST /_aliases</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listSnapshots / list_snapshots</code>
+</td>
+<td>
+<code>GET /_snapshot/{repository}/_all</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createSnapshot / create_snapshot</code>
+</td>
+<td>
+<code>PUT /_snapshot/{repository}/{snapshot}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>restoreSnapshot / restore_snapshot</code>
+</td>
+<td>
+<code>POST /_snapshot/{repository}/{snapshot}/_restore</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteSnapshot / delete_snapshot</code>
+</td>
+<td>
+<code>DELETE /_snapshot/{repository}/{snapshot}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="nextcloud">
+<h2>Nextcloud</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;nextcloud&#x27;);
+Python: provider = registry.get(&#x27;nextcloud&#x27;)
+Rust: let provider = registry.nextcloud();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://cloud.example.invalid&quot;,
+  &quot;auth&quot;: {
+    &quot;username&quot;: &quot;${SMF_NEXTCLOUD_USER}&quot;,
+    &quot;password&quot;: &quot;${SMF_NEXTCLOUD_APP_PASSWORD}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>status / status</code>
+</td>
+<td>
+<code>GET /status.php</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>serverInfo / server_info</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/apps/serverinfo/api/v1/info</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listUsers / list_users</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/users</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getUsers / get_users</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/users/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createUsers / create_users</code>
+</td>
+<td>
+<code>POST /ocs/v2.php/cloud/users</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateUsers / update_users</code>
+</td>
+<td>
+<code>PUT /ocs/v2.php/cloud/users/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteUsers / delete_users</code>
+</td>
+<td>
+<code>DELETE /ocs/v2.php/cloud/users/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listGroups / list_groups</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/groups</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getGroups / get_groups</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/groups/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createGroups / create_groups</code>
+</td>
+<td>
+<code>POST /ocs/v2.php/cloud/groups</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteGroups / delete_groups</code>
+</td>
+<td>
+<code>DELETE /ocs/v2.php/cloud/groups/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>addUserToGroup / add_user_to_group</code>
+</td>
+<td>
+<code>POST /ocs/v2.php/cloud/users/{id}/groups</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>removeUserFromGroup / remove_user_from_group</code>
+</td>
+<td>
+<code>DELETE /ocs/v2.php/cloud/users/{id}/groups</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listApps / list_apps</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/apps</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>enableApp / enable_app</code>
+</td>
+<td>
+<code>POST /ocs/v2.php/cloud/apps/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>disableApp / disable_app</code>
+</td>
+<td>
+<code>DELETE /ocs/v2.php/cloud/apps/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateGroups / update_groups</code>
+</td>
+<td>
+<code>PUT /ocs/v2.php/cloud/groups/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getApp / get_app</code>
+</td>
+<td>
+<code>GET /ocs/v2.php/cloud/apps/{id}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="docker">
+<h2>Docker Engine</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;docker&#x27;);
+Python: provider = registry.get(&#x27;docker&#x27;)
+Rust: let provider = registry.docker();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;http://localhost&quot;,
+  &quot;auth&quot;: {},
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  },
+  &quot;socket&quot;: &quot;/var/run/docker.sock&quot;
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listContainers / list_containers</code>
+</td>
+<td>
+<code>GET /containers/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getContainers / get_containers</code>
+</td>
+<td>
+<code>GET /containers/{id}/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createContainers / create_containers</code>
+</td>
+<td>
+<code>POST /containers/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateContainers / update_containers</code>
+</td>
+<td>
+<code>POST /containers/{id}/update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteContainers / delete_containers</code>
+</td>
+<td>
+<code>DELETE /containers/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listImages / list_images</code>
+</td>
+<td>
+<code>GET /images/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getImages / get_images</code>
+</td>
+<td>
+<code>GET /images/{id}/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createImages / create_images</code>
+</td>
+<td>
+<code>POST /images/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteImages / delete_images</code>
+</td>
+<td>
+<code>DELETE /images/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listVolumes / list_volumes</code>
+</td>
+<td>
+<code>GET /volumes</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getVolumes / get_volumes</code>
+</td>
+<td>
+<code>GET /volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createVolumes / create_volumes</code>
+</td>
+<td>
+<code>POST /volumes/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateVolumes / update_volumes</code>
+</td>
+<td>
+<code>PUT /volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteVolumes / delete_volumes</code>
+</td>
+<td>
+<code>DELETE /volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listNetworks / list_networks</code>
+</td>
+<td>
+<code>GET /networks</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getNetworks / get_networks</code>
+</td>
+<td>
+<code>GET /networks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createNetworks / create_networks</code>
+</td>
+<td>
+<code>POST /networks/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteNetworks / delete_networks</code>
+</td>
+<td>
+<code>DELETE /networks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>startContainer / start_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/start</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stopContainer / stop_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/stop</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>restartContainer / restart_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/restart</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>killContainer / kill_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/kill</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>pauseContainer / pause_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/pause</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>unpauseContainer / unpause_container</code>
+</td>
+<td>
+<code>POST /containers/{id}/unpause</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>containerLogs / container_logs</code>
+</td>
+<td>
+<code>GET /containers/{id}/logs</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>pullImage / pull_image</code>
+</td>
+<td>
+<code>POST /images/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>connectNetwork / connect_network</code>
+</td>
+<td>
+<code>POST /networks/{id}/connect</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>disconnectNetwork / disconnect_network</code>
+</td>
+<td>
+<code>POST /networks/{id}/disconnect</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>version / version</code>
+</td>
+<td>
+<code>GET /version</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>tagImage / tag_image</code>
+</td>
+<td>
+<code>POST /images/{id}/tag</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="portainer">
+<h2>Portainer</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;portainer&#x27;);
+Python: provider = registry.get(&#x27;portainer&#x27;)
+Rust: let provider = registry.portainer();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://portainer.example.invalid:9443/api&quot;,
+  &quot;auth&quot;: {
+    &quot;api_key&quot;: &quot;${SMF_PORTAINER_API_KEY}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listContainers / list_containers</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/containers/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getContainers / get_containers</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/containers/{id}/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createContainers / create_containers</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateContainers / update_containers</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/update</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteContainers / delete_containers</code>
+</td>
+<td>
+<code>DELETE /endpoints/{environment}/docker/containers/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listImages / list_images</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/images/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getImages / get_images</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/images/{id}/json</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createImages / create_images</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/images/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteImages / delete_images</code>
+</td>
+<td>
+<code>DELETE /endpoints/{environment}/docker/images/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listVolumes / list_volumes</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/volumes</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getVolumes / get_volumes</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createVolumes / create_volumes</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/volumes/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateVolumes / update_volumes</code>
+</td>
+<td>
+<code>PUT /endpoints/{environment}/docker/volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteVolumes / delete_volumes</code>
+</td>
+<td>
+<code>DELETE /endpoints/{environment}/docker/volumes/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listNetworks / list_networks</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/networks</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getNetworks / get_networks</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/networks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createNetworks / create_networks</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/networks/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteNetworks / delete_networks</code>
+</td>
+<td>
+<code>DELETE /endpoints/{environment}/docker/networks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>startContainer / start_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/start</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stopContainer / stop_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/stop</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>restartContainer / restart_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/restart</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>killContainer / kill_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/kill</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>pauseContainer / pause_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/pause</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>unpauseContainer / unpause_container</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/containers/{id}/unpause</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>containerLogs / container_logs</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/containers/{id}/logs</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>pullImage / pull_image</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/images/create</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>connectNetwork / connect_network</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/networks/{id}/connect</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>disconnectNetwork / disconnect_network</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/networks/{id}/disconnect</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>version / version</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}/docker/version</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listEnvironments / list_environments</code>
+</td>
+<td>
+<code>GET /endpoints</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getEnvironments / get_environments</code>
+</td>
+<td>
+<code>GET /endpoints/{environment}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createEnvironments / create_environments</code>
+</td>
+<td>
+<code>POST /endpoints</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateEnvironments / update_environments</code>
+</td>
+<td>
+<code>PUT /endpoints/{environment}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteEnvironments / delete_environments</code>
+</td>
+<td>
+<code>DELETE /endpoints/{environment}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listStacks / list_stacks</code>
+</td>
+<td>
+<code>GET /stacks</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getStacks / get_stacks</code>
+</td>
+<td>
+<code>GET /stacks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>createStacks / create_stacks</code>
+</td>
+<td>
+<code>POST /stacks/create/standalone/string</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>updateStacks / update_stacks</code>
+</td>
+<td>
+<code>PUT /stacks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteStacks / delete_stacks</code>
+</td>
+<td>
+<code>DELETE /stacks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>redeployStack / redeploy_stack</code>
+</td>
+<td>
+<code>PUT /stacks/{id}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>stackFile / stack_file</code>
+</td>
+<td>
+<code>GET /stacks/{id}/file</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>tagImage / tag_image</code>
+</td>
+<td>
+<code>POST /endpoints/{environment}/docker/images/{id}/tag</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="letsencrypt">
+<h2>Let&#x27;s Encrypt / Certbot</h2>
+<h3>Initialisierung nach den gemeinsamen Installationsschritten</h3>
+<pre>
+<code>PHP: $provider = $registry-&gt;get(&#x27;letsencrypt&#x27;);
+Python: provider = registry.get(&#x27;letsencrypt&#x27;)
+Rust: let provider = registry.letsencrypt();</code>
+</pre>
+<pre>
+<code>{
+  &quot;enabled&quot;: false,
+  &quot;endpoint&quot;: &quot;https://certbot.example.invalid&quot;,
+  &quot;auth&quot;: {
+    &quot;inventory_token&quot;: &quot;${SMF_CERTBOT_INVENTORY_TOKEN}&quot;,
+    &quot;control_token&quot;: &quot;${SMF_CERTBOT_CONTROL_TOKEN}&quot;
+  },
+  &quot;tls&quot;: {
+    &quot;verify_ssl&quot;: true
+  }
+}</code>
+</pre>
+<table>
+<thead>
+<tr>
+<th>Typisierte Methoden (PHP / Python und Rust)</th>
+<th>HTTP / RPC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>listCertificates / list_certificates</code>
+</td>
+<td>
+<code>GET /api/public/sentry/inventory</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>certificateStatus / certificate_status</code>
+</td>
+<td>
+<code>GET /api/public/sentry/inventory</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>renewalJobs / renewal_jobs</code>
+</td>
+<td>
+<code>GET /api/public/sentry/renewal</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>renewCertificate / renew_certificate</code>
+</td>
+<td>
+<code>POST /api/public/sentry/renewal</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listArchivedCertificates / list_archived_certificates</code>
+</td>
+<td>
+<code>GET /certificates/archive</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>archiveCertificate / archive_certificate</code>
+</td>
+<td>
+<code>POST /certificates/{name}/archive</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>deleteCertificate / delete_certificate</code>
+</td>
+<td>
+<code>DELETE /certificates/{name}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>issueCertificate / issue_certificate</code>
+</td>
+<td>
+<code>POST /certificates</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>getCertificate / get_certificate</code>
+</td>
+<td>
+<code>GET /certificates/{name}</code>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="limits">
+<h2>Architekturstand</h2>
+<p>Der vorliegende 4.0.0-Stand enthält noch keinen DatabaseManager/PortablePDO, keine database/schema.json und keine SQL-Schemata für SQLite, MySQL/MariaDB oder PostgreSQL. WebUI-Konten liegen derzeit in einer JSON-Datei. LanguageManager und Core-/Modul-XML-Dateien für DE/EN fehlen ebenfalls; die WebUI-Oberfläche ist derzeit nicht vollständig übersetzt. Diese bestehenden Architektur-Lücken werden durch die CI-Reparatur nicht geschlossen. Es gibt deshalb keine erfolgreichen Datenbank- oder XML-Integrationsprüfungen zu behaupten; die entfernten Legacy-Jobs prüfen diesen neuen Stand nicht. WebUI-HTTP-Tests ersetzen auch keine Playwright-Browserabnahme.</p>
+<p>Weitere technische Notizen: <a href="../providers.md">Providers</a> · <a href="../php.md">PHP</a> · <a href="../python.md">Python</a> · <a href="../rust.md">Rust</a> · <a href="../webui.md">WebUI</a>
+</p>
+</section>
+</main>
+<script>document.querySelector('.sidebar-toggle').addEventListener('click', function () { const open = document.querySelector('#sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });</script>
+</body>
+</html>

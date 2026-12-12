@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+
+namespace Smf\WebUi\Core;
+
+final class Session
+{
+    public static function start(): void
+    {
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        session_name('smf_webui');
+        session_set_cookie_params([
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Strict',
+            'secure' => ($_SERVER['HTTPS'] ?? '') === 'on' || getenv('SMF_WEBUI_SECURE_COOKIE') === '1',
+        ]);
+        session_start();
+        if (isset($_SESSION['last_seen']) && time() - $_SESSION['last_seen'] > 1800) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+        }
+        $_SESSION['last_seen'] = time();
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "ispconfig",
+  "provider": "ispconfig",
+  "label": "ISPConfig 3",
+  "permission": "view"
+}
