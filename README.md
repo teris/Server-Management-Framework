@@ -113,6 +113,7 @@ php -S 127.0.0.1:8080 -t webui/public
 ```sh
 find sdk/php webui -name '*.php' -print0 | xargs -0 -n1 php -l
 composer --working-dir=sdk/php validate --strict
+php --ri soap
 composer --working-dir=sdk/php test
 python3 -m unittest discover -s webui/tests -v
 

@@ -146,11 +146,15 @@
 <p>tests/test_repository.py checks local workflow inputs, provider configuration against module manifests and links in both HTML documentation languages. pytest and PyYAML are additional development dependencies; SDK runtime dependencies are unchanged. SDK package versions remain 0.1.0 for now; 4.0.0 identifies the framework snapshot.</p>
 <h3>Local validation on 12 December 2026</h3>
 <p>Passed on Ubuntu 24.04 in WSL: PHP 8.3 (63 syntax checks, Composer metadata and provider contracts), one WebUI HTTP integration test, Python 3.12 (Ruff, formatting, mypy and eleven pytest tests), Rust 1.100.1 (rustfmt, check, Clippy and seven contract tests), and actionlint 1.7.12. The Composer ZIP, Python wheel/source archive and Rust crate were built; the PHP archive and wheel were loaded outside the checkout, and Cargo verified the packaged crate.</p>
-<p>A new GitHub run is pending upload. PHP 8.4/8.5 and Python 3.11/3.14 are configured in the workflow and were not executed during this local validation. All 1751 files in the Version 3.2.7 backup remained unchanged. The provider template and operations catalog were checked and retained; this CI fix changes no database schemas or WebUI text.</p>
+<p>The subsequent <a href="https://github.com/teris/Server-Management-Framework/actions/runs/48961008163">GitHub run 48961008163</a> passed PHP 8.3/8.4, Python 3.11/3.14 and Rust; PHP 8.5 failed in the SOAP client. The fix below was then validated locally; a GitHub run containing that fix is pending upload. All 1751 files in the Version 3.2.7 backup remained unchanged. The provider template and operations catalog were checked and retained; this CI fix changes no database schemas or WebUI text.</p>
+<h3>ISPConfig SOAP on PHP 8.5</h3>
+<p>Since PHP 8.5, <code>SoapClient::__doRequest</code> has an additional optional <code>?string $uriParserClass = null</code> parameter. The previous override caused a fatal signature error when creating the SOAP client. The internal override now accepts this parameter; the injected transport continues to send the HTTP request. Public SDK methods and provider settings are unchanged. See the <a href="https://www.php.net/manual/en/soapclient.dorequest.php">PHP manual</a>.</p>
+<p>The original failure was reproduced on PHP 8.5.13. After the fix, PHP 8.3.6, 8.4.28 and 8.5.13 each pass all 63 syntax checks, SDK contract checks and the WebUI HTTP test. Additional SOAP contracts cover the result and transport, SOAP faults, logout after an operation fault and stopping after a login fault. CI explicitly requires the SOAP extension with <code>php --ri soap</code> before running contract checks.</p>
 
 <pre>
 <code>find sdk/php webui -name &#x27;*.php&#x27; -print0 | xargs -0 -n1 php -l
 composer --working-dir=sdk/php validate --strict
+php --ri soap
 composer --working-dir=sdk/php test
 python3 -m unittest discover -s webui/tests -v
 python -m pip install -e &#x27;./sdk/python[dev]&#x27;

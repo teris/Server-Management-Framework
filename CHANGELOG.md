@@ -4,6 +4,7 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 
 ## [4.0.0] - 2026-12-12
 
+- ISPConfig-SOAP ist mit der in PHP 8.5 erweiterten `SoapClient::__doRequest`-Signatur kompatibel; PHP 8.3/8.4 bleiben unterstützt. Vertragsprüfungen decken SOAP-Erfolg, Fehler und Sitzungsende ab; CI verlangt die SOAP-Erweiterung vor dem Testlauf.
 - GitHub Actions verwendet die vorhandenen PHP-, Python-, Rust- und WebUI-Tests statt entfernter Test- und Release-Skripte der alten Architektur.
 - Paketprüfung für Composer-ZIP, Python-Wheel/Quellarchiv und Rust-Crate; isolierte Nutzung von PHP-Archiv und Wheel. Gepinnte Actions verwenden aktuelle Versionen.
 - Regressionstest für fehlende Workflow-Eingaben, Provider-/Modulkonsistenz und HTML-Links; pytest und PyYAML als Entwicklungsabhängigkeiten ergänzt.
@@ -11,6 +12,8 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 - SDK-Buildverzeichnisse und private Provider-/WebUI-Konfiguration werden beim Git-Upload ignoriert. Version 3.2.7 bleibt ein separates Backup.
 
 GitHub Actions now runs the existing 4.0.0 SDK/WebUI tests, builds native SDK packages and checks workflow inputs and documentation links. See the [English HTML documentation](docs/en/index.html) for the CI process and current architecture gaps. Version 3.2.7 remains a separate backup.
+
+ISPConfig SOAP now accepts PHP 8.5's additional optional `SoapClient::__doRequest` parameter while retaining PHP 8.3/8.4 compatibility. Contract checks cover SOAP success, faults and session cleanup; CI requires the SOAP extension before running them.
 
 
 

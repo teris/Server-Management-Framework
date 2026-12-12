@@ -2,6 +2,8 @@
 
 Voraussetzungen sind PHP 8.3+, cURL und JSON. ISPConfig über SOAP benötigt zusätzlich die SOAP-Erweiterung. Für ein Composer-Projekt mit einem Checkout unter `vendor-local/Server-Management-Framework` kann man ein Path-Paket einbinden.
 
+Der SOAP-Transport unterstützt PHP 8.3, 8.4 und 8.5. Seine interne `SoapClient::__doRequest`-Überschreibung akzeptiert auch den seit PHP 8.5 optionalen Parameter `uriParserClass`; die öffentlichen SDK-Methoden und Provider-Einstellungen bleiben unverändert. CI prüft die geladene SOAP-Erweiterung mit `php --ri soap` und testet erfolgreiche Sitzungen, SOAP-Faults und Logout. [PHP-Handbuch](https://www.php.net/manual/en/soapclient.dorequest.php)
+
 ```sh
 composer config repositories.smf path vendor-local/Server-Management-Framework/sdk/php
 composer require teris/smf-sdk:@dev

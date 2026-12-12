@@ -36,8 +36,15 @@ final class SoapClientWrapper
                 ]);
             }
 
-            public function __doRequest(string $request, string $location, string $action, int $version, bool $oneWay = false): ?string
-            {
+            // PHP 8.5 adds uriParserClass; URL handling stays with the injected transport.
+            public function __doRequest(
+                string $request,
+                string $location,
+                string $action,
+                int $version,
+                bool $oneWay = false,
+                ?string $uriParserClass = null,
+            ): ?string {
                 $response = $this->transport->send('POST', $location, $request, [
                     'content-type' => 'text/xml; charset=utf-8',
                     'soapaction' => '"' . $action . '"',

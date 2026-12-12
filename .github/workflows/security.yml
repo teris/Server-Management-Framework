@@ -28,7 +28,9 @@ jobs:
           find sdk/php webui -name '*.php' -print0 | xargs -0 -n1 php -l
           composer --working-dir=sdk/php validate --strict
       - name: PHP SDK provider contracts
-        run: composer --working-dir=sdk/php test
+        run: |
+          php --ri soap
+          composer --working-dir=sdk/php test
       - name: WebUI HTTP, roles, CSRF and provider toggles
         run: python3 -m unittest discover -s webui/tests -v
 

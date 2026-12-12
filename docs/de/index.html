@@ -146,11 +146,15 @@
 <p>tests/test_repository.py prüft die lokalen Workflow-Eingaben, Provider-Konfiguration gegen Modulmanifeste sowie Links der zweisprachigen HTML-Dokumentation. pytest und PyYAML sind zusätzliche Entwicklungsabhängigkeiten; die Laufzeitabhängigkeiten der SDKs bleiben unverändert. Die SDK-Paketversion bleibt vorerst 0.1.0; 4.0.0 bezeichnet den Framework-Stand.</p>
 <h3>Lokale Prüfung vom 12.12.2026</h3>
 <p>Erfolgreich unter Ubuntu 24.04 in WSL: PHP 8.3 (63 Syntaxprüfungen, Composer-Metadaten und Provider-Verträge), ein WebUI-HTTP-Integrationstest, Python 3.12 (Ruff, Format, mypy und elf pytest-Tests), Rust 1.100.1 (rustfmt, check, Clippy und sieben Vertragstests) sowie actionlint 1.7.12. Composer-ZIP, Python-Wheel/Quellarchiv und Rust-Crate wurden gebaut; PHP-Archiv und Wheel wurden außerhalb des Checkouts geladen, die Crate wurde beim Paketbau verifiziert.</p>
-<p>Ein erneuter GitHub-Lauf steht nach dem Hochladen aus. PHP 8.4/8.5 und Python 3.11/3.14 sind im Workflow enthalten und wurden bei dieser lokalen Prüfung nicht ausgeführt. Alle 1751 Dateien des Backups Version 3.2.7 blieben unverändert. Provider-Vorlage und Operationskatalog wurden geprüft und unverändert übernommen; diese CI-Korrektur ändert keine Datenbank-Schemata oder WebUI-Texte.</p>
+<p>Der anschließende <a href="https://github.com/teris/Server-Management-Framework/actions/runs/48961008163">GitHub-Lauf 48961008163</a> bestand PHP 8.3/8.4, Python 3.11/3.14 und Rust; PHP 8.5 brach im SOAP-Client ab. Die unten beschriebene Korrektur wurde danach lokal geprüft; ein GitHub-Lauf mit dieser Korrektur steht nach dem Hochladen aus. Alle 1751 Dateien des Backups Version 3.2.7 blieben unverändert. Provider-Vorlage und Operationskatalog wurden geprüft und unverändert übernommen; diese CI-Korrektur ändert keine Datenbank-Schemata oder WebUI-Texte.</p>
+<h3>ISPConfig-SOAP unter PHP 8.5</h3>
+<p>Seit PHP 8.5 erwartet <code>SoapClient::__doRequest</code> zusätzlich den optionalen Parameter <code>?string $uriParserClass = null</code>. Der bisherige Wrapper führte beim Erstellen des SOAP-Clients zu einem fatalen Signaturfehler. Die interne Überschreibung akzeptiert jetzt diesen Parameter; der injizierte Transport übernimmt weiterhin die HTTP-Anfrage. Öffentliche SDK-Methoden und Provider-Einstellungen bleiben unverändert. Siehe <a href="https://www.php.net/manual/en/soapclient.dorequest.php">PHP-Handbuch</a>.</p>
+<p>Der ursprüngliche Fehler wurde mit PHP 8.5.13 reproduziert. Nach der Korrektur bestehen PHP 8.3.6, 8.4.28 und 8.5.13 jeweils alle 63 Syntaxprüfungen, die SDK-Vertragsprüfungen und den WebUI-HTTP-Test. Zusätzliche SOAP-Verträge prüfen Resultat und Transport, SOAP-Faults, Logout nach einem Fehler und das Abbrechen bei fehlgeschlagenem Login. CI verlangt mit <code>php --ri soap</code> ausdrücklich die SOAP-Erweiterung, bevor die Vertragsprüfungen starten.</p>
 
 <pre>
 <code>find sdk/php webui -name &#x27;*.php&#x27; -print0 | xargs -0 -n1 php -l
 composer --working-dir=sdk/php validate --strict
+php --ri soap
 composer --working-dir=sdk/php test
 python3 -m unittest discover -s webui/tests -v
 python -m pip install -e &#x27;./sdk/python[dev]&#x27;

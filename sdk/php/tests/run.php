@@ -107,5 +107,23 @@ if (class_exists(SoapClient::class)) {
     $reply = $registry->get('ispconfig')->getClient(['client_id' => 42])->jsonSerialize();
     check($reply['success'] && $reply['data'] === 'client' && count($fixture->calls) === 3, 'SOAP session lifecycle');
     check(str_contains($fixture->calls[1][2], '<session_id') && str_contains($fixture->calls[1][2], '<client_id'), 'SOAP typed arguments');
+    check($reply['status_code'] === 200 && $reply['error'] === null && str_contains($reply['raw'], '<client_getResponse>'), 'SOAP response contract');
+    check($fixture->calls[1][0] === 'POST' && $fixture->calls[1][1] === $entries['ispconfig']['endpoint']
+        && $fixture->calls[1][3]['soapaction'] === '"urn:ISPConfig#client_get"', 'SOAP uses the injected transport');
+
+    $fault = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+        . '<s:Fault><faultcode>s:Server</faultcode><faultstring>Fixture failure</faultstring></s:Fault>'
+        . '</s:Body></s:Envelope>';
+    $fixture->calls = [];
+    $fixture->responses = [$soap('login', 'session'), Response::http(500, $fault), $soap('logout', 'done')];
+    $reply = $registry->get('ispconfig')->getClient(['client_id' => 42])->jsonSerialize();
+    check(!$reply['success'] && $reply['status_code'] === 500 && $reply['data'] === null
+        && $reply['error'] === 'ISPConfig SOAP request failed' && $reply['raw'] === $fault, 'SOAP fault response contract');
+    check(count($fixture->calls) === 3 && $fixture->calls[2][3]['soapaction'] === '"urn:ISPConfig#logout"', 'SOAP logs out after an operation fault');
+
+    $fixture->calls = [];
+    $fixture->responses = [Response::http(500, $fault)];
+    $reply = $registry->get('ispconfig')->getClient(['client_id' => 42])->jsonSerialize();
+    check(!$reply['success'] && count($fixture->calls) === 1, 'SOAP login fault prevents the operation and logout');
 }
 fwrite(STDOUT, "PHP provider contracts passed.\n");
