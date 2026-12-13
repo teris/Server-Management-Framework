@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Playbooks</module_title>
+  <module_description>Individually confirmed workflows across enabled services.</module_description>
+  <pb_description>Combine services deliberately, review every step and track failures.</pb_description>
+  <pb_new>New template</pb_new>
+  <pb_template>LXC with DNS and optional certificate inventory check</pb_template>
+  <pb_step>Step {step}</pb_step>
+  <pb_dns>DNS provider</pb_dns>
+  <pb_zone>Existing DNS zone</pb_zone>
+  <pb_domain>Fully qualified DNS name</pb_domain>
+  <pb_certificate>Read certificate inventory afterwards</pb_certificate>
+  <pb_certificate_help>Optional: requires the enabled, connected Let’s Encrypt provider. Reads inventory only; does not issue certificates or assess validity.</pb_certificate_help>
+  <pb_choose_help>Choose a node and a DNS-capable provider first. Enabled ISPConfig and OVH connections are supported.</pb_choose_help>
+  <pb_missing_providers>Blocked: configure and enable Proxmox and at least one DNS-capable provider. All selected services are checked with read requests before starting.</pb_missing_providers>
+  <pb_preflight>Connection checks</pb_preflight>
+  <pb_disabled>The Playbooks module is disabled.</pb_disabled>
+  <pb_choose_dns>Choose an enabled DNS provider.</pb_choose_dns>
+  <pb_dependencies_failed>Start or next step blocked: not all required providers are enabled and successfully connected.</pb_dependencies_failed>
+  <pb_provider_failed>The provider call did not confirm success.</pb_provider_failed>
+  <pb_zone_invalid>The zone is unavailable, changed or does not contain this DNS name.</pb_zone_invalid>
+  <pb_invalid>Check the inputs for this playbook.</pb_invalid>
+  <pb_static_ip>The DNS record requires a static IPv4 address with prefix on the LXC.</pb_static_ip>
+  <pb_dns_exists>A matching A record already exists. It will not be overwritten automatically.</pb_dns_exists>
+  <pb_not_found>This playbook is unavailable or belongs to another account.</pb_not_found>
+  <pb_conflict>The run or configuration changed. Reload and review the current step.</pb_conflict>
+  <pb_task_unknown>LXC creation was accepted but returned no verifiable task. Check inventory.</pb_task_unknown>
+  <pb_step_failed>The step failed or its outcome is uncertain. Check resources already created; there is no automatic retry.</pb_step_failed>
+  <pb_state_ready>Ready for confirmation</pb_state_ready>
+  <pb_state_waiting>Waiting for Proxmox task</pb_state_waiting>
+  <pb_state_running>Request running / outcome not yet known</pb_state_running>
+  <pb_state_failed>Stopped after failure</pb_state_failed>
+  <pb_state_completed>Completed</pb_state_completed>
+  <pb_step_0>Create LXC (without automatic start)</pb_step_0>
+  <pb_step_1>Create DNS A record</pb_step_1>
+  <pb_step_2>Read certificate inventory</pb_step_2>
+  <pb_step_impact>Only this step executes. Existing resources are not rolled back automatically.</pb_step_impact>
+  <pb_ovh_impact>Creates the A record and publishes the OVH zone. Other pending changes in this zone may also be published.</pb_ovh_impact>
+  <pb_execute_step>Execute this step</pb_execute_step>
+  <pb_waiting_help>DNS remains blocked until the Proxmox creation task completes successfully.</pb_waiting_help>
+  <pb_poll>Check task status</pb_poll>
+  <pb_failure_help>No automatic retry or rollback. Inspect providers and resources before preparing a new run with appropriate IDs.</pb_failure_help>
+  <pb_complete>Confirmed steps are complete. DNS propagation and service reachability are not automatically verified.</pb_complete>
+  <pb_review_help>This review starts a local run only. Each subsequent API mutation requires its own confirmation.</pb_review_help>
+  <pb_no_rollback>New resources are not deleted automatically after later failures.</pb_no_rollback>
+  <pb_start>Start reviewed run</pb_start>
+  <pb_runs>Own runs (24 hours)</pb_runs>
+  <pb_no_zones>No selectable DNS zone. Configure a zone in the selected provider and check API read permissions.</pb_no_zones>
+  <pb_public_key_supplied>Public key supplied</pb_public_key_supplied>
+  <pb_rootfs>Root disk</pb_rootfs>
+  <pb_network>Network configuration</pb_network>
+</translations>

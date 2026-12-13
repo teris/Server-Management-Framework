@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Docker Engine</module_title>
+  <module_description>Containers, images and networks.</module_description>
+  <workspace_description>Containers, images and networks.</workspace_description>
+  <operation_list_containers>List containers</operation_list_containers>
+  <operation_get_containers>Get containers</operation_get_containers>
+  <operation_create_containers>Create containers</operation_create_containers>
+  <operation_update_containers>Update containers</operation_update_containers>
+  <operation_delete_containers>Delete containers</operation_delete_containers>
+  <operation_list_images>List images</operation_list_images>
+  <operation_get_images>Get images</operation_get_images>
+  <operation_create_images>Create images</operation_create_images>
+  <operation_delete_images>Delete images</operation_delete_images>
+  <operation_list_volumes>List volumes</operation_list_volumes>
+  <operation_get_volumes>Get volumes</operation_get_volumes>
+  <operation_create_volumes>Create volumes</operation_create_volumes>
+  <operation_update_volumes>Update volumes</operation_update_volumes>
+  <operation_delete_volumes>Delete volumes</operation_delete_volumes>
+  <operation_list_networks>List networks</operation_list_networks>
+  <operation_get_networks>Get networks</operation_get_networks>
+  <operation_create_networks>Create networks</operation_create_networks>
+  <operation_delete_networks>Delete networks</operation_delete_networks>
+  <operation_start_container>Start container</operation_start_container>
+  <operation_stop_container>Stop container</operation_stop_container>
+  <operation_restart_container>Restart container</operation_restart_container>
+  <operation_kill_container>Kill container</operation_kill_container>
+  <operation_pause_container>Pause container</operation_pause_container>
+  <operation_unpause_container>Unpause container</operation_unpause_container>
+  <operation_container_logs>Container logs</operation_container_logs>
+  <operation_pull_image>Pull image</operation_pull_image>
+  <operation_connect_network>Connect network</operation_connect_network>
+  <operation_disconnect_network>Disconnect network</operation_disconnect_network>
+  <operation_version>Version</operation_version>
+  <operation_tag_image>Tag image</operation_tag_image>
+</translations>

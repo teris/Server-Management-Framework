@@ -1,0 +1,22 @@
+[Unit]
+Description=SMF private analytics export worker
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=smf
+Group=smf
+WorkingDirectory=SMF_INSTALL_ROOT/current
+Environment=SMF_PROVIDERS_CONFIG=/var/lib/smf/config/providers.json
+Environment=SMF_WEBUI_USERS_FILE=/var/lib/smf/config/webui-users.json
+Environment=SMF_WEBUI_STATE_DIR=/var/lib/smf/state
+Environment=SMF_WEBUI_DB_DSN=sqlite:/var/lib/smf/state/webui.sqlite3
+EnvironmentFile=-/etc/smf/metrics.env
+ExecStart=/usr/bin/php SMF_INSTALL_ROOT/current/webui/bin/analytics-export.php
+TimeoutStartSec=180
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/smf/state

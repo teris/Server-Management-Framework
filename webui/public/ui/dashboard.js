@@ -1,0 +1,127 @@
+(() => {
+    'use strict';
+    const root = document.querySelector('#dashboard-root'); if (!root) return;
+    const { api, t, toast, preferences, savePreferences, times } = window.Smf;
+    const ids = JSON.parse(root.dataset.providerIds); const state = new Map(); const charts = new Map();
+    const status = document.querySelector('[data-inventory-status]');
+    const defaults = JSON.parse(root.dataset.defaultLayout); const grid = GridStack.init({ column: 12, cellHeight: 64, margin: 8, handle: '.widget-handle', staticGrid: true, nonce: document.querySelector('meta[name="csp-nonce"]').content, columnOpts: { breakpointForWindow: true, breakpoints: [{ w: 700, c: 1 }, { w: 1050, c: 6 }] } }, '#dashboard-grid');
+    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = false; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; const failures = new Set();
+    const groups = { cpu: ['cpu_percent'], memory: ['memory_percent'], storage: ['storage_percent'], io: ['disk_read_bps', 'disk_write_bps'], network: ['network_in_bps', 'network_out_bps'], latency: ['latency_ms'] };
+    const colors = ['#7aa7ff', '#43d6b7', '#b795fa', '#f4b65b', '#ef839b', '#7bd5ee'];
+    const lightColors = ['#2359b5', '#087d66', '#7550af', '#976200', '#b9405e', '#13758f'];
+    function activeNodes(selector) { return [...document.querySelectorAll(selector)].filter(element => !element.closest('template')); }
+    function effectiveHealth(id) {
+        if (failures.has(id)) return 'danger';
+        const health = state.get(id)?.healthState || document.querySelector('[data-provider-id="' + id + '"]')?.dataset.health || 'pending';
+        return health === 'healthy' && (metricResult?.alerts || []).some(alert => alert.provider === id) ? 'warning' : health;
+    }
+    function filterProblems() {
+        document.querySelectorAll('[data-problems-only]').forEach(input => { input.checked = problemsOnly; });
+        ids.forEach(id => {
+            const problem = effectiveHealth(id) !== 'healthy';
+            document.querySelectorAll('[data-provider-id="' + id + '"],[data-provider-issues="' + id + '"]').forEach(element => { element.hidden = problemsOnly && !problem; });
+        });
+        document.querySelectorAll('[data-providers-empty]').forEach(element => {
+            element.hidden = ids.length > 0 && (!problemsOnly || ids.some(id => effectiveHealth(id) !== 'healthy'));
+            element.textContent = t(ids.length ? 'dashboard_no_problems_filter' : 'dashboard_no_providers');
+        });
+    }
+    document.addEventListener('change', event => { if (!event.target.matches('[data-problems-only]')) return; problemsOnly = event.target.checked; filterProblems(); });
+    function renderState() {
+        state.forEach((result, id) => {
+            const old = document.querySelector('[data-provider-id="' + id + '"]'); if (old) { const template = document.createElement('template'); template.innerHTML = result.card; old.replaceWith(template.content); }
+            for (const [part, selector] of [['issues', 'data-provider-issues'], ['capacity', 'data-provider-capacity'], ['health', 'data-provider-health']]) { const target = document.querySelector('[' + selector + '="' + id + '"]'); if (target) target.innerHTML = result[part] || ''; }
+            Object.entries(result.metrics).forEach(([key, value]) => { document.querySelectorAll('[data-inventory-value="' + key + '"]').forEach(element => { element.textContent = value === null ? '—' : new Intl.NumberFormat(document.documentElement.lang).format(value); }); });
+        });
+        ['healthy', 'warning', 'danger', 'pending'].forEach(health => { const count = ids.filter(id => effectiveHealth(id) === health).length; document.querySelectorAll('[data-health-count="' + health + '"]').forEach(element => { element.textContent = count; }); });
+        ids.forEach(id => {
+            const card = document.querySelector('[data-provider-id="' + id + '"]');
+            if (card) {
+                card.querySelector('[data-provider-read-error]').hidden = !failures.has(id);
+                card.querySelector('[data-provider-threshold-note]').hidden = !(metricResult?.alerts || []).some(alert => alert.provider === id);
+            }
+            const target = document.querySelector('[data-provider-issues="' + id + '"]');
+            if (target && failures.has(id)) { const issue = document.createElement('p'); issue.className = 'overview-issue critical'; issue.textContent = t('dashboard_provider_stale'); target.replaceChildren(issue); }
+        });
+        const issues = activeNodes('.overview-issue').length; document.querySelectorAll('[data-issue-count]').forEach(element => { element.textContent = issues; });
+        document.querySelectorAll('[data-no-issues]').forEach(element => { element.hidden = issues > 0; element.textContent = t(!ids.length ? 'dashboard_no_providers' : failures.size ? 'dashboard_issues_unavailable' : ids.some(id => effectiveHealth(id) === 'pending') ? 'dashboard_issues_pending' : 'overview_no_issues'); }); filterProblems(); document.querySelectorAll('[data-no-capacity]').forEach(element => { element.hidden = !document.querySelector('[data-capacity-row]'); }); times(root);
+    }
+    function chartOptions(group) {
+        const fg = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(); const border = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
+        return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: { intersect: false, mode: 'nearest' }, plugins: { legend: { position: 'bottom', labels: { color: fg, boxWidth: 7, boxHeight: 7, font: { size: 10 } } }, tooltip: { callbacks: { title: items => items.length ? new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short', timeZone: document.documentElement.dataset.timezone }).format(items[0].parsed.x) : '' } } }, scales: { x: { type: 'linear', min: metricResult.from * 1000, max: metricResult.to * 1000, grid: { display: false }, ticks: { color: fg, maxTicksLimit: 5, font: { size: 9 }, callback: value => new Intl.DateTimeFormat(document.documentElement.lang, { hour: '2-digit', minute: '2-digit', ...(timeframe === '7d' ? { day: '2-digit', month: '2-digit' } : {}), timeZone: document.documentElement.dataset.timezone }).format(value) } }, y: { beginAtZero: true, suggestedMax: ['cpu','memory','storage'].includes(group) ? 100 : undefined, grid: { color: border }, ticks: { color: fg, maxTicksLimit: 4, font: { size: 9 }, callback: value => ['cpu','memory','storage'].includes(group) ? value + '%' : group === 'latency' ? value + ' ms' : value >= 1048576 ? (value / 1048576).toFixed(1) + ' MiB/s' : value >= 1024 ? (value / 1024).toFixed(1) + ' KiB/s' : value + ' B/s' } } } };
+    }
+    function renderCharts() {
+        const activity = document.querySelector('.grid-stack-item[gs-id="activity"] .widget-body');
+        if (activity && metricResult?.activity_html) activity.innerHTML = metricResult.activity_html;
+        const palette = document.documentElement.dataset.theme === 'light' ? lightColors : colors;
+        document.querySelectorAll('canvas[data-metric-chart]').forEach(canvas => {
+            const group = canvas.dataset.metricChart;
+            const datasets = (metricResult?.series || []).filter(item => groups[group].includes(item.metric)).map((item, index) => ({ label: t('provider_' + item.provider) + ' · ' + t('metric_' + item.metric), data: item.points, borderColor: palette[index % palette.length], backgroundColor: palette[index % palette.length] + '18', pointRadius: item.points.length < 3 ? 2 : 0, borderWidth: 1.5, tension: 0.2, fill: false, spanGaps: false }));
+            const coverage = Object.entries(metricResult?.coverage || {}).filter(([id]) => group !== 'latency' && (group !== 'storage' || id === 'proxmox'));
+            const partial = coverage.some(([, item]) => item.partial);
+            const hasPoints = datasets.some(item => item.data.length);
+            const empty = canvas.parentElement.querySelector('[data-chart-empty]');
+            empty.hidden = hasPoints;
+            empty.textContent = t(!ids.length ? 'dashboard_no_providers' : metricsFailed ? 'metrics_load_failed' : partial ? 'metrics_empty_partial' : metricResult && !coverage.length && group !== 'latency' ? 'metrics_unsupported' : 'metrics_empty');
+            const note = canvas.closest('.widget-body').querySelector('[data-metric-coverage]');
+            note.textContent = metricsFailed && hasPoints ? t('metrics_stale') : partial ? t('metrics_partial') : t('metrics_retention');
+            if (!metricResult) return;
+            let chart = charts.get(canvas);
+            if (!chart) { chart = new Chart(canvas, { type: 'line', data: { datasets }, options: chartOptions(group) }); charts.set(canvas, chart); }
+            else { chart.data.datasets = datasets; chart.options = chartOptions(group); chart.update('none'); }
+        });
+        const alertContainer = document.querySelector('[data-threshold-alerts]');
+        if (alertContainer) {
+            alertContainer.replaceChildren();
+            (metricResult?.alerts || []).forEach(alert => {
+                const item = document.createElement('div'); item.className = 'overview-issue threshold-alert';
+                const text = document.createElement('p'); text.textContent = t('metric_threshold_alert', { provider: t('provider_' + alert.provider), metric: t('metric_' + alert.metric), value: alert.value.toFixed(1), threshold: alert.threshold });
+                const link = document.createElement('a'); link.className = 'text-link'; link.href = alert.url; link.textContent = t('dashboard_open_provider', { provider: t('provider_' + alert.provider) });
+                item.append(text, link); alertContainer.append(item);
+            });
+        }
+        renderState(); times(root);
+    }
+    async function loadMetrics() {
+        const sequence = ++metricsSequence;
+        try { const result = await api('metrics', undefined, { timeframe }); if (sequence !== metricsSequence) return true; metricResult = result; metricsFailed = false; renderCharts(); return true; }
+        catch (error) { if (sequence !== metricsSequence) return true; metricsFailed = true; renderCharts(); toast(error.message); return false; }
+    }
+    async function reload(force = false) {
+        if (busy || !grid.engine.nodes.length) return; busy = true; manualRefresh = force; updateRefreshStatus(); if (force || !state.size) { status.hidden = !ids.length; status.textContent = t('background_loading'); } let failed = false;
+        await Promise.all(ids.map(async id => { try { const url = new URL('/', location.origin); url.searchParams.set('route','inventory'); url.searchParams.set('provider',id); if (force) url.searchParams.set('refresh','1'); const response = await fetch(url); if (response.status === 401) { location.assign('/'); return; } if (!response.ok) throw new Error(t('request_failed')); const result = await response.json(); state.set(id,result); failures.delete(id); renderState(); } catch { failed = true; failures.add(id); renderState(); } }));
+        failed = !await loadMetrics() || failed || metricsFailed;
+        status.hidden = !failed; if (failed) status.textContent = t('background_failed'); busy = false; manualRefresh = false; updateRefreshStatus();
+    }
+    const auto = document.querySelector('[data-dashboard-auto]');
+    function updateRefreshStatus() {
+        const key = busy && manualRefresh ? 'loading' : !preferences.auto_refresh ? 'off' : document.hidden ? 'hidden' : editing ? 'editing' : !grid.engine.nodes.length ? 'empty' : 'active';
+        const indicator = document.querySelector('[data-dashboard-refresh-status]');
+        indicator.dataset.refreshState = key; indicator.textContent = t('dashboard_refresh_' + key, { seconds: preferences.poll_interval });
+        document.querySelector('[data-dashboard-refresh]').disabled = busy || !grid.engine.nodes.length;
+    }
+    function autoRefresh() {
+        clearInterval(interval); const enabled = preferences.auto_refresh;
+        auto.setAttribute('aria-pressed', String(enabled)); auto.ariaLabel = t(enabled ? 'dashboard_pause_refresh' : 'dashboard_enable_refresh');
+        auto.textContent = enabled ? t('auto_refresh_on', { seconds: preferences.poll_interval }) : t('auto_refresh');
+        if (enabled) interval = setInterval(() => { if (!document.hidden && !editing) reload(); }, preferences.poll_interval * 1000);
+        updateRefreshStatus();
+    }
+    document.addEventListener('visibilitychange', () => { updateRefreshStatus(); if (!document.hidden && preferences.auto_refresh && !editing) reload(); });
+    auto.addEventListener('click',async () => { try { await savePreferences({ auto_refresh: !preferences.auto_refresh }); autoRefresh(); } catch (error) { toast(error.message); } });
+    document.querySelector('[data-dashboard-refresh]').addEventListener('click',() => reload(true));
+    document.querySelectorAll('[data-range]').forEach(button => button.addEventListener('click',async () => { timeframe = button.dataset.range; document.querySelectorAll('[data-range]').forEach(item => { item.classList.toggle('selected',item === button); item.setAttribute('aria-pressed', String(item === button)); }); try { await savePreferences({timeframe}); await loadMetrics(); } catch (error) { toast(error.message); } }));
+    function updateLibrary() { const select = document.querySelector('[data-widget-library]'); const used = new Set(grid.engine.nodes.map(node => node.id)); [...select.options].forEach(option => { option.disabled = used.has(option.value); }); if (used.has(select.value)) select.value = [...select.options].find(option => !option.disabled)?.value || ''; document.querySelector('[data-widget-add]').disabled = !select.value; }
+    function setEditing(value) { updateLibrary(); editing = value; grid.setStatic(!value); document.querySelector('[data-widget-toolbar]').hidden = !value; document.querySelectorAll('#dashboard-grid [data-widget-remove]').forEach(button => { button.hidden = !value; }); root.classList.toggle('is-editing',value); document.querySelector('[data-widget-edit]').setAttribute('aria-pressed', String(value)); updateRefreshStatus(); }
+    function layout() { return grid.save(false,false,undefined,12).map(({id,x,y,w,h}) => ({id,x,y,w,h})); }
+    function add(id, position = {}) { if (grid.engine.nodes.some(node => node.id === id)) return; const template = document.querySelector('template[data-widget-template="' + id + '"]'); const element = template.content.firstElementChild.cloneNode(true); grid.el.append(element); grid.makeWidget(element,{ id,w:6,h:4,...position }); setEditing(editing); renderState(); renderCharts(); }
+    function apply(items) { charts.forEach(chart => chart.destroy()); charts.clear(); grid.removeAll(); items.forEach(item => add(item.id,item)); renderState(); renderCharts(); }
+    document.querySelector('[data-widget-edit]').addEventListener('click',() => { if (editing) { apply(original); setEditing(false); } else { original = layout(); setEditing(true); } });
+    document.querySelector('[data-widget-add]').addEventListener('click',() => add(document.querySelector('[data-widget-library]').value));
+    document.querySelector('[data-widget-reset]').addEventListener('click',() => apply(defaults));
+    document.querySelector('[data-widget-cancel]').addEventListener('click',() => { apply(original); setEditing(false); });
+    document.querySelector('[data-widget-save]').addEventListener('click',async () => { try { await api('ui-state',{action:'layout',layout:JSON.stringify(layout())}); setEditing(false); toast(t('layout_saved')); } catch (error) { toast(error.message); } });
+    root.addEventListener('click',event => { const button = event.target.closest('[data-widget-remove]'); if (!button || !editing) return; const element = button.closest('.grid-stack-item'); element.querySelectorAll('canvas').forEach(canvas => { charts.get(canvas)?.destroy(); charts.delete(canvas); }); grid.removeWidget(element); updateLibrary(); });
+    grid.on('resizestop',() => charts.forEach(chart => chart.resize())); document.addEventListener('smf:theme',renderCharts);
+    renderState(); autoRefresh(); reload(root.dataset.refresh === '1');
+})();

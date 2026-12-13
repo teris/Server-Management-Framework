@@ -1,0 +1,7 @@
+{
+  "id": "playbooks",
+  "label": "Playbooks",
+  "permission": "view",
+  "activation_key": "module:playbooks",
+  "default_enabled": false
+}

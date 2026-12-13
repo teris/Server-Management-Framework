@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Open Game Panel</module_title>
+  <module_description>Connect game servers and agents.</module_description>
+  <workspace_description>Connect game servers and agents.</workspace_description>
+  <operation_list_agents>List agents</operation_list_agents>
+  <operation_agent_status>Agent status</operation_agent_status>
+  <operation_list_game_servers>List game servers</operation_list_game_servers>
+  <operation_create_game_server>Create game server</operation_create_game_server>
+  <operation_start_game_server>Start game server</operation_start_game_server>
+  <operation_stop_game_server>Stop game server</operation_stop_game_server>
+  <operation_restart_game_server>Restart game server</operation_restart_game_server>
+  <operation_install_game_server>Install game server</operation_install_game_server>
+  <operation_install_addon>Install addon</operation_install_addon>
+  <operation_game_server_status>Game server status</operation_game_server_status>
+  <operation_update_game_server>Update game server</operation_update_game_server>
+  <operation_delete_game_server>Delete game server</operation_delete_game_server>
+</translations>

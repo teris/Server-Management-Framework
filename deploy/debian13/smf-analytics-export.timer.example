@@ -1,0 +1,11 @@
+[Unit]
+Description=Process queued SMF analytics exports
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=2s
+AccuracySec=1s
+Unit=smf-analytics-export.service
+
+[Install]
+WantedBy=timers.target

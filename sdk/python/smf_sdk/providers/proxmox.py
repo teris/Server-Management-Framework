@@ -6,6 +6,11 @@ from ..client import Provider, Response
 class Proxmox(Provider):
     id = "proxmox"
 
+    def host_request(self, action: str, options: dict[str, Any]) -> Response:
+        from ..host import host_request
+
+        return Response(**host_request(action, options))
+
     def list_nodes(self, query: dict[str, Any] | None = None) -> Response:
         return self.request("GET", "/nodes", None, query)
 

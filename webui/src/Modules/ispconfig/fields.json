@@ -1,0 +1,4436 @@
+{
+  "version": 1,
+  "source": "https://www.ispconfig.org/downloads/ISPConfig-3-stable.tar.gz",
+  "entities": {
+    "clients": {
+      "company_name": {
+        "label": "ic_label_clients_company_name",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "gender": {
+        "label": "ic_label_clients_gender",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_clients_gender_empty",
+          "m": "ic_option_clients_gender_6d",
+          "f": "ic_option_clients_gender_66"
+        }
+      },
+      "contact_firstname": {
+        "label": "ic_label_clients_contact_firstname",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "contact_name": {
+        "label": "ic_label_clients_contact_name",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "customer_no": {
+        "label": "ic_label_clients_customer_no",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "username": {
+        "label": "ic_label_clients_username",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "password": {
+        "label": "ic_label_clients_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "language": {
+        "label": "ic_label_clients_language",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "usertheme": {
+        "label": "ic_label_clients_usertheme",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "street": {
+        "label": "ic_label_clients_street",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "zip": {
+        "label": "ic_label_clients_zip",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "city": {
+        "label": "ic_label_clients_city",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "state": {
+        "label": "ic_label_clients_state",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "country": {
+        "label": "ic_label_clients_country",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_clients_country_empty"
+        }
+      },
+      "telephone": {
+        "label": "ic_label_clients_telephone",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "mobile": {
+        "label": "ic_label_clients_mobile",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "fax": {
+        "label": "ic_label_clients_fax",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "email": {
+        "label": "ic_label_clients_email",
+        "help": "ic_help_field",
+        "type": "email",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "internet": {
+        "label": "ic_label_clients_internet",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "https://",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "icq": {
+        "label": "ic_label_clients_icq",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "vat_id": {
+        "label": "ic_label_clients_vat_id",
+        "help": "ic_help_assignment",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "company_id": {
+        "label": "ic_label_clients_company_id",
+        "help": "ic_help_assignment",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_account_owner": {
+        "label": "ic_label_clients_bank_account_owner",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_account_number": {
+        "label": "ic_label_clients_bank_account_number",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_code": {
+        "label": "ic_label_clients_bank_code",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_name": {
+        "label": "ic_label_clients_bank_name",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_account_iban": {
+        "label": "ic_label_clients_bank_account_iban",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "bank_account_swift": {
+        "label": "ic_label_clients_bank_account_swift",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "notes": {
+        "label": "ic_label_clients_notes",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "paypal_email": {
+        "label": "ic_label_clients_paypal_email",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "locked": {
+        "label": "ic_label_clients_locked",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "canceled": {
+        "label": "ic_label_clients_canceled",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "added_date": {
+        "label": "ic_label_clients_added_date",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "added_by": {
+        "label": "ic_label_clients_added_by",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "template_master": {
+        "label": "ic_label_clients_template_master",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "template_additional": {
+        "label": "ic_label_clients_template_additional",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "default_mailserver": {
+        "label": "ic_label_clients_default_mailserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "mail_servers": {
+        "label": "ic_label_clients_mail_servers",
+        "help": "ic_help_assignment",
+        "type": "textarea",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_maildomain": {
+        "label": "ic_label_clients_limit_maildomain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailbox": {
+        "label": "ic_label_clients_limit_mailbox",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailalias": {
+        "label": "ic_label_clients_limit_mailalias",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailaliasdomain": {
+        "label": "ic_label_clients_limit_mailaliasdomain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailmailinglist": {
+        "label": "ic_label_clients_limit_mailmailinglist",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailforward": {
+        "label": "ic_label_clients_limit_mailforward",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailcatchall": {
+        "label": "ic_label_clients_limit_mailcatchall",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailrouting": {
+        "label": "ic_label_clients_limit_mailrouting",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mail_wblist": {
+        "label": "ic_label_clients_limit_mail_wblist",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailfilter": {
+        "label": "ic_label_clients_limit_mailfilter",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_fetchmail": {
+        "label": "ic_label_clients_limit_fetchmail",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mailquota": {
+        "label": "ic_label_clients_limit_mailquota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_spamfilter_wblist": {
+        "label": "ic_label_clients_limit_spamfilter_wblist",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_spamfilter_user": {
+        "label": "ic_label_clients_limit_spamfilter_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_spamfilter_policy": {
+        "label": "ic_label_clients_limit_spamfilter_policy",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_mail_backup": {
+        "label": "ic_label_clients_limit_mail_backup",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_relayhost": {
+        "label": "ic_label_clients_limit_relayhost",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "default_xmppserver": {
+        "label": "ic_label_clients_default_xmppserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "xmpp_servers": {
+        "label": "ic_label_clients_xmpp_servers",
+        "help": "ic_help_assignment",
+        "type": "textarea",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_xmpp_domain": {
+        "label": "ic_label_clients_limit_xmpp_domain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_xmpp_user": {
+        "label": "ic_label_clients_limit_xmpp_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_xmpp_muc": {
+        "label": "ic_label_clients_limit_xmpp_muc",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_anon": {
+        "label": "ic_label_clients_limit_xmpp_anon",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_vjud": {
+        "label": "ic_label_clients_limit_xmpp_vjud",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_proxy": {
+        "label": "ic_label_clients_limit_xmpp_proxy",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_status": {
+        "label": "ic_label_clients_limit_xmpp_status",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_pastebin": {
+        "label": "ic_label_clients_limit_xmpp_pastebin",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_xmpp_httparchive": {
+        "label": "ic_label_clients_limit_xmpp_httparchive",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "default_webserver": {
+        "label": "ic_label_clients_default_webserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "web_servers": {
+        "label": "ic_label_clients_web_servers",
+        "help": "ic_help_assignment",
+        "type": "textarea",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_web_domain": {
+        "label": "ic_label_clients_limit_web_domain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_web_quota": {
+        "label": "ic_label_clients_limit_web_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "web_php_options": {
+        "label": "ic_label_clients_web_php_options",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_cgi": {
+        "label": "ic_label_clients_limit_cgi",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_ssi": {
+        "label": "ic_label_clients_limit_ssi",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_perl": {
+        "label": "ic_label_clients_limit_perl",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_ruby": {
+        "label": "ic_label_clients_limit_ruby",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_python": {
+        "label": "ic_label_clients_limit_python",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "force_suexec": {
+        "label": "ic_label_clients_force_suexec",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_hterror": {
+        "label": "ic_label_clients_limit_hterror",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_wildcard": {
+        "label": "ic_label_clients_limit_wildcard",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_ssl": {
+        "label": "ic_label_clients_limit_ssl",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_ssl_letsencrypt": {
+        "label": "ic_label_clients_limit_ssl_letsencrypt",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_web_aliasdomain": {
+        "label": "ic_label_clients_limit_web_aliasdomain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_web_subdomain": {
+        "label": "ic_label_clients_limit_web_subdomain",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_ftp_user": {
+        "label": "ic_label_clients_limit_ftp_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_shell_user": {
+        "label": "ic_label_clients_limit_shell_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ssh_chroot": {
+        "label": "ic_label_clients_ssh_chroot",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "limit_webdav_user": {
+        "label": "ic_label_clients_limit_webdav_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_backup": {
+        "label": "ic_label_clients_limit_backup",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "limit_directive_snippets": {
+        "label": "ic_label_clients_limit_directive_snippets",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "default_dnsserver": {
+        "label": "ic_label_clients_default_dnsserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "dns_servers": {
+        "label": "ic_label_clients_dns_servers",
+        "help": "ic_help_assignment",
+        "type": "textarea",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_dns_zone": {
+        "label": "ic_label_clients_limit_dns_zone",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "default_slave_dnsserver": {
+        "label": "ic_label_clients_default_slave_dnsserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_dns_slave_zone": {
+        "label": "ic_label_clients_limit_dns_slave_zone",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_dns_record": {
+        "label": "ic_label_clients_limit_dns_record",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_client": {
+        "label": "ic_label_clients_limit_client",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "default_dbserver": {
+        "label": "ic_label_clients_default_dbserver",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "db_servers": {
+        "label": "ic_label_clients_db_servers",
+        "help": "ic_help_assignment",
+        "type": "textarea",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_database": {
+        "label": "ic_label_clients_limit_database",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_database_user": {
+        "label": "ic_label_clients_limit_database_user",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_database_quota": {
+        "label": "ic_label_clients_limit_database_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_database_postgresql": {
+        "label": "ic_label_clients_limit_database_postgresql",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_cron": {
+        "label": "ic_label_clients_limit_cron",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_cron_type": {
+        "label": "ic_label_clients_limit_cron_type",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "url",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "full": "ic_option_clients_limit_cron_type_66756c6c",
+          "chrooted": "ic_option_clients_limit_cron_type_6368726f6f746564",
+          "url": "ic_option_clients_limit_cron_type_75726c"
+        }
+      },
+      "limit_cron_frequency": {
+        "label": "ic_label_clients_limit_cron_frequency",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "5",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_traffic_quota": {
+        "label": "ic_label_clients_limit_traffic_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_openvz_vm": {
+        "label": "ic_label_clients_limit_openvz_vm",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_openvz_vm_template_id": {
+        "label": "ic_label_clients_limit_openvz_vm_template_id",
+        "help": "ic_help_limit",
+        "type": "select",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "ic_option_clients_limit_openvz_vm_template_id_30"
+        }
+      },
+      "limit_aps": {
+        "label": "ic_label_clients_limit_aps",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ip_address": {
+        "label": "ic_label_clients_ip_address",
+        "help": "ic_help_ip",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "customer_no_template": {
+        "label": "ic_label_clients_customer_no_template",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "customer_no_start": {
+        "label": "ic_label_clients_customer_no_start",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "customer_no_counter": {
+        "label": "ic_label_clients_customer_no_counter",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "limit_domainmodule": {
+        "label": "ic_label_clients_limit_domainmodule",
+        "help": "ic_help_limit",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "client_id": {
+        "label": "ic_label_clients_client_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_clients_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_clients_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_clients_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_clients_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_clients_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "limit_web_ip": {
+        "label": "ic_label_clients_limit_web_ip",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "parent_client_id": {
+        "label": "ic_label_clients_parent_client_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "created_at": {
+        "label": "ic_label_clients_created_at",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "can_use_api": {
+        "label": "ic_label_clients_can_use_api",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "validation_status": {
+        "label": "ic_label_clients_validation_status",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "risk_score": {
+        "label": "ic_label_clients_risk_score",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "websites": {
+      "server_id": {
+        "label": "ic_label_websites_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ip_address": {
+        "label": "ic_label_websites_ip_address",
+        "help": "ic_help_ip",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ipv6_address": {
+        "label": "ic_label_websites_ipv6_address",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "domain": {
+        "label": "ic_label_websites_domain",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "type": {
+        "label": "ic_label_websites_type",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "vhost": "ic_option_websites_type_76686f7374",
+          "alias": "ic_option_websites_type_616c696173",
+          "vhostalias": "ic_option_websites_type_76686f7374616c696173",
+          "subdomain": "ic_option_websites_type_737562646f6d61696e",
+          "vhostsubdomain": "ic_option_websites_type_76686f7374737562646f6d61696e"
+        }
+      },
+      "parent_domain_id": {
+        "label": "ic_label_websites_parent_domain_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "vhost_type": {
+        "label": "ic_label_websites_vhost_type",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "name": "ic_option_websites_vhost_type_6e616d65",
+          "ip": "ic_option_websites_vhost_type_6970"
+        }
+      },
+      "hd_quota": {
+        "label": "ic_label_websites_hd_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "traffic_quota": {
+        "label": "ic_label_websites_traffic_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "cgi": {
+        "label": "ic_label_websites_cgi",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "ssi": {
+        "label": "ic_label_websites_ssi",
+        "help": "ic_help_ssi",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "suexec": {
+        "label": "ic_label_websites_suexec",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "errordocs": {
+        "label": "ic_label_websites_errordocs",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "@disabled",
+          "1": "@enabled"
+        }
+      },
+      "subdomain": {
+        "label": "ic_label_websites_subdomain",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "www",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl": {
+        "label": "ic_label_websites_ssl",
+        "help": "ic_help_ssl",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "ssl_letsencrypt": {
+        "label": "ic_label_websites_ssl_letsencrypt",
+        "help": "ic_help_letsencrypt",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "php": {
+        "label": "ic_label_websites_php",
+        "help": "ic_help_php",
+        "type": "select",
+        "default": "fast-cgi",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "no": "ic_option_websites_php_6e6f",
+          "fast-cgi": "ic_option_websites_php_666173742d636769",
+          "cgi": "ic_option_websites_php_636769",
+          "mod": "ic_option_websites_php_6d6f64",
+          "suphp": "ic_option_websites_php_7375706870",
+          "php-fpm": "ic_option_websites_php_7068702d66706d",
+          "hhvm": "ic_option_websites_php_6868766d"
+        }
+      },
+      "server_php_id": {
+        "label": "ic_label_websites_server_php_id",
+        "help": "ic_help_php",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "perl": {
+        "label": "ic_label_websites_perl",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "ruby": {
+        "label": "ic_label_websites_ruby",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "python": {
+        "label": "ic_label_websites_python",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "enable_pagespeed": {
+        "label": "ic_label_websites_enable_pagespeed",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "active": {
+        "label": "ic_label_websites_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "redirect_type": {
+        "label": "ic_label_websites_redirect_type",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_websites_redirect_type_empty",
+          "no": "ic_option_websites_redirect_type_6e6f",
+          "R": "ic_option_websites_redirect_type_52",
+          "L": "ic_option_websites_redirect_type_4c",
+          "R,L": "ic_option_websites_redirect_type_522c4c",
+          "R=301,L": "ic_option_websites_redirect_type_523d3330312c4c",
+          "last": "ic_option_websites_redirect_type_6c617374",
+          "break": "ic_option_websites_redirect_type_627265616b",
+          "redirect": "ic_option_websites_redirect_type_7265646972656374",
+          "permanent": "ic_option_websites_redirect_type_7065726d616e656e74",
+          "proxy": "ic_option_websites_redirect_type_70726f7879"
+        }
+      },
+      "redirect_path": {
+        "label": "ic_label_websites_redirect_path",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "seo_redirect": {
+        "label": "ic_label_websites_seo_redirect",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_websites_seo_redirect_empty",
+          "non_www_to_www": "ic_option_websites_seo_redirect_6e6f6e5f7777775f746f5f777777",
+          "www_to_non_www": "ic_option_websites_seo_redirect_7777775f746f5f6e6f6e5f777777",
+          "*_domain_tld_to_domain_tld": "ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f646f6d61696e5f746c64",
+          "*_domain_tld_to_www_domain_tld": "ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f7777775f646f6d61696e5f746c64",
+          "*_to_domain_tld": "ic_option_websites_seo_redirect_2a5f746f5f646f6d61696e5f746c64",
+          "*_to_www_domain_tld": "ic_option_websites_seo_redirect_2a5f746f5f7777775f646f6d61696e5f746c64"
+        }
+      },
+      "rewrite_rules": {
+        "label": "ic_label_websites_rewrite_rules",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "rewrite_to_https": {
+        "label": "ic_label_websites_rewrite_to_https",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "ssl_state": {
+        "label": "ic_label_websites_ssl_state",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_locality": {
+        "label": "ic_label_websites_ssl_locality",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_organisation": {
+        "label": "ic_label_websites_ssl_organisation",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_organisation_unit": {
+        "label": "ic_label_websites_ssl_organisation_unit",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_country": {
+        "label": "ic_label_websites_ssl_country",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_domain": {
+        "label": "ic_label_websites_ssl_domain",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_key": {
+        "label": "ic_label_websites_ssl_key",
+        "help": "ic_help_password",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "ssl_request": {
+        "label": "ic_label_websites_ssl_request",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_cert": {
+        "label": "ic_label_websites_ssl_cert",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_bundle": {
+        "label": "ic_label_websites_ssl_bundle",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_action": {
+        "label": "ic_label_websites_ssl_action",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_websites_ssl_action_empty",
+          "save": "ic_option_websites_ssl_action_73617665",
+          "create": "ic_option_websites_ssl_action_637265617465",
+          "del": "ic_option_websites_ssl_action_64656c"
+        }
+      },
+      "stats_password": {
+        "label": "ic_label_websites_stats_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "stats_type": {
+        "label": "ic_label_websites_stats_type",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "awstats",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "awstats": "ic_option_websites_stats_type_61777374617473",
+          "goaccess": "ic_option_websites_stats_type_676f616363657373",
+          "webalizer": "ic_option_websites_stats_type_776562616c697a6572",
+          "": "ic_option_websites_stats_type_empty"
+        }
+      },
+      "backup_interval": {
+        "label": "ic_label_websites_backup_interval",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "none": "ic_option_websites_backup_interval_6e6f6e65",
+          "daily": "ic_option_websites_backup_interval_6461696c79",
+          "weekly": "ic_option_websites_backup_interval_7765656b6c79",
+          "monthly": "ic_option_websites_backup_interval_6d6f6e74686c79"
+        }
+      },
+      "backup_copies": {
+        "label": "ic_label_websites_backup_copies",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "1": "ic_option_websites_backup_copies_31",
+          "2": "ic_option_websites_backup_copies_32",
+          "3": "ic_option_websites_backup_copies_33",
+          "4": "ic_option_websites_backup_copies_34",
+          "5": "ic_option_websites_backup_copies_35",
+          "6": "ic_option_websites_backup_copies_36",
+          "7": "ic_option_websites_backup_copies_37",
+          "8": "ic_option_websites_backup_copies_38",
+          "9": "ic_option_websites_backup_copies_39",
+          "10": "ic_option_websites_backup_copies_3130",
+          "15": "ic_option_websites_backup_copies_3135",
+          "20": "ic_option_websites_backup_copies_3230",
+          "30": "ic_option_websites_backup_copies_3330"
+        }
+      },
+      "backup_excludes": {
+        "label": "ic_label_websites_backup_excludes",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "backup_format_web": {
+        "label": "ic_label_websites_backup_format_web",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "default": "ic_option_websites_backup_format_web_64656661756c74",
+          "zip": "ic_option_websites_backup_format_web_7a6970",
+          "zip_bzip2": "ic_option_websites_backup_format_web_7a69705f627a697032",
+          "tar_gzip": "ic_option_websites_backup_format_web_7461725f677a6970",
+          "tar_bzip2": "ic_option_websites_backup_format_web_7461725f627a697032",
+          "tar_xz": "ic_option_websites_backup_format_web_7461725f787a",
+          "tar_7z_lzma2": "ic_option_websites_backup_format_web_7461725f377a5f6c7a6d6132",
+          "tar_7z_lzma": "ic_option_websites_backup_format_web_7461725f377a5f6c7a6d61",
+          "tar_7z_ppmd": "ic_option_websites_backup_format_web_7461725f377a5f70706d64",
+          "tar_7z_bzip2": "ic_option_websites_backup_format_web_7461725f377a5f627a697032"
+        }
+      },
+      "backup_format_db": {
+        "label": "ic_label_websites_backup_format_db",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "zip": "ic_option_websites_backup_format_db_7a6970",
+          "zip_bzip2": "ic_option_websites_backup_format_db_7a69705f627a697032",
+          "gzip": "ic_option_websites_backup_format_db_677a6970",
+          "bzip2": "ic_option_websites_backup_format_db_627a697032",
+          "xz": "ic_option_websites_backup_format_db_787a",
+          "7z_lzma2": "ic_option_websites_backup_format_db_377a5f6c7a6d6132",
+          "7z_lzma": "ic_option_websites_backup_format_db_377a5f6c7a6d61",
+          "7z_ppmd": "ic_option_websites_backup_format_db_377a5f70706d64",
+          "7z_bzip2": "ic_option_websites_backup_format_db_377a5f627a697032"
+        }
+      },
+      "backup_encrypt": {
+        "label": "ic_label_websites_backup_encrypt",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "backup_password": {
+        "label": "ic_label_websites_backup_password",
+        "help": "ic_help_password",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "document_root": {
+        "label": "ic_label_websites_document_root",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "system_user": {
+        "label": "ic_label_websites_system_user",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "system_group": {
+        "label": "ic_label_websites_system_group",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "allow_override": {
+        "label": "ic_label_websites_allow_override",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "All",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "proxy_protocol": {
+        "label": "ic_label_websites_proxy_protocol",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "php_fpm_use_socket": {
+        "label": "ic_label_websites_php_fpm_use_socket",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "php_fpm_chroot": {
+        "label": "ic_label_websites_php_fpm_chroot",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "pm": {
+        "label": "ic_label_websites_pm",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "ondemand",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "static": "ic_option_websites_pm_737461746963",
+          "dynamic": "ic_option_websites_pm_64796e616d6963",
+          "ondemand": "ic_option_websites_pm_6f6e64656d616e64"
+        }
+      },
+      "pm_max_children": {
+        "label": "ic_label_websites_pm_max_children",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "10",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "pm_start_servers": {
+        "label": "ic_label_websites_pm_start_servers",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "2",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "pm_min_spare_servers": {
+        "label": "ic_label_websites_pm_min_spare_servers",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "pm_max_spare_servers": {
+        "label": "ic_label_websites_pm_max_spare_servers",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "5",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "pm_process_idle_timeout": {
+        "label": "ic_label_websites_pm_process_idle_timeout",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "10",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "pm_max_requests": {
+        "label": "ic_label_websites_pm_max_requests",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "disable_symlinknotowner": {
+        "label": "ic_label_websites_disable_symlinknotowner",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "php_open_basedir": {
+        "label": "ic_label_websites_php_open_basedir",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "All",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "custom_php_ini": {
+        "label": "ic_label_websites_custom_php_ini",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "apache_directives": {
+        "label": "ic_label_websites_apache_directives",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "nginx_directives": {
+        "label": "ic_label_websites_nginx_directives",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "proxy_directives": {
+        "label": "ic_label_websites_proxy_directives",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "added_date": {
+        "label": "ic_label_websites_added_date",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "added_by": {
+        "label": "ic_label_websites_added_by",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "http_port": {
+        "label": "ic_label_websites_http_port",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "https_port": {
+        "label": "ic_label_websites_https_port",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "log_retention": {
+        "label": "ic_label_websites_log_retention",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "30",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "jailkit_chroot_app_sections": {
+        "label": "ic_label_websites_jailkit_chroot_app_sections",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "jailkit_chroot_app_programs": {
+        "label": "ic_label_websites_jailkit_chroot_app_programs",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "delete_unused_jailkit": {
+        "label": "ic_label_websites_delete_unused_jailkit",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "domain_id": {
+        "label": "ic_label_websites_domain_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_websites_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_websites_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_websites_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_websites_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_websites_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "web_folder": {
+        "label": "ic_label_websites_web_folder",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "is_subdomainwww": {
+        "label": "ic_label_websites_is_subdomainwww",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "ssl_letsencrypt_exclude": {
+        "label": "ic_label_websites_ssl_letsencrypt_exclude",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "traffic_quota_lock": {
+        "label": "ic_label_websites_traffic_quota_lock",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_quota_notification": {
+        "label": "ic_label_websites_last_quota_notification",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "directive_snippets_id": {
+        "label": "ic_label_websites_directive_snippets_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "folder_directive_snippets": {
+        "label": "ic_label_websites_folder_directive_snippets",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_jailkit_update": {
+        "label": "ic_label_websites_last_jailkit_update",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_jailkit_hash": {
+        "label": "ic_label_websites_last_jailkit_hash",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "domains": {
+      "domain": {
+        "label": "ic_label_domains_domain",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "ftp": {
+      "server_id": {
+        "label": "ic_label_ftp_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "parent_domain_id": {
+        "label": "ic_label_ftp_parent_domain_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "username": {
+        "label": "ic_label_ftp_username",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "username_prefix": {
+        "label": "ic_label_ftp_username_prefix",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "password": {
+        "label": "ic_label_ftp_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "quota_size": {
+        "label": "ic_label_ftp_quota_size",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "active": {
+        "label": "ic_label_ftp_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "uid": {
+        "label": "ic_label_ftp_uid",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "gid": {
+        "label": "ic_label_ftp_gid",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "dir": {
+        "label": "ic_label_ftp_dir",
+        "help": "ic_help_directory",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "quota_files": {
+        "label": "ic_label_ftp_quota_files",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ul_ratio": {
+        "label": "ic_label_ftp_ul_ratio",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "dl_ratio": {
+        "label": "ic_label_ftp_dl_ratio",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ul_bandwidth": {
+        "label": "ic_label_ftp_ul_bandwidth",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "dl_bandwidth": {
+        "label": "ic_label_ftp_dl_bandwidth",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "ftp_user_id": {
+        "label": "ic_label_ftp_ftp_user_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_ftp_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_ftp_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_ftp_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_ftp_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_ftp_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "expires": {
+        "label": "ic_label_ftp_expires",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "user_type": {
+        "label": "ic_label_ftp_user_type",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "ssh": {
+      "server_id": {
+        "label": "ic_label_ssh_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "parent_domain_id": {
+        "label": "ic_label_ssh_parent_domain_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "username": {
+        "label": "ic_label_ssh_username",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "username_prefix": {
+        "label": "ic_label_ssh_username_prefix",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "password": {
+        "label": "ic_label_ssh_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "chroot": {
+        "label": "ic_label_ssh_chroot",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "no": "ic_option_ssh_chroot_6e6f",
+          "jailkit": "ic_option_ssh_chroot_6a61696c6b6974"
+        }
+      },
+      "quota_size": {
+        "label": "ic_label_ssh_quota_size",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "active": {
+        "label": "ic_label_ssh_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "ssh_rsa": {
+        "label": "ic_label_ssh_ssh_rsa",
+        "help": "ic_help_password",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "puser": {
+        "label": "ic_label_ssh_puser",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "pgroup": {
+        "label": "ic_label_ssh_pgroup",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "shell": {
+        "label": "ic_label_ssh_shell",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "/bin/bash",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "dir": {
+        "label": "ic_label_ssh_dir",
+        "help": "ic_help_directory",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": true,
+        "secret": false
+      },
+      "shell_user_id": {
+        "label": "ic_label_ssh_shell_user_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_ssh_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_ssh_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_ssh_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_ssh_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_ssh_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "databases": {
+      "server_id": {
+        "label": "ic_label_databases_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "parent_domain_id": {
+        "label": "ic_label_databases_parent_domain_id",
+        "help": "ic_help_assignment",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "ic_option_databases_parent_domain_id_30"
+        }
+      },
+      "type": {
+        "label": "ic_label_databases_type",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "mysql",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_name": {
+        "label": "ic_label_databases_database_name",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_name_prefix": {
+        "label": "ic_label_databases_database_name_prefix",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_quota": {
+        "label": "ic_label_databases_database_quota",
+        "help": "ic_help_quota_mb",
+        "type": "number",
+        "default": "-1",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "database_user_id": {
+        "label": "ic_label_databases_database_user_id",
+        "help": "ic_help_assignment",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "ic_option_databases_database_user_id_30"
+        }
+      },
+      "database_ro_user_id": {
+        "label": "ic_label_databases_database_ro_user_id",
+        "help": "ic_help_assignment",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "ic_option_databases_database_ro_user_id_30"
+        }
+      },
+      "database_charset": {
+        "label": "ic_label_databases_database_charset",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "": "ic_option_databases_database_charset_empty",
+          "latin1": "ic_option_databases_database_charset_6c6174696e31",
+          "utf8": "ic_option_databases_database_charset_75746638",
+          "utf8mb4": "ic_option_databases_database_charset_757466386d6234"
+        }
+      },
+      "remote_access": {
+        "label": "ic_label_databases_remote_access",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "active": {
+        "label": "ic_label_databases_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "remote_ips": {
+        "label": "ic_label_databases_remote_ips",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_id": {
+        "label": "ic_label_databases_database_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_databases_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_databases_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_databases_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_databases_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_databases_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "quota_exceeded": {
+        "label": "ic_label_databases_quota_exceeded",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_quota_notification": {
+        "label": "ic_label_databases_last_quota_notification",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "backup_interval": {
+        "label": "ic_label_databases_backup_interval",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "backup_copies": {
+        "label": "ic_label_databases_backup_copies",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "database_users": {
+      "server_id": {
+        "label": "ic_label_database_users_server_id",
+        "help": "ic_help_assignment",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "0": "ic_option_database_users_server_id_30"
+        }
+      },
+      "database_user": {
+        "label": "ic_label_database_users_database_user",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_user_prefix": {
+        "label": "ic_label_database_users_database_user_prefix",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "database_password": {
+        "label": "ic_label_database_users_database_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "database_password_sha2": {
+        "label": "ic_label_database_users_database_password_sha2",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": true
+      },
+      "database_password_postgres": {
+        "label": "ic_label_database_users_database_password_postgres",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": true
+      },
+      "database_password_mongo": {
+        "label": "ic_label_database_users_database_password_mongo",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "database_user_id": {
+        "label": "ic_label_database_users_database_user_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_database_users_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_database_users_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_database_users_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_database_users_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_database_users_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "mail_domains": {
+      "server_id": {
+        "label": "ic_label_mail_domains_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "domain": {
+        "label": "ic_label_mail_domains_domain",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "dkim": {
+        "label": "ic_label_mail_domains_dkim",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "dkim_private": {
+        "label": "ic_label_mail_domains_dkim_private",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "dkim_public": {
+        "label": "ic_label_mail_domains_dkim_public",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "dkim_selector": {
+        "label": "ic_label_mail_domains_dkim_selector",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "default",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "relay_host": {
+        "label": "ic_label_mail_domains_relay_host",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "relay_user": {
+        "label": "ic_label_mail_domains_relay_user",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "relay_pass": {
+        "label": "ic_label_mail_domains_relay_pass",
+        "help": "ic_help_password",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "active": {
+        "label": "ic_label_mail_domains_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "local_delivery": {
+        "label": "ic_label_mail_domains_local_delivery",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "domain_id": {
+        "label": "ic_label_mail_domains_domain_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_mail_domains_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_mail_domains_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_mail_domains_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_mail_domains_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_mail_domains_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_enabled": {
+        "label": "ic_label_mail_domains_nc_enabled",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_quota": {
+        "label": "ic_label_mail_domains_nc_quota",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_group": {
+        "label": "ic_label_mail_domains_nc_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "mailboxes": {
+      "server_id": {
+        "label": "ic_label_mailboxes_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "email": {
+        "label": "ic_label_mailboxes_email",
+        "help": "ic_help_field",
+        "type": "email",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "login": {
+        "label": "ic_label_mailboxes_login",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "password": {
+        "label": "ic_label_mailboxes_password",
+        "help": "ic_help_password",
+        "type": "password",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": true
+      },
+      "name": {
+        "label": "ic_label_mailboxes_name",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "quota": {
+        "label": "ic_label_mailboxes_quota",
+        "help": "ic_help_quota_bytes",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 9007199254740991
+      },
+      "cc": {
+        "label": "ic_label_mailboxes_cc",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "forward_in_lda": {
+        "label": "ic_label_mailboxes_forward_in_lda",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "sender_cc": {
+        "label": "ic_label_mailboxes_sender_cc",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "imap_prefix": {
+        "label": "ic_label_mailboxes_imap_prefix",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "maildir": {
+        "label": "ic_label_mailboxes_maildir",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "maildir_format": {
+        "label": "ic_label_mailboxes_maildir_format",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "homedir": {
+        "label": "ic_label_mailboxes_homedir",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "uid": {
+        "label": "ic_label_mailboxes_uid",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "gid": {
+        "label": "ic_label_mailboxes_gid",
+        "help": "ic_help_field",
+        "type": "number",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "postfix": {
+        "label": "ic_label_mailboxes_postfix",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "greylisting": {
+        "label": "ic_label_mailboxes_greylisting",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "access": {
+        "label": "ic_label_mailboxes_access",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "disablesmtp": {
+        "label": "ic_label_mailboxes_disablesmtp",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "disabledeliver": {
+        "label": "ic_label_mailboxes_disabledeliver",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "disableimap": {
+        "label": "ic_label_mailboxes_disableimap",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "disablepop3": {
+        "label": "ic_label_mailboxes_disablepop3",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "autoresponder_subject": {
+        "label": "ic_label_mailboxes_autoresponder_subject",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "Out of office reply",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "autoresponder_text": {
+        "label": "ic_label_mailboxes_autoresponder_text",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "autoresponder": {
+        "label": "ic_label_mailboxes_autoresponder",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "autoresponder_start_date": {
+        "label": "ic_label_mailboxes_autoresponder_start_date",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "autoresponder_end_date": {
+        "label": "ic_label_mailboxes_autoresponder_end_date",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "move_junk": {
+        "label": "ic_label_mailboxes_move_junk",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "ic_option_mailboxes_move_junk_79",
+          "a": "ic_option_mailboxes_move_junk_61",
+          "n": "ic_option_mailboxes_move_junk_6e"
+        }
+      },
+      "purge_trash_days": {
+        "label": "ic_label_mailboxes_purge_trash_days",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "purge_junk_days": {
+        "label": "ic_label_mailboxes_purge_junk_days",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "custom_mailfilter": {
+        "label": "ic_label_mailboxes_custom_mailfilter",
+        "help": "ic_help_advanced",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "backup_interval": {
+        "label": "ic_label_mailboxes_backup_interval",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "none": "ic_option_mailboxes_backup_interval_6e6f6e65",
+          "daily": "ic_option_mailboxes_backup_interval_6461696c79",
+          "weekly": "ic_option_mailboxes_backup_interval_7765656b6c79",
+          "monthly": "ic_option_mailboxes_backup_interval_6d6f6e74686c79"
+        }
+      },
+      "backup_copies": {
+        "label": "ic_label_mailboxes_backup_copies",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 9007199254740991,
+        "options": {
+          "1": "ic_option_mailboxes_backup_copies_31",
+          "2": "ic_option_mailboxes_backup_copies_32",
+          "3": "ic_option_mailboxes_backup_copies_33",
+          "4": "ic_option_mailboxes_backup_copies_34",
+          "5": "ic_option_mailboxes_backup_copies_35",
+          "6": "ic_option_mailboxes_backup_copies_36",
+          "7": "ic_option_mailboxes_backup_copies_37",
+          "8": "ic_option_mailboxes_backup_copies_38",
+          "9": "ic_option_mailboxes_backup_copies_39",
+          "10": "ic_option_mailboxes_backup_copies_3130",
+          "15": "ic_option_mailboxes_backup_copies_3135",
+          "20": "ic_option_mailboxes_backup_copies_3230",
+          "30": "ic_option_mailboxes_backup_copies_3330"
+        }
+      },
+      "mailuser_id": {
+        "label": "ic_label_mailboxes_mailuser_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_mailboxes_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_mailboxes_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_mailboxes_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_mailboxes_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_mailboxes_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "disablesieve": {
+        "label": "ic_label_mailboxes_disablesieve",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "disablelda": {
+        "label": "ic_label_mailboxes_disablelda",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "disablelmtp": {
+        "label": "ic_label_mailboxes_disablelmtp",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "disabledoveadm": {
+        "label": "ic_label_mailboxes_disabledoveadm",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_access": {
+        "label": "ic_label_mailboxes_last_access",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "last_quota_notification": {
+        "label": "ic_label_mailboxes_last_quota_notification",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_enabled": {
+        "label": "ic_label_mailboxes_nc_enabled",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_quota": {
+        "label": "ic_label_mailboxes_nc_quota",
+        "help": "ic_help_quota_mb",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_group": {
+        "label": "ic_label_mailboxes_nc_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_adm_user": {
+        "label": "ic_label_mailboxes_nc_adm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_server": {
+        "label": "ic_label_mailboxes_nc_server",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_adm_server": {
+        "label": "ic_label_mailboxes_nc_adm_server",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_domain": {
+        "label": "ic_label_mailboxes_nc_domain",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "nc_adm_domain": {
+        "label": "ic_label_mailboxes_nc_adm_domain",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "disablereplicator": {
+        "label": "ic_label_mailboxes_disablereplicator",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "forwards": {
+      "server_id": {
+        "label": "ic_label_forwards_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "source": {
+        "label": "ic_label_forwards_source",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "destination": {
+        "label": "ic_label_forwards_destination",
+        "help": "ic_help_field",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "type": {
+        "label": "ic_label_forwards_type",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "forward": "ic_option_forwards_type_666f7277617264"
+        }
+      },
+      "active": {
+        "label": "ic_label_forwards_active",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "n": "@disabled",
+          "y": "@enabled"
+        }
+      },
+      "allow_send_as": {
+        "label": "ic_label_forwards_allow_send_as",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "greylisting": {
+        "label": "ic_label_forwards_greylisting",
+        "help": "ic_help_field",
+        "type": "select",
+        "default": "n",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "y": "@enabled",
+          "n": "@disabled"
+        }
+      },
+      "forwarding_id": {
+        "label": "ic_label_forwards_forwarding_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_userid": {
+        "label": "ic_label_forwards_sys_userid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_groupid": {
+        "label": "ic_label_forwards_sys_groupid",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_user": {
+        "label": "ic_label_forwards_sys_perm_user",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_group": {
+        "label": "ic_label_forwards_sys_perm_group",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "sys_perm_other": {
+        "label": "ic_label_forwards_sys_perm_other",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "zones": {
+      "server_id": {
+        "label": "ic_label_zones_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "origin": {
+        "label": "ic_label_zones_origin",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "ns": {
+        "label": "ic_label_zones_ns",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "mbox": {
+        "label": "ic_label_zones_mbox",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "serial": {
+        "label": "ic_label_zones_serial",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "refresh": {
+        "label": "ic_label_zones_refresh",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "7200",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "retry": {
+        "label": "ic_label_zones_retry",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "540",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "expire": {
+        "label": "ic_label_zones_expire",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "604800",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "minimum": {
+        "label": "ic_label_zones_minimum",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "3600",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "ttl": {
+        "label": "ic_label_zones_ttl",
+        "help": "ic_help_ttl",
+        "type": "number",
+        "default": "3600",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "xfer": {
+        "label": "ic_label_zones_xfer",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "also_notify": {
+        "label": "ic_label_zones_also_notify",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "update_acl": {
+        "label": "ic_label_zones_update_acl",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "active": {
+        "label": "ic_label_zones_active",
+        "help": "ic_help_dns",
+        "type": "select",
+        "default": "Y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "N": "@disabled",
+          "Y": "@enabled"
+        }
+      },
+      "dnssec_wanted": {
+        "label": "ic_label_zones_dnssec_wanted",
+        "help": "ic_help_dns",
+        "type": "select",
+        "default": "Y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "N": "@disabled",
+          "Y": "@enabled"
+        }
+      },
+      "dnssec_algo": {
+        "label": "ic_label_zones_dnssec_algo",
+        "help": "ic_help_dns",
+        "type": "textarea",
+        "default": "ECDSAP256SHA256",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "dnssec_info": {
+        "label": "ic_label_zones_dnssec_info",
+        "help": "ic_help_dns",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "rendered_zone": {
+        "label": "ic_label_zones_rendered_zone",
+        "help": "ic_help_dns",
+        "type": "textarea",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "dns_records": {
+      "server_id": {
+        "label": "ic_label_dns_records_server_id",
+        "help": "ic_help_assignment",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "zone": {
+        "label": "ic_label_dns_records_zone",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      },
+      "name": {
+        "label": "ic_label_dns_records_name",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "type": {
+        "label": "ic_label_dns_records_type",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "A",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "data": {
+        "label": "ic_label_dns_records_data",
+        "help": "ic_help_dns_data",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "aux": {
+        "label": "ic_label_dns_records_aux",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "0",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 65535
+      },
+      "ttl": {
+        "label": "ic_label_dns_records_ttl",
+        "help": "ic_help_ttl",
+        "type": "number",
+        "default": "3600",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": 0,
+        "max": 2147483647
+      },
+      "active": {
+        "label": "ic_label_dns_records_active",
+        "help": "ic_help_dns",
+        "type": "select",
+        "default": "Y",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "options": {
+          "N": "@disabled",
+          "Y": "@enabled"
+        }
+      },
+      "stamp": {
+        "label": "ic_label_dns_records_stamp",
+        "help": "ic_help_dns",
+        "type": "text",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false
+      },
+      "serial": {
+        "label": "ic_label_dns_records_serial",
+        "help": "ic_help_dns",
+        "type": "number",
+        "default": "",
+        "readonly": false,
+        "admin_only": false,
+        "secret": false,
+        "min": -1,
+        "max": 2147483647
+      }
+    },
+    "servers": {
+      "server_id": {
+        "label": "ic_label_servers_server_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "server_name": {
+        "label": "ic_label_servers_server_name",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    },
+    "php_versions": {
+      "server_php_id": {
+        "label": "ic_label_php_versions_server_php_id",
+        "help": "ic_help_php",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "name": {
+        "label": "ic_label_php_versions_name",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "server_id": {
+        "label": "ic_label_php_versions_server_id",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "php_fastcgi_binary": {
+        "label": "ic_label_php_versions_php_fastcgi_binary",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "php_fastcgi_ini_dir": {
+        "label": "ic_label_php_versions_php_fastcgi_ini_dir",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "php_fpm_init_script": {
+        "label": "ic_label_php_versions_php_fpm_init_script",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "php_fpm_ini_dir": {
+        "label": "ic_label_php_versions_php_fpm_ini_dir",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      },
+      "php_fpm_pool_dir": {
+        "label": "ic_label_php_versions_php_fpm_pool_dir",
+        "help": "ic_help_readonly",
+        "type": "text",
+        "default": "",
+        "readonly": true,
+        "admin_only": false,
+        "secret": false
+      }
+    }
+  }
+}

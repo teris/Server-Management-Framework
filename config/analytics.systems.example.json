@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "systems": {
+    "shopware6": {
+      "title_key": "analytics_system_shopware6",
+      "source_defaults": {
+        "system_type": "shopware6",
+        "provider": "opensearch",
+        "timezone": "Europe/Berlin",
+        "currency": "EUR",
+        "amount_basis": "gross",
+        "datasets": {
+          "searches": {
+            "index_patterns": [
+              "shop-searches-*"
+            ],
+            "time_mode": "events",
+            "timestamp_field": [
+              "@timestamp",
+              "timestamp",
+              "created_at"
+            ],
+            "scope": {
+              "mode": "dedicated_indices"
+            },
+            "fields": {
+              "id": [
+                "event_id.keyword",
+                "event_id"
+              ],
+              "query": [
+                "search_term.keyword",
+                "query.keyword",
+                "search_term",
+                "query"
+              ],
+              "hits": [
+                "hits_count",
+                "hits"
+              ],
+              "converted": [
+                "converted",
+                "conversion"
+              ],
+              "sku": [
+                "product_sku.keyword",
+                "sku.keyword",
+                "product_sku",
+                "sku"
+              ],
+              "category": [
+                "category_id.keyword",
+                "category_id"
+              ],
+              "manufacturer": [
+                "manufacturer_id.keyword",
+                "manufacturer_id"
+              ]
+            },
+            "nested_path": null
+          },
+          "orders": {
+            "index_patterns": [
+              "shop-orders-*"
+            ],
+            "time_mode": "events",
+            "timestamp_field": [
+              "@timestamp",
+              "timestamp",
+              "created_at"
+            ],
+            "scope": {
+              "mode": "dedicated_indices"
+            },
+            "fields": {
+              "id": [
+                "order_id.keyword",
+                "order_id"
+              ],
+              "amount": [
+                "amount_total",
+                "amountTotal",
+                "total"
+              ],
+              "currency": [
+                "currency.keyword",
+                "currency"
+              ],
+              "state": [
+                "state.keyword",
+                "status.keyword",
+                "state",
+                "status"
+              ],
+              "sku": [
+                "line_items.sku.keyword",
+                "line_items.sku"
+              ],
+              "name": [
+                "line_items.name.keyword",
+                "line_items.name"
+              ],
+              "quantity": [
+                "line_items.quantity"
+              ],
+              "item_revenue": [
+                "line_items.total_price",
+                "line_items.total"
+              ],
+              "category": [
+                "line_items.category_id.keyword",
+                "line_items.category_id"
+              ],
+              "manufacturer": [
+                "line_items.manufacturer_id.keyword",
+                "line_items.manufacturer_id"
+              ]
+            },
+            "nested_path": "line_items"
+          },
+          "prices": {
+            "index_patterns": [
+              "shop-price-history-*"
+            ],
+            "time_mode": "events",
+            "timestamp_field": [
+              "@timestamp",
+              "timestamp",
+              "created_at"
+            ],
+            "scope": {
+              "mode": "dedicated_indices"
+            },
+            "fields": {
+              "id": [
+                "event_id.keyword",
+                "event_id"
+              ],
+              "sku": [
+                "sku.keyword",
+                "sku"
+              ],
+              "name": [
+                "product_name.keyword",
+                "product_name",
+                "name.keyword",
+                "name"
+              ],
+              "old_price": [
+                "old_price"
+              ],
+              "new_price": [
+                "new_price",
+                "price"
+              ],
+              "currency": [
+                "currency.keyword",
+                "currency"
+              ],
+              "category": [
+                "category_id.keyword",
+                "category_id"
+              ],
+              "manufacturer": [
+                "manufacturer_id.keyword",
+                "manufacturer_id"
+              ]
+            },
+            "nested_path": null
+          },
+          "products": {
+            "index_patterns": [
+              "sw_product*"
+            ],
+            "time_mode": "current_snapshot",
+            "timestamp_field": null,
+            "scope": {
+              "mode": "dedicated_indices"
+            },
+            "fields": {
+              "id": [
+                "id",
+                "product_id.keyword"
+              ],
+              "sku": [
+                "productNumber",
+                "sku.keyword",
+                "sku"
+              ],
+              "name": [
+                "@localized_name",
+                "name.keyword",
+                "name"
+              ],
+              "stock": [
+                "availableStock",
+                "stock"
+              ],
+              "category": [
+                "categoryIds",
+                "category_id.keyword"
+              ],
+              "manufacturer": [
+                "manufacturerId",
+                "manufacturer_id.keyword"
+              ]
+            },
+            "nested_path": null,
+            "preferred_alias": "sw_product"
+          }
+        },
+        "amount_scale": 1,
+        "excluded_order_states": [
+          "cancelled"
+        ],
+        "locale": "de",
+        "widgets": {
+          "search_kpis": {
+            "dataset": "searches",
+            "title_key": "analytics_widget_search_kpis"
+          },
+          "top_search_terms": {
+            "dataset": "searches",
+            "title_key": "analytics_widget_top_search_terms"
+          },
+          "zero_result_searches": {
+            "dataset": "searches",
+            "title_key": "analytics_widget_zero_result_searches"
+          },
+          "order_kpis": {
+            "dataset": "orders",
+            "title_key": "analytics_widget_order_kpis"
+          },
+          "revenue_trend": {
+            "dataset": "orders",
+            "title_key": "analytics_widget_revenue_trend"
+          },
+          "top_products": {
+            "dataset": "orders",
+            "title_key": "analytics_widget_top_products"
+          },
+          "price_history": {
+            "dataset": "prices",
+            "title_key": "analytics_widget_price_history"
+          },
+          "recent_price_changes": {
+            "dataset": "prices",
+            "title_key": "analytics_widget_recent_price_changes"
+          },
+          "stock_demand_alerts": {
+            "dataset": "products",
+            "title_key": "analytics_widget_stock_demand_alerts"
+          },
+          "catalog_distribution": {
+            "dataset": "products",
+            "title_key": "analytics_widget_catalog_distribution"
+          }
+        }
+      }
+    }
+  }
+}

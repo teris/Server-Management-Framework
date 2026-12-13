@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – ISPConfig und Nextcloud verwalten</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar">
+<div class="sidebar-header">
+<h2>SMF 4.0.0</h2>
+</div>
+<div class="sidebar-nav">
+<ul>
+<li>
+<a href="index.html">Übersicht</a>
+</li>
+<li>
+<a href="#workspaces">Arbeitsbereiche</a>
+</li>
+<li>
+<a href="#wizards">Assistenten</a>
+</li>
+<li>
+<a href="../en/hosting-cloud.html">English</a>
+</li>
+<li><a href="ispconfig-details.html">ISPConfig: Kunden- und Ressourcen-Details</a></li></ul>
+</div>
+</nav>
+<main class="container">
+<header class="header">
+<h1>ISPConfig und Nextcloud verwalten</h1>
+</header>
+<section class="section" id="workspaces">
+<h2>Arbeitsbereiche und Matrix</h2>
+<p>Beide Module haben eigene Arbeitsbereiche mit fachlichen Bestandsansichten und Formular-Assistenten. Bestehende PHP-, Python- und Rust-SDK-Methoden sowie Provider-Schlüssel bleiben unverändert. Die Module verwenden ausschließlich das öffentliche PHP-SDK.</p>
+<p>ISPConfig zeigt Websites mit Aktivierung, Server und Quoten sowie DNS-Zonen. Nextcloud zeigt authentifizierten Zugang, paginierte Benutzer/Gruppen und einzelne Benutzerprofile mit Speicherverbrauch. Technische Geheimnisse aus Provider-Datensätzen werden nicht in die Fachansichten übernommen.</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>PHP</th>
+<th>Python</th>
+<th>Rust</th>
+<th>WebUI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISPConfig 3</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>Kunden / Hosting / Mail / DNS / Details</td>
+</tr>
+<tr>
+<td>Nextcloud</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>Benutzer / Gruppen</td>
+</tr>
+</tbody>
+</table>
+<p>
+<a href="index.html#sdk">SDK: PHP / Python / Rust</a> · <a href="../../config/providers.example.json">providers.example.json</a>
+</p>
+</section>
+<section class="section" id="wizards">
+<h2>Assistenten und Felder</h2>
+<p>Assistenten verwenden createWebsite/createDnsZone beziehungsweise createUsers/createGroups/addUserToGroup. Kunden-/Serverauswahl wird über lesende ISPConfig-RPCs geladen. Schreibaufrufe laufen nur nach erneuter Auswahlprüfung und verbrauchen den Entwurf vor dem Aufruf; fehlgeschlagene Antworten werden nicht automatisch wiederholt.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Parameter</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISPConfig Website</td>
+<td>
+<code>domain / client_id / server_id</code>
+</td>
+<td>ASCII/Punycode-Domain sowie Kundenzuordnung und Zielserver aus den API-Auswahllisten.</td>
+</tr>
+<tr>
+<td>ISPConfig Website</td>
+<td>
+<code>ip_address / disk_mb / traffic_mb / php</code>
+</td>
+<td>IPv4 oder *, positive Quoten in MB und no oder php-fpm. SSL und automatische Zertifikate bleiben aus.</td>
+</tr>
+<tr>
+<td>ISPConfig DNS</td>
+<td>
+<code>domain / client_id / server_id / nameserver / email</code>
+</td>
+<td>SOA-Zone mit festgelegten Timerwerten und RFC-konformem Mailboxnamen. Keine zusätzlichen DNS-Einträge.</td>
+</tr>
+<tr>
+<td>Nextcloud Benutzer</td>
+<td>
+<code>userid / display_name / email / password</code>
+</td>
+<td>Benutzerkennung, Anzeigename, E-Mail und Initialpasswort mit mindestens 12 Zeichen. Passwort bleibt serverseitig im kurzlebigen Entwurf und wird nie zurück ins HTML geschrieben.</td>
+</tr>
+<tr>
+<td>Nextcloud Benutzer</td>
+<td>
+<code>quota_gib / groupid</code>
+</td>
+<td>Positive Speicherquote in GiB, optional vorhandene Gruppe. Der SDK-Aufruf sendet quota, displayName und gegebenenfalls groups als Provider-Felder.</td>
+</tr>
+<tr>
+<td>Nextcloud Gruppe</td>
+<td>
+<code>groupid</code>
+</td>
+<td>Neue Gruppenkennung.</td>
+</tr>
+<tr>
+<td>Nextcloud Zuordnung</td>
+<td>
+<code>userid / groupid</code>
+</td>
+<td>Vorhandener Benutzer und vorhandene Gruppe. Der Benutzer wird vor dem Schreiben erneut lesend geprüft.</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td>
+<code>offset / search</code>
+</td>
+<td>Benutzer und Gruppen mit jeweils 25 Einträgen pro Seite; Suchtext maximal 128 Zeichen. Assistentenauswahl bis zu 100 Gruppen. Seitenzahlen sind keine Gesamtsummen.</td>
+</tr>
+<tr>
+<td>Sicherheit</td>
+<td>
+<code>confirm / draft_token / csrf</code>
+</td>
+<td>Rollenprüfung, globale Lesesperre, explizite Bestätigung, CSRF sowie sitzungs- und benutzergebundene Einmal-Entwürfe mit 10 Minuten Laufzeit.</td>
+</tr>
+</tbody>
+</table>
+<p>API-Rechte und die Version des Providers bestimmen, welche Aufgaben möglich sind. Fehlende Teilrechte werden angezeigt. Der globale Lesemodus bleibt maßgeblich; eine erfolgreiche API-Prüfung gibt keine Schreibtests frei. Benutzer und Zugänge bleiben in den bestehenden Stores, Aktivitäten verwenden die vorhandene WebUI-Datenbank. Es gibt keine neuen Datenbanktabellen oder SDK-Konfigurationsparameter.</p>
+</section>
+<section class="section">
+<h2>Prüfung</h2>
+<p>Am 12.12.2026 mit der aktuellen Server-Konfiguration lesend bestätigt: ISPConfig-Kundenabruf, Server, Websites und DNS-Zonen sowie Nextcloud-Konto, Benutzer, Gruppen und Serverinformationen. Die lokale Zugangsvorlage wich von der im WebUI gespeicherten Konfiguration ab; die Serverdaten wurden nicht überschrieben. Schreibpfade werden ausschließlich mit Testgegenstellen geprüft.</p>
+<p>
+<a href="https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/instruction_set_for_users.html">Nextcloud Provisioning API</a> · <a href="https://fossies.org/linux/ISPConfig/remoting_client/API-docs/README.md">ISPConfig Remote API</a>
+</p>
+</section>
+<section class="section" id="interfaces"><h2>Öffentliche WebUI-Schnittstellen</h2><table><thead><tr><th>API</th><th>Verhalten</th></tr></thead><tbody><tr><td><code>HostingCloudWorkspace::summary(id, registry)</code></td><td>Prüft eine authentifizierte lesende Operation für die Startseiten-Verbindungsanzeige; gibt ok und gegebenenfalls einen generischen Fehler zurück.</td></tr><tr><td><code>HostingCloudWorkspace::snapshot(id, provider, offset, search)</code></td><td>Liest und normalisiert ausschließlich erlaubte Anzeige-Felder. Nextcloud-Paginierung hat eine Seitengröße von 25; fehlende Teilrechte bleiben als Warnung sichtbar.</td></tr><tr><td><code>HostingCloudWorkspace::fields(id, kind, choices)</code></td><td>Liefert übersetzbare Felddefinitionen für Website, DNS-Zone, Benutzer, Gruppe und Gruppenzuordnung. Auswahllisten stammen aus lesenden Provider-Abfragen.</td></tr><tr><td><code>HostingCloudWorkspace::recipe(id, kind, values, fields)</code></td><td>Validiert einen Entwurf lokal und erzeugt das Argumentmodell für die vorhandene öffentliche SDK-Methode. Führt keine Provider-Anfrage aus.</td></tr><tr><td><code>HostingCloudWorkspace::show(route, auth, catalog, submitted, providers, registry, inventory, database)</code></td><td>Modulcontroller mit derselben Dienstinjektion wie die gemeinsamen Arbeitsbereiche; prüft Sitzung/CSRF/Rolle und rendert Fachansicht oder Assistent.</td></tr></tbody></table></section>
+<section class="section"><h2>Proxmox &amp; ISPConfig: interaktive Verwaltung</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interaktive Verwaltung</a></p></section><section class="section" id="wizard-ux"><h2>WebUI 4.0.4: einheitliche Assistenten</h2><p>Ressourcen- und Hosting/Cloud-Assistenten verwenden dieselbe Review-Überschrift, Erklärung, Bestätigungsbeschriftung und Erfolgskomponente aus Core-XML (DE/EN). Fachliche Felder, Warnungen und Löschfolgen bleiben providerspezifisch. Aktive Schritte sind mit aria-current=step markiert. Erstellen heißt „Ressource erstellen“, die Gruppenzuordnung „Änderung ausführen“; Lebenszyklusaktionen behalten ihr konkretes Verb.</p><p>Die Review-Seite schreibt nichts. Der Abschluss verlangt weiterhin ActionPolicy::write, Rolle, CSRF, Bestätigung und einen höchstens zehn Minuten alten, einmaligen Entwurf. Der Entwurf wird vor dem SDK-Schreibaufruf verbraucht. Fehlgeschlagene oder abgelaufene, bereits verbrauchte Entwürfe haben keinen aktiven Ausführen-Button mehr; zuerst zurückgehen und neu prüfen. Passwörter werden in der Vorschau nicht ausgegeben.</p><h3>Erfolg und nächste Schritte</h3><p>Nach bestätigtem SDK-Erfolg folgt ein Redirect auf den jeweiligen Provider. Die gemeinsame Meldung sagt ausdrücklich „Anfrage angenommen“: asynchrone Aufgaben müssen noch nicht abgeschlossen sein. Einmalig erscheinen ein bis drei passende Links, etwa zum Bestand, zum Proxmox-Node, zu ISPConfig-DNS-Zonen, zum Nextcloud-Benutzer oder zu einem weiteren Erstellungsformular. Alle Links öffnen Seiten desselben Providers und führen selbst keine Änderung aus.</p><p>Die kurzlebige Erfolgsmeldung liegt nur in der eigenen PHP-Sitzung, ist an Akteur, versionierte Anmeldung und Konfigurationsrevision gebunden und enthält keine Passwörter, Payloads oder vollständigen API-Antworten. Deaktivierte Provider, geänderte Konfiguration, abgelaufene Meldungen oder bekannte fehlgeschlagene Cache-Abfragen erhalten keine Folgeaktionen. Der gerade erfolgreiche SDK-Schreibaufruf dient als Verbindungsnachweis; zur Linkdarstellung werden keine zusätzlichen Verbindungsprüfungen gestartet. Navigation-/Metrik-Abfragen verbrauchen die Meldung nicht. Verbrauch erfolgt vor Freigabe der PHP-Sitzungssperre beim Provider-Redirect. Es wird keine neue SQL-Tabelle benötigt; Schema 5 und alle SDK-Verträge bleiben unverändert.</p><h3>Bestand in der Command-Palette</h3><p>Strg+K / Cmd+K findet VM-/LXC-Namen, Websites und Portainer-Container aus vorhandenen normalisierten Cache-Einträgen. Website-Treffer nutzen den aktuellen ISPConfig-Detailcache (mit Rückfall auf den älteren Hosting-Snapshot) und verlinken direkt auf die Website-Detailseite. VM/LXC- und Container-Treffer enthalten Node bzw. Environment in der Detail-URL. „Bestand aus Cache“ kennzeichnet die Herkunft. Es werden ausschließlich berechtigte und aktivierte Provider durchsucht, keine Zugangsdaten oder weiteren Datensatzfelder ausgegeben.</p><p>Die Suche lädt weder Bestände noch Provider-Health nach. ReadCache::peek kann vorhandene Daten bis zu fünf Minuten liefern; normale TTL, Konfigurationsrevision und Invalidierung bleiben unverändert. Ohne vorhandenen Cache gibt es nur die normale Navigation. Detailseiten prüfen ihre Ziele beim Öffnen erneut.</p><h3>WebUI-Schnittstellen und Tests</h3><p>WizardExperience::complete(provider, kind, context, auth, inventory) speichert eine minimale Erfolgsmeldung; consume(route, auth, registry, inventory) liefert sie einmalig mit geprüften Folgeaktionen. draftReady(draft, saved, auth) steuert die Nutzbarkeit des Abschluss-Buttons, zusätzlich zur serverseitigen Abschlussprüfung. Inventory::configurationRevision() liefert die gebundene Revision. InventorySearch::items(providers, auth) liest ausschließlich vorhandene Caches; navigation ergänzt inventory=true und übersetzte Gruppen. Die bisherigen Formularfelder, Token-Namen und SDK-Methoden bleiben kompatibel.</p><p>Tests für Workspace und Hosting/Cloud prüfen Review ohne Mutation, Bestätigung, Lesemodus, Replay, verbrauchte Fehlerentwürfe, begrenzte Folgeaktionen, Geheimnisfreiheit, Revision/Anmeldung/Ablauf und deaktivierte Provider. Ein Transport-Spion sowie HTTP- und Browser-Fixtures belegen die Suche ohne Remote-Aufrufe, direkte Website-Treffer, gemeinsame Meldungen und mobile Bedienung. SDK und Datenbankzugriffe bleiben getrennt.</p></section><section class="section" id="ispconfig-406"><h2>WebUI 4.0.6: Listen, Bearbeitung und optionales DNS</h2><h3>Einheitliche Suche und Seiten</h3><p>Alle Entity-Listen durchsuchen den vollständigen geladenen, vorab bereinigten Bestand vor der Seiteneinteilung. Auswahl: 25, 50 oder 100 Einträge. Neue Suchanfragen beginnen auf Seite 1; ungültige oder zu große Seiten werden begrenzt. Natürliche Sortierung nach lesbarem Namen und ID hält die Reihenfolge stabil. Der Abruf bleibt auf 5000 Datensätze begrenzt; ein sichtbarer Hinweis kennzeichnet unvollständige Bestände.</p><p>Kunden werden über einen einzigen öffentlichen <code>getClient(['client_id' =&gt; -1])</code>-SDK-Aufruf gelesen. Es werden nicht mehr 25 Einzelabfragen je Seite benötigt. Die Suche findet daher auch Namen und Kontakte auf späteren Seiten. Die Auswahl von Eigentümern in Assistenten nutzt dieselben bereinigten Kundendaten. Unterstützt wird die dokumentierte ISPConfig-Filter-/Mehrfachabfrage, unverändert über SOAP oder JSON im SDK.</p><h3>Verknüpfte Ressourcen</h3><p>Jeder Block besitzt klare Detail-/Bearbeiten-/Anlegen-Links, eigene Suche und Seitennavigation. „Zugeordnete Ressourcenliste öffnen“ behält die Beziehung über <code>related_from</code> und <code>related_id</code> bei. Suchfelder auf Detailseiten verwenden related_kind, related_page, related_search und related_size; die anderen Blöcke bleiben auf ihrer ersten Seite.</p><p>Der Server prüft den Eltern-Datensatz erneut und leitet Filter selbst ab: Kunden über ihre Eigentümergruppe, Websites über parent_domain_id bzw. exakte Domainwerte, Mail-Domains über Adressen und Datenbankbenutzer über Benutzer-IDs. Keine frei eingegebenen API-Filter. Die Zahl der Abfragen hängt von den festen Ressourcentypen ab, nicht von der Zahl der Zeilen. Eine geöffnete zugeordnete Ressourcenliste lädt nur ihren gewählten Typ; keine Detailabfragen pro Kind-Datensatz. ReadCache und SMF_WEBUI_CACHE_TTL bleiben maßgeblich.</p><h3>Ungespeicherte Änderungen und Feldwörterbuch</h3><p>Management-Formulare zeigen nach Änderungen einen übersetzten Hinweis. Schließen, Escape und Zurück verlangen eine Verwerfungsbestätigung; Seitenwechsel/Neuladen verwenden zusätzlich den nativen Browserhinweis. Nach erfolgreicher Übergabe in den Review folgt kein unnötiger Hinweis. Netzwerkfehler erhalten das geänderte Modal-Formular. Der Browser speichert keine Formulardaten in Local-/SessionStorage.</p><p>fields.json bleibt das zentrale Wörterbuch. IspconfigFields::translationKeys() ermittelt Labels, Hilfen und Auswahlwerte einschließlich Core-Verweisen. Tests prüfen alle Schlüssel auf vorhandene, nicht leere DE/EN-Texte. Dynamische, sichere Zusatzfelder bleiben schreibgeschützt. Serverseitige Validierung, Rollen, CSRF, Revision und Einmalentwurf gelten unverändert.</p><h3>DNS nach bestätigter Domain-/Website-Erstellung</h3><ol><li>Schritt 0 im Erstellungsformular: optionalen DNS-Provider wählen. Angeboten werden nur aktivierte Registry-Provider mit DNS-Fähigkeit sowie erfolgreicher Verbindungs- und Zonenprüfung. Aktuelle Adapter: ISPConfig und OVH. Ohne Auswahl endet der Assistent nach der Erstellung; es gibt keine DNS-Schreibaufrufe.</li><li>Mit Auswahl wird nach erfolgreicher Domain-/Website-Erstellung ein separater DNS-Folgeschritt geöffnet. Die bestehende Ressource bleibt erhalten. Der Provider kann dort ausdrücklich gewechselt werden; es gibt keinen automatischen Rückfall auf ISPConfig.</li><li>Eine bestehende, passende Zone wählen. Gültige IPv4-/IPv6-Angaben erzeugen A-/AAAA-Vorschläge, ein ausdrücklich gewählter www-Alias einen CNAME und ein eingegebener Mail-Hostname einen MX mit Priorität 10. Explizite Website-IP-Adressen dienen als Vorschlag; „*“, Server-IP und Mail-Ziele werden nicht geraten. TTL: 300 Sekunden.</li><li>Vollständige Vorschau von Provider, Zone, Typ, Name, Ziel, Priorität und TTL prüfen und mit CSRF/Confirm bestätigen. Der Commit verwendet ausschließlich den gespeicherten Entwurf und ausschließlich den gewählten Provider. Rolle/Read-Only, Login, Konfigurationsrevision, Verbindung, Zonenbesitzer und vorhandene A/AAAA/CNAME/MX-Konflikte werden erneut geprüft. Bestehende Records werden nicht ersetzt.</li></ol><p>OVH benötigt nach der Record-Anlage einen Zonen-Refresh; dieser veröffentlicht auch andere bereits ausstehende Änderungen der Zone. Der Review weist darauf hin. Bei einem Fehler endet die restliche Record-Anlage; angenommene Einträge und die Website/Domain bleiben bestehen. Ergebnisse werden je Record angezeigt, ohne automatischen Retry oder Rollback. DNS-Verteilung wird nicht geprüft. Nach Verbrauch ist derselbe Entwurf nicht erneut ausführbar.</p><h3>WebUI- und SDK-Schnittstellen</h3><p>IspconfigWorkspace::paginate(entity, rows, search, page, size) und related(provider, entity, row, only) liefern begrenzte Projektionen. DnsTargets bündelt ausschließlich WebUI-Fähigkeiten und öffentliche SDK-Aufrufe: choices, choiceField, zones, domain, belongs, validate, create und publish. Neue DNS-Provider erweitern diese Fähigkeitszuordnung/Adapter, nicht die Erstellungslogik. Es wird keine parallele HTTP-/SOAP-Client-Klasse eingeführt.</p><p>IspconfigDnsWizard::handoff/context/suggestions/show verwaltet den optionalen Ablauf. Handoffs sind höchstens zehn Minuten gültig, auf acht pro Sitzung begrenzt und an Ersteller, Credential und Konfigurationsrevision gebunden. Sie enthalten nur Domain, explizite öffentliche IPs und den geprüften DNS-Plan. Keine Provider-Zugänge oder vollständigen Erstellungspayloads. Activity speichert nur Domain/Record-Typ und Erfolg, keine Secrets oder Antworten.</p><p>ManagementForm::show akzeptiert vom Execute-Callback optional einen lokalen ?route=-Folgelink; bisherige void-Callbacks bleiben kompatibel. HostingCloudWebsite und CRUD-Anlage für Websites/Domain-Register übergeben DNS-Auswahl niemals an die ISPConfig-Erstellungspayload. DNS nutzt ISPConfig dns_zone_get, dns_{a,aaaa,cname,mx}_{get,add} mit update_serial oder OVH listDnsRecords/createDnsRecords/refreshDns über das PHP-SDK. SDKs, providers.example.json und SQL-Schema 6 bleiben unverändert; keine neue Persistenz außerhalb bestehender PHP-Sitzungen.</p><p>HTTP-/PHP-/Browsertests prüfen globale Suche jenseits der ersten Seite, Zuordnungsfilter und konstante Abfragezahl, DE/EN-Schlüssel, Verwerfungsdialoge, keine Auswahl, beide ausgewählten DNS-Provider, getrennte Bestätigung, CSRF, Read-Only, Eigentümer-/Revisionsbindung, Replay und Teilfehler. Alle Provider-Mutationen ausschließlich mit Fixtures.</p><p><a href="https://fossies.org/linux/ISPConfig/remoting_client/API-docs/client_get.md">ISPConfig client_get: Mehrfachabfrage</a> · <a href="https://developers.eu.ovhcloud.com/reference/dns/public-zones/records/">OVH DNS Records</a> · <a href="ispconfig-details.html">ISPConfig-Details</a> · <a href="hosting-cloud.html">Hosting-/Cloud-Assistenten</a></p></section><section class="section" id="nextcloud-407"><h2>WebUI 4.0.7</h2><p>Eigene Tabs für Überblick, Benutzer und Gruppen; bereichsspezifische Leer-/Fehlerzustände, Benutzer-/Gruppendetails und Dashboard-Deep-Links. Bestehende Assistenten bleiben bestätigt und SDK-basiert.</p><p><a href="nextcloud-workspace.html">Nextcloud-Arbeitsbereich – WebUI 4.0.7</a></p></section></main>
+</body>
+</html>

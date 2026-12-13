@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Proxmox VE</module_title>
+  <module_description>Virtual machines, Linux containers and server resources.</module_description>
+  <workspace_description>Virtual machines, Linux containers and server resources.</workspace_description>
+  <operation_list_nodes>List nodes</operation_list_nodes>
+  <operation_node_status>Node status</operation_node_status>
+  <operation_list_qemu>List qemu</operation_list_qemu>
+  <operation_create_qemu>Create qemu</operation_create_qemu>
+  <operation_get_qemu>Get qemu</operation_get_qemu>
+  <operation_update_qemu>Update qemu</operation_update_qemu>
+  <operation_delete_qemu>Delete qemu</operation_delete_qemu>
+  <operation_start_qemu>Start qemu</operation_start_qemu>
+  <operation_stop_qemu>Stop qemu</operation_stop_qemu>
+  <operation_shutdown_qemu>Shutdown qemu</operation_shutdown_qemu>
+  <operation_reboot_qemu>Reboot qemu</operation_reboot_qemu>
+  <operation_suspend_qemu>Suspend qemu</operation_suspend_qemu>
+  <operation_resume_qemu>Resume qemu</operation_resume_qemu>
+  <operation_list_lxc>List lxc</operation_list_lxc>
+  <operation_create_lxc>Create lxc</operation_create_lxc>
+  <operation_get_lxc>Get lxc</operation_get_lxc>
+  <operation_update_lxc>Update lxc</operation_update_lxc>
+  <operation_delete_lxc>Delete lxc</operation_delete_lxc>
+  <operation_start_lxc>Start lxc</operation_start_lxc>
+  <operation_stop_lxc>Stop lxc</operation_stop_lxc>
+  <operation_shutdown_lxc>Shutdown lxc</operation_shutdown_lxc>
+  <operation_reboot_lxc>Reboot lxc</operation_reboot_lxc>
+  <operation_suspend_lxc>Suspend lxc</operation_suspend_lxc>
+  <operation_resume_lxc>Resume lxc</operation_resume_lxc>
+  <operation_list_storage>List storage</operation_list_storage>
+  <operation_get_storage>Get storage</operation_get_storage>
+  <operation_create_storage>Create storage</operation_create_storage>
+  <operation_update_storage>Update storage</operation_update_storage>
+  <operation_delete_storage>Delete storage</operation_delete_storage>
+  <operation_list_network>List network</operation_list_network>
+  <operation_get_network>Get network</operation_get_network>
+  <operation_create_network>Create network</operation_create_network>
+  <operation_update_network>Update network</operation_update_network>
+  <operation_delete_network>Delete network</operation_delete_network>
+  <operation_list_users>List users</operation_list_users>
+  <operation_get_users>Get users</operation_get_users>
+  <operation_create_users>Create users</operation_create_users>
+  <operation_update_users>Update users</operation_update_users>
+  <operation_delete_users>Delete users</operation_delete_users>
+  <operation_get_token>Get token</operation_get_token>
+  <operation_create_token>Create token</operation_create_token>
+  <operation_update_token>Update token</operation_update_token>
+  <operation_delete_token>Delete token</operation_delete_token>
+  <operation_list_tokens>List tokens</operation_list_tokens>
+  <operation_backup>Backup</operation_backup>
+  <operation_list_backups>List backups</operation_list_backups>
+  <operation_list_backup_jobs>List backup jobs</operation_list_backup_jobs>
+  <operation_get_backup_jobs>Get backup jobs</operation_get_backup_jobs>
+  <operation_create_backup_jobs>Create backup jobs</operation_create_backup_jobs>
+  <operation_update_backup_jobs>Update backup jobs</operation_update_backup_jobs>
+  <operation_delete_backup_jobs>Delete backup jobs</operation_delete_backup_jobs>
+  <pve_task_invalid>Invalid task or line position.</pve_task_invalid>
+  <pve_task_running>Task running</pve_task_running>
+  <pve_task_completed>Task completed successfully</pve_task_completed>
+  <pve_task_failed>Task ended with an error</pve_task_failed>
+  <pve_task_unknown>Task state unknown</pve_task_unknown>
+  <pve_task_auto>Auto-refresh</pve_task_auto>
+  <pve_task_refresh>Refresh log</pve_task_refresh>
+  <pve_task_error>The task log could not be read.</pve_task_error>
+  <pve_task_limit>Loads up to 200 lines per request; the display retains at most 1 MiB. Credential assignments are redacted.</pve_task_limit>
+  <pve_task_finished>Automatic requests finished</pve_task_finished>
+  <pve_task_hidden>Paused in background</pve_task_hidden>
+  <pve_task_paused>Refresh paused</pve_task_paused>
+  <pve_task_polling>Refreshing every 5 seconds</pve_task_polling>
+  <pve_snapshot_exists>This snapshot name already exists or is reserved.</pve_snapshot_exists>
+  <pve_snapshots_empty>No snapshots yet.</pve_snapshots_empty>
+  <pve_bulk_title>Control guests together</pve_bulk_title>
+  <pve_bulk_impact>Review all selected guests. Stop powers them off abruptly and can lose unsaved data. There is no automatic rollback.</pve_bulk_impact>
+  <pve_bulk_results>Result per guest</pve_bulk_results>
+  <pve_bulk_invalid>Select 1–50 visible guests and a valid operation.</pve_bulk_invalid>
+  <pve_bulk_template>Templates cannot be started or stopped.</pve_bulk_template>
+  <pve_bulk_start>Start selected guests</pve_bulk_start>
+  <pve_bulk_stop>Force-stop selected guests</pve_bulk_stop>
+  <pve_bulk_execute>Execute batch</pve_bulk_execute>
+  <pve_bulk_accepted>Accepted by provider</pve_bulk_accepted>
+  <pve_bulk_failed>Failed – check inventory</pve_bulk_failed>
+  <pve_bulk_skipped>State changed – skipped</pve_bulk_skipped>
+  <pve_bulk_select_visible>Select visible guests</pve_bulk_select_visible>
+  <pve_bulk_count>{count} visible guests selected</pve_bulk_count>
+  <pve_bulk_help>Only selected, currently visible rows are included (maximum 50). The next page checks targets and presents the batch confirmation.</pve_bulk_help>
+  <pve_bulk_select_guest>Select guest {id}</pve_bulk_select_guest>
+  <pve_retry>Prepare retry</pve_retry>
+  <pve_retry_failed_only>Only failed, finished jobs can be prepared again.</pve_retry_failed_only>
+  <pve_retry_unavailable>No safe retry template is available for this job. Prepare a new installation if needed.</pve_retry_unavailable>
+  <pve_retry_impact>The failed run may already have changed resources. Check inventory and consider a new container ID. Script and parameters are checked again; credentials and host fingerprint must be entered again.</pve_retry_impact>
+  <pve_retry_prepare>Open new review</pve_retry_prepare>
+</translations>

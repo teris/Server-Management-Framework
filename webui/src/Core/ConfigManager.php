@@ -9,6 +9,8 @@ use Smf\Sdk\Registry\ProviderRegistry;
 
 final class ConfigManager
 {
+    public const MASK = '***REDACTED***';
+    private const SAFE = ['enabled','endpoint','timeout','protocol','config_dir','archive_dir','socket','rpc_path','bridge_path','soap_uri','tls'];
     public function __construct(private readonly string $path, private readonly string $example) {}
 
     public function exists(): bool
@@ -51,8 +53,8 @@ final class ConfigManager
         if (strlen($json) > 262144) {
             throw new RuntimeException('Provider configuration is too large.');
         }
-        $config = ConfigLoader::parse($json);
-        ConfigLoader::enabled($config);
+        try { $incoming = json_decode($json, false, flags: JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { throw new JsonConfigError($json); }
         $directory = dirname($this->path);
         $lock = @fopen($this->path . '.lock', 'c');
         if ($lock === false) {
@@ -60,8 +62,11 @@ final class ConfigManager
         }
         try {
             if (!flock($lock, LOCK_EX) || !hash_equals(hash('sha256', $this->contents()), $revision)) {
-                throw new RuntimeException('Configuration changed. Reload the page before saving.');
+                throw new RuntimeException('configuration_changed');
             }
+            $incoming = self::restoreMasks($incoming, json_decode($this->contents(), false, flags: JSON_THROW_ON_ERROR));
+            $json = json_encode($incoming, JSON_THROW_ON_ERROR);
+            ConfigLoader::enabled(ConfigLoader::parse($json));
             $temporary = tempnam($directory, '.providers-');
             if ($temporary === false) {
                 throw new RuntimeException('Cannot create a temporary configuration file.');
@@ -82,5 +87,76 @@ final class ConfigManager
         } finally {
             fclose($lock);
         }
+    }
+
+    private static function restoreMasks(mixed $value, mixed $old): mixed
+    {
+        if ($value === self::MASK) {
+            if ($old === null) throw new RuntimeException('configuration_mask_unknown');
+            return $old;
+        }
+        if (is_object($value)) {
+            foreach ($value as $key => $child) $value->$key = self::restoreMasks($child, is_object($old) ? ($old->$key ?? null) : null);
+        } elseif (is_array($value)) {
+            foreach ($value as $key => $child) $value[$key] = self::restoreMasks($child, is_array($old) ? ($old[$key] ?? null) : null);
+        }
+        return $value;
+    }
+
+    public static function publicEntry(array $entry): array
+    {
+        $safe = [];
+        foreach ($entry as $key => $value) {
+            if (in_array($key, ['auth','headers'], true) && is_array($value)) {
+                $safe[$key] = (object) array_fill_keys(array_keys($value), self::MASK);
+            } elseif ($key === 'endpoint' && is_string($value)) {
+                if (preg_match('/^\$\{[A-Z_][A-Z0-9_]*\}$/D', $value)) $safe[$key] = $value;
+                else {
+                    $url = parse_url($value);
+                    $safe[$key] = $url && isset($url['host']) && in_array($url['scheme'] ?? '', ['https','http'], true)
+                        ? $url['scheme'].'://'.$url['host'].(isset($url['port'])?':'.$url['port']:'').($url['path']??'') : self::MASK;
+                }
+            } elseif ($key === 'tls' && is_array($value)) {
+                $tls = [];
+                foreach ($value as $field => $setting) {
+                    $tls[$field] = $field === 'verify_ssl' && is_bool($setting) ? $setting
+                        : (in_array($field, ['ca_bundle','client_cert','client_key'], true) ? self::path($setting) : self::MASK);
+                }
+                $safe[$key] = $tls;
+            } elseif (($key === 'enabled' && is_bool($value)) || ($key === 'timeout' && is_int($value))) $safe[$key] = $value;
+            elseif ($key === 'protocol' && in_array($value, ['json','soap','sentry','certbot'], true)) $safe[$key] = $value;
+            elseif (in_array($key, ['config_dir','archive_dir','socket','rpc_path','bridge_path'], true)) $safe[$key] = self::path($value);
+            elseif ($key === 'soap_uri' && $value === 'urn:ISPConfig') $safe[$key] = $value;
+            else $safe[$key] = self::MASK;
+        }
+        return $safe;
+    }
+
+    private static function path(mixed $value): string
+    {
+        return is_string($value) && (str_starts_with($value, '/') || preg_match('/^\$\{[A-Z_][A-Z0-9_]*\}$/D', $value))
+            && !preg_match('/[\x00-\x1f\x7f]/', $value) ? $value : self::MASK;
+    }
+
+    public static function duplicateEntry(array $entry): array
+    {
+        $safe = array_intersect_key(self::publicEntry($entry), array_flip(self::SAFE));
+        $safe['auth'] = []; $safe['enabled'] = false;
+        return $safe;
+    }
+
+    public function redacted(): string
+    {
+        $document = json_decode($this->contents(), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($document as $key => &$value) {
+            if ($key !== 'providers') { $value = self::MASK; continue; }
+            foreach ($value as &$entry) {
+                $entry = self::publicEntry($entry);
+                if (isset($entry['tls'])) $entry['tls'] = (object) $entry['tls'];
+            }
+            unset($entry); $value = (object) $value;
+        }
+        unset($value);
+        return json_encode((object) $document, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
     }
 }

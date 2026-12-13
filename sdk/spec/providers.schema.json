@@ -18,7 +18,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -116,7 +116,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -225,7 +225,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -330,7 +330,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -433,7 +433,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -522,7 +522,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -620,7 +620,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -700,7 +700,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",
@@ -793,7 +793,7 @@
             },
             "endpoint": {
               "type": "string",
-              "pattern": "^https?://[^/?#\\s@]+(?:/[^?#\\s]*)?$"
+              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
             },
             "tls": {
               "type": "object",

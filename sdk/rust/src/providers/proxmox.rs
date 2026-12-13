@@ -11,6 +11,9 @@ impl std::ops::Deref for Proxmox<'_> {
     }
 }
 impl Proxmox<'_> {
+    pub async fn host_request(&self, action: &str, options: &serde_json::Value) -> Response {
+        crate::host::request(action, options).await
+    }
     pub async fn list_nodes(&self, query: Option<&Parameters>) -> Response {
         self.0.request("GET", "/nodes", None, query, None).await
     }

@@ -1,0 +1,573 @@
+{
+  "version": 6,
+  "scope": "WebUI settings and activity; SDKs have no database dependency",
+  "tables": {
+    "webui_settings": {
+      "columns": {
+        "setting_key": {
+          "type": "string",
+          "length": 190,
+          "primary": true
+        },
+        "setting_value": {
+          "type": "text"
+        }
+      }
+    },
+    "webui_activity": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "actor": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "action": {
+          "type": "string",
+          "length": 64
+        },
+        "target": {
+          "type": "string",
+          "length": 255
+        },
+        "status": {
+          "type": "string",
+          "length": 24
+        },
+        "created_at": {
+          "type": "string",
+          "length": 32
+        }
+      }
+    },
+    "webui_history": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "method": {
+          "type": "string",
+          "length": 8
+        },
+        "endpoint": {
+          "type": "string",
+          "length": 255
+        },
+        "status_code": {
+          "type": "integer"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      }
+    },
+    "webui_metrics": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "metric": {
+          "type": "string",
+          "length": 64
+        },
+        "sampled_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "metric_value": {
+          "type": "number"
+        }
+      }
+    },
+    "webui_analytics_tenants": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 64,
+          "primary": true
+        },
+        "name": {
+          "type": "string",
+          "length": 120
+        },
+        "enabled": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "webui_analytics_memberships": {
+      "columns": {
+        "tenant_id": {
+          "type": "string",
+          "length": 64
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "role": {
+          "type": "string",
+          "length": 24
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "tenant_id",
+        "username"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id"
+          ],
+          "references": "webui_analytics_tenants(id)",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    "webui_analytics_sources": {
+      "columns": {
+        "tenant_id": {
+          "type": "string",
+          "length": 64
+        },
+        "id": {
+          "type": "string",
+          "length": 64
+        },
+        "name": {
+          "type": "string",
+          "length": 120
+        },
+        "system_type": {
+          "type": "string",
+          "length": 64
+        },
+        "provider_id": {
+          "type": "string",
+          "length": 32
+        },
+        "enabled": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "config_json": {
+          "type": "text"
+        },
+        "validation_json": {
+          "type": "text"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "tenant_id",
+        "id"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id"
+          ],
+          "references": "webui_analytics_tenants(id)",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    "webui_analytics_dashboards": {
+      "columns": {
+        "tenant_id": {
+          "type": "string",
+          "length": 64
+        },
+        "source_id": {
+          "type": "string",
+          "length": 64
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "layout_json": {
+          "type": "text"
+        },
+        "filters_json": {
+          "type": "text"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "tenant_id",
+        "source_id",
+        "username"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "source_id"
+          ],
+          "references": "webui_analytics_sources(tenant_id, id)",
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "username"
+          ],
+          "references": "webui_analytics_memberships(tenant_id, username)",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    "webui_analytics_exports": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "tenant_id": {
+          "type": "string",
+          "length": 64
+        },
+        "source_id": {
+          "type": "string",
+          "length": 64
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "source_revision": {
+          "type": "integer"
+        },
+        "widget_id": {
+          "type": "string",
+          "length": 64
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "request_json": {
+          "type": "text"
+        },
+        "cursor_json": {
+          "type": "text"
+        },
+        "file_ref": {
+          "type": "string",
+          "length": 64
+        },
+        "rows_written": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "expires_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "source_id"
+          ],
+          "references": "webui_analytics_sources(tenant_id, id)",
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "username"
+          ],
+          "references": "webui_analytics_memberships(tenant_id, username)",
+          "on_delete": "cascade"
+        }
+      ]
+    },
+    "webui_host_jobs": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "node": {
+          "type": "string",
+          "length": 64
+        },
+        "script_slug": {
+          "type": "string",
+          "length": 150
+        },
+        "script_name": {
+          "type": "string",
+          "length": 200
+        },
+        "mode": {
+          "type": "string",
+          "length": 16
+        },
+        "script_sha256": {
+          "type": "string",
+          "length": 64
+        },
+        "job_ref": {
+          "type": "string",
+          "length": 32
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "expires_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "owner",
+          "created_at"
+        ],
+        [
+          "state",
+          "expires_at"
+        ]
+      ]
+    },
+    "webui_sessions": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "credential_digest": {
+          "type": "string",
+          "length": 64
+        },
+        "browser": {
+          "type": "string",
+          "length": 24
+        },
+        "platform": {
+          "type": "string",
+          "length": 24
+        },
+        "address": {
+          "type": "string",
+          "length": 45
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_seen": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "revoked_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "username",
+          "last_seen"
+        ]
+      ]
+    },
+    "webui_playbook_runs": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "template": {
+          "type": "string",
+          "length": 64
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "step": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "revision": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "config_revision": {
+          "type": "string",
+          "length": 64
+        },
+        "plan_json": {
+          "type": "text"
+        },
+        "results_json": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "expires_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "owner",
+          "created_at"
+        ],
+        [
+          "expires_at"
+        ]
+      ]
+    },
+    "webui_host_job_plans": {
+      "columns": {
+        "job_id": {
+          "type": "string",
+          "length": 32
+        },
+        "plan_json": {
+          "type": "text"
+        }
+      },
+      "primary_key": [
+        "job_id"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "job_id"
+          ],
+          "references": "webui_host_jobs(id)",
+          "on_delete": "cascade"
+        }
+      ]
+    }
+  },
+  "settings_keys": {
+    "language:USERNAME": "Per-user de/en preference; removed when the account is deleted",
+    "schema_signature": "SHA256 of the installed SQL dialect to skip repeated DDL",
+    "preferences:USERNAME": "Theme, polling (5-300 seconds; default 5), timeframe, per-user alert thresholds, sidebar state",
+    "dashboard:USERNAME": "Validated widget coordinates and widget IDs only",
+    "snippet:USERNAME:ID": "Owner-scoped reviewed query plans",
+    "metrics_pruned": "Last seven-day metric cleanup timestamp",
+    "metric-counters:PROVIDER": "Last counter sample for rate calculation",
+    "connection-check:PROVIDER": "Last explicit SDK check: configuration revision, status, duration, timestamp and translated error key only",
+    "module:playbooks": "Boolean opt-in flag; default false. Only admin may change with CSRF and confirmation."
+  },
+  "mysql_collation": "utf8mb4_bin"
+}

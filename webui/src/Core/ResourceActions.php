@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+
+namespace Smf\WebUi\Core;
+
+use RuntimeException;
+use Smf\Sdk\Registry\ProviderRegistry;
+
+final class ResourceActions
+{
+    public static function find(string $provider, array $parameters, Inventory $inventory, bool $refresh = false): array
+    {
+        if ($refresh) ReadCache::clear();
+        if ($provider === 'proxmox') {
+            foreach ($inventory->snapshot('proxmox', $refresh)['guests'] ?? [] as $row) {
+                if ($row['id'] === ($parameters['id'] ?? '') && $row['node'] === ($parameters['node'] ?? '')
+                    && $row['type'] === ($parameters['kind'] ?? '')) {
+                    return $row;
+                }
+            }
+        } elseif ($provider === 'portainer') {
+            $environment = (string) ($parameters['environment'] ?? '');
+            $inventory->metadata('portainer', $environment);
+            foreach ($inventory->containers($environment) as $row) {
+                if ($row['id'] === ($parameters['id'] ?? '')) {
+                    return $row;
+                }
+            }
+        }
+        throw new RuntimeException('resource_target_invalid');
+    }
+
+    public static function show(string $providerId, ProviderRegistry $registry, Inventory $inventory, Auth $auth, DatabaseManager $database): void
+    {
+        if (!$auth->allows('operate')) {
+            throw new RuntimeException('action_forbidden');
+        }
+        $action = $_GET['action'] ?? '';
+        if (!is_string($action) || !in_array($action, ['start', 'shutdown', 'reboot', 'delete'], true)) {
+            throw new RuntimeException('action_forbidden');
+        }
+        $parameters = [];
+        foreach (['id', 'node', 'kind', 'environment'] as $name) {
+            $value = $_GET[$name] ?? '';
+            if (!is_string($value)) {
+                throw new RuntimeException('resource_target_invalid');
+            }
+            $parameters[$name] = $value;
+        }
+        $target = self::find($providerId, $parameters, $inventory, true);
+        $running = $target['status'] === 'running';
+        if (($action === 'start' && $running) || (in_array($action, ['shutdown', 'reboot'], true) && !$running)
+            || ($action === 'delete' && $running)) {
+            throw new RuntimeException('action_state_unavailable');
+        }
+        $error = null;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            try {
+                ActionPolicy::write($auth);
+                $intent = $_SESSION['resource_action'] ?? null;
+                if (!$intent || !hash_equals($intent['token'], View::text('intent_token'))
+                    || $intent['provider'] !== $providerId || $intent['parameters'] !== $parameters
+                    || $intent['action'] !== $action || $intent['actor'] !== $auth->username()
+                    || $intent['name'] !== $target['name'] || time() - $intent['created'] > 600) {
+                    throw new RuntimeException('draft_expired');
+                }
+                if ($action === 'delete' && !hash_equals($target['name'], View::text('target_name'))) {
+                    throw new RuntimeException('confirmation_required');
+                }
+                unset($_SESSION['resource_action']);
+                $provider = $registry->get($providerId) ?? throw new RuntimeException('provider_not_found');
+                if ($providerId === 'proxmox') {
+                    if ($target['template']) {
+                        throw new RuntimeException('action_forbidden');
+                    }
+                    $method = $action . ($target['type'] === 'qemu' ? 'Qemu' : 'Lxc');
+                    $response = $provider->{$method}($target['node'], $target['id']);
+                } else {
+                    $method = match ($action) {
+                        'start' => 'startContainer', 'shutdown' => 'stopContainer',
+                        'reboot' => 'restartContainer', 'delete' => 'deleteContainers',
+                    };
+                    $response = $provider->{$method}($parameters['environment'], $target['id']);
+                }
+                $success = $response->jsonSerialize()['success'];
+                $database->record($auth->username(), $providerId, $action, $target['name'], $success);
+                if (!$success) {
+                    throw new RuntimeException('provider_error');
+                }
+                unset($_SESSION['inventory']);
+                ReadCache::clear();
+                WizardExperience::complete($providerId,'action',$parameters,$auth,$inventory);
+                header('Location: ' . View::url($providerId, $providerId === 'portainer' ? ['environment' => $parameters['environment']] : []), true, 303);
+                return;
+            } catch (\Throwable $exception) {
+                $error = View::error($exception);
+            }
+        }
+        $intent = [
+            'token' => bin2hex(random_bytes(24)), 'created' => time(), 'actor' => $auth->username(),
+            'provider' => $providerId, 'parameters' => $parameters, 'action' => $action, 'name' => $target['name'],
+        ];
+        $_SESSION['resource_action'] = $intent;
+        require dirname(__DIR__, 2) . '/views/confirm-action.php';
+    }
+}

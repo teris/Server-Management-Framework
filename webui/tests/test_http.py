@@ -84,6 +84,8 @@ class WebUiTest(unittest.TestCase):
                 "SMF_WEBUI_USERS_FILE": str(directory / "users.json"),
                 "SMF_WEBUI_STATE_DIR": str(directory / "state"),
                 "SMF_WEBUI_SECURE_COOKIE": "0",
+                "SMF_WEBUI_READ_ONLY": "0",
+                "SMF_WEBUI_DB_DSN": "sqlite:" + str(directory / "webui.sqlite3"),
             }
             for name in ("admin", "operator", "viewer"):
                 subprocess.run(
@@ -142,16 +144,29 @@ class WebUiTest(unittest.TestCase):
         revision = re.search(r'name="revision" value="([^"]+)"', setup)[1]
         setup_form = {
             "csrf": csrf(setup),
+            "action": "test",
             "revision": revision,
             "enabled": "1",
             "verify_ssl": "1",
             "endpoint": f"http://127.0.0.1:{fixture_port}",
             "socket": "",
         }
-        self.assertIn("Provider gespeichert", admin.request(setup_route, setup_form)[1])
+        _, review = admin.request(setup_route, setup_form)
+        draft = re.search(r'name="draft_token" value="([^"]+)"', review)[1]
         self.assertIn(
-            "Configuration changed", admin.request(setup_route, setup_form)[1]
+            "Verbindung gespeichert",
+            admin.request(
+                setup_route,
+                {
+                    "csrf": csrf(review),
+                    "action": "save",
+                    "draft_token": draft,
+                    "confirm": "1",
+                    "enabled": "1",
+                },
+            )[1],
         )
+        self.assertIn("zwischenzeitlich", admin.request(setup_route, setup_form)[1])
         self.assertIn("route=docker", admin.request()[1])
         self.assertNotIn("route=ovh", admin.request()[1])
 
@@ -169,6 +184,7 @@ class WebUiTest(unittest.TestCase):
                     "query": '{"a":"b c"}',
                     "encoding": "json",
                     "payload": '{"text":"<script>alert(1)</script>"}',
+                    "confirm": "1",
                 },
             )
             self.assertEqual(status, 200, response)
@@ -197,13 +213,14 @@ class WebUiTest(unittest.TestCase):
         self.assertIn('value="list_containers"', view)
         self.assertNotIn('value="start_container"', view)
         self.assertIn(
-            "Operation nicht verfügbar",
+            "nicht verfügbar",
             viewer.request(
                 "route=docker",
                 {
                     "csrf": csrf(view),
                     "operation": "start_container",
                     "path_parameters": '{"id":"fixture"}',
+                    "confirm": "1",
                 },
             )[1],
         )
@@ -220,6 +237,7 @@ class WebUiTest(unittest.TestCase):
                     "csrf": csrf(module),
                     "operation": "start_container",
                     "path_parameters": '{"id":"fixture"}',
+                    "confirm": "1",
                 },
             )[1],
         )
@@ -227,7 +245,20 @@ class WebUiTest(unittest.TestCase):
         _, setup = admin.request(setup_route)
         setup_form["revision"] = re.search(r'name="revision" value="([^"]+)"', setup)[1]
         del setup_form["enabled"]
-        self.assertIn("Provider gespeichert", admin.request(setup_route, setup_form)[1])
+        _, review = admin.request(setup_route, setup_form)
+        draft = re.search(r'name="draft_token" value="([^"]+)"', review)[1]
+        self.assertIn(
+            "Verbindung gespeichert",
+            admin.request(
+                setup_route,
+                {
+                    "csrf": csrf(review),
+                    "action": "save",
+                    "draft_token": draft,
+                    "confirm": "1",
+                },
+            )[1],
+        )
         self.assertEqual(admin.request("route=docker")[0], 404)
 
         _, editor = admin.request("route=config")
@@ -235,10 +266,9 @@ class WebUiTest(unittest.TestCase):
             "csrf": csrf(editor),
             "revision": re.search(r'name="revision" value="([^"]+)"', editor)[1],
             "configuration": '{"providers":{"ovh":{"enabled":true}}}',
+            "confirm": "1",
         }
-        self.assertIn(
-            "Invalid HTTP endpoint", admin.request("route=config", edit_form)[1]
-        )
+        self.assertIn("API-Basis-URL", admin.request("route=config", edit_form)[1])
         edit_form["configuration"] = json.dumps(
             {
                 "providers": {

@@ -1,0 +1,141 @@
+(() => {
+    'use strict';
+    const { api, t, toast, savePreferences } = window.Smf;
+    const body = document.body, sidebar = document.querySelector('#main-sidebar'), shell = document.querySelector('.app-shell');
+    const drawerButton = document.querySelector('[data-sidebar-open]'), collapse = document.querySelector('[data-sidebar-collapse]'), backdrop = document.querySelector('[data-sidebar-close]');
+    const mobile = window.matchMedia('(max-width: 700px)');
+    const visible = element => element?.isConnected && !element.closest('[inert]') && element.getClientRects().length > 0;
+    let drawerOpener;
+    function themeLabels() {
+        document.querySelectorAll('[data-theme-toggle]').forEach(button => {
+            const light = document.documentElement.dataset.theme === 'light';
+            button.setAttribute('aria-pressed', String(light));
+            button.title = button.ariaLabel = t(light ? 'shell_theme_dark' : 'shell_theme_light');
+        });
+    }
+    document.querySelectorAll('[data-theme-toggle]').forEach(button => button.addEventListener('click', async () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme; themeLabels(); document.dispatchEvent(new CustomEvent('smf:theme'));
+        try { await savePreferences({ theme }); } catch (error) { toast(error.message); }
+    }));
+    themeLabels();
+    function collapseLabel() {
+        if (!collapse) return;
+        const collapsed = body.classList.contains('sidebar-is-collapsed');
+        collapse.setAttribute('aria-expanded', String(!collapsed));
+        collapse.title = collapse.ariaLabel = t(collapsed ? 'expand_sidebar' : 'collapse_sidebar');
+    }
+    collapse?.addEventListener('click', async () => {
+        const collapsed = body.classList.toggle('sidebar-is-collapsed'); collapseLabel();
+        try { await savePreferences({ sidebar_collapsed: collapsed }); } catch (error) { toast(error.message); }
+    });
+    collapseLabel();
+    function closeSidebar(restore = true) {
+        const wasOpen = body.classList.contains('sidebar-open'); body.classList.remove('sidebar-open');
+        if (backdrop) backdrop.hidden = true;
+        if (shell) shell.inert = false;
+        if (sidebar) sidebar.inert = mobile.matches;
+        sidebar?.removeAttribute('role'); sidebar?.removeAttribute('aria-modal'); drawerButton?.setAttribute('aria-expanded', 'false');
+        if (restore && wasOpen && visible(drawerOpener)) drawerOpener.focus();
+    }
+    drawerButton?.addEventListener('click', () => {
+        if (!mobile.matches || !sidebar) return;
+        drawerOpener = document.activeElement; body.classList.add('sidebar-open');
+        if (backdrop) backdrop.hidden = false;
+        shell.inert = true; sidebar.inert = false; sidebar.setAttribute('role', 'dialog'); sidebar.setAttribute('aria-modal', 'true');
+        drawerButton.setAttribute('aria-expanded', 'true'); sidebar.querySelector('[data-sidebar-dismiss]')?.focus();
+    });
+    backdrop?.addEventListener('click', () => closeSidebar());
+    document.querySelector('[data-sidebar-dismiss]')?.addEventListener('click', () => closeSidebar());
+    sidebar?.addEventListener('click', event => { if (event.target.closest('a')) closeSidebar(false); });
+    mobile.addEventListener('change', () => closeSidebar(false));
+    if (sidebar) sidebar.inert = mobile.matches;
+    document.addEventListener('keydown', event => {
+        if (!body.classList.contains('sidebar-open')) return;
+        if (event.key === 'Escape') { event.preventDefault(); closeSidebar(); }
+        if (event.key === 'Tab') {
+            const controls = [...sidebar.querySelectorAll('a,button,input,select,[tabindex="0"]')].filter(visible);
+            const first = controls[0], last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+    });
+    const dialog = document.querySelector('#command-palette'), context = JSON.parse(body.dataset.shell || '{}');
+    const prefix = 'smf.recent.', storageKey = prefix + context.scope;
+    let history = [];
+    try {
+        Object.keys(sessionStorage).filter(key => key.startsWith(prefix) && (!dialog || key !== storageKey)).forEach(key => sessionStorage.removeItem(key));
+        const stored = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+        if (Array.isArray(stored)) history = stored.filter(url => typeof url === 'string' && url.startsWith('?') && url.length < 900).slice(0, 8);
+        if (context.recent && dialog) {
+            history = [context.recent, ...history.filter(url => url !== context.recent)].slice(0, 8);
+            sessionStorage.setItem(storageKey, JSON.stringify(history));
+        }
+    } catch { history = []; }
+    document.querySelector('form[action="?route=logout"]')?.addEventListener('submit', () => {
+        try { sessionStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
+    });
+    if (!dialog) return;
+    const input = dialog.querySelector('input'), results = dialog.querySelector('.command-results'), announcement = dialog.querySelector('[data-command-status]');
+    let sequence = 0, timeout, opener, active = -1;
+    const options = () => [...results.querySelectorAll('[role="option"]')];
+    function select(index) {
+        const links = options(); active = links.length ? (index + links.length) % links.length : -1;
+        links.forEach((link, i) => link.setAttribute('aria-selected', String(i === active)));
+        if (active >= 0) { input.setAttribute('aria-activedescendant', links[active].id); links[active].scrollIntoView({ block: 'nearest' }); }
+        else input.removeAttribute('aria-activedescendant');
+    }
+    function key(url) {
+        const parsed = new URL(url, location.origin);
+        if (!parsed.searchParams.get('route')) parsed.searchParams.delete('route');
+        parsed.searchParams.sort(); return parsed.pathname + parsed.search;
+    }
+    async function search() {
+        const current = ++sequence; results.setAttribute('aria-busy', 'true'); announcement.textContent = t('shell_searching');
+        try {
+            const recent = history.filter(url => url !== context.recent);
+            const items = await api('navigation', undefined, { q: input.value, recent: JSON.stringify(recent) });
+            if (current !== sequence || !dialog.open) return;
+            results.replaceChildren(); active = -1; input.removeAttribute('aria-activedescendant');
+            const seen = new Set(); let count = 0;
+            for (const isRecent of [true, false]) {
+                const group = document.createElement('div'); group.setAttribute('role', 'group'); group.ariaLabel = t(isRecent ? 'shell_recently_visited' : 'shell_navigation_results');
+                const heading = document.createElement('p'); heading.className = 'command-section'; heading.textContent = group.ariaLabel; heading.setAttribute('aria-hidden', 'true'); group.append(heading);
+                items.filter(item => Boolean(item.recent) === isRecent).forEach(item => {
+                    const target = key(item.url); if (seen.has(target)) return; seen.add(target);
+                    const link = document.createElement('a'); link.href = item.url; link.id = 'command-option-' + count++; link.tabIndex = -1;
+                    link.setAttribute('role', 'option'); link.setAttribute('aria-selected', 'false');
+                    const label = document.createElement('span'); label.textContent = item.title;
+                    const detail = document.createElement('small'); detail.textContent = item.group; link.append(label, detail); group.append(link);
+                });
+                if (group.children.length > 1) results.append(group);
+            }
+            if (!count) { const empty = document.createElement('p'); empty.textContent = t('command_no_results'); results.append(empty); }
+            announcement.textContent = t('shell_command_count', { count });
+        } catch (error) { if (current === sequence && dialog.open) { announcement.textContent = error.message; toast(error.message); } }
+        finally { if (current === sequence) results.setAttribute('aria-busy', 'false'); }
+    }
+    function open() {
+        if (dialog.open || document.querySelector('dialog[open]')) return;
+        opener = document.activeElement; closeSidebar(false);
+        if (!visible(opener) && visible(drawerButton)) opener = drawerButton;
+        dialog.showModal(); input.value = ''; input.setAttribute('aria-expanded', 'true'); input.focus();
+        document.querySelectorAll('[data-command-open]').forEach(button => button.setAttribute('aria-expanded', 'true')); search();
+    }
+    dialog.addEventListener('close', () => {
+        ++sequence; clearTimeout(timeout); input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+        document.querySelectorAll('[data-command-open]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+        if (visible(opener)) opener.focus();
+    });
+    document.querySelectorAll('[data-command-open]').forEach(button => button.addEventListener('click', open));
+    dialog.querySelector('[data-command-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); dialog.close(); } });
+    document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); open(); } });
+    input.addEventListener('input', () => { ++sequence; clearTimeout(timeout); results.replaceChildren(); select(-1); timeout = setTimeout(search, 120); });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown') { event.preventDefault(); select(active + 1); }
+        else if (event.key === 'ArrowUp') { event.preventDefault(); select(active < 0 ? options().length - 1 : active - 1); }
+        else if (event.key === 'Enter') { event.preventDefault(); options()[active < 0 ? 0 : active]?.click(); }
+    });
+    document.querySelectorAll('[data-copy-code]').forEach(button => button.addEventListener('click', () => window.Smf.copy(button.parentElement.querySelector('code').textContent)));
+})();

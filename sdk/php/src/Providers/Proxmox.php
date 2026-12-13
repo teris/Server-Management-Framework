@@ -9,6 +9,12 @@ final class Proxmox extends Provider
 {
     protected const ID = 'proxmox';
 
+    /** Optional headless SSH jobs; provider REST access stays unchanged. */
+    public function hostRequest(string $action,array $options): ResponseInterface
+    {
+        return \Smf\Sdk\Host\HostExecution::request($action,$options);
+    }
+
     public function listNodes(array $query = []): ResponseInterface
     {
         return $this->request('GET', '/nodes', null, $query);

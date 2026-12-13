@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Nextcloud</module_title>
+  <module_description>Users, groups and cloud services.</module_description>
+  <workspace_description>Users, groups and cloud services.</workspace_description>
+  <operation_status>Status</operation_status>
+  <operation_server_info>Server info</operation_server_info>
+  <operation_list_users>List users</operation_list_users>
+  <operation_get_users>Get users</operation_get_users>
+  <operation_create_users>Create users</operation_create_users>
+  <operation_update_users>Update users</operation_update_users>
+  <operation_delete_users>Delete users</operation_delete_users>
+  <operation_list_groups>List groups</operation_list_groups>
+  <operation_get_groups>Get groups</operation_get_groups>
+  <operation_create_groups>Create groups</operation_create_groups>
+  <operation_delete_groups>Delete groups</operation_delete_groups>
+  <operation_add_user_to_group>Add user to group</operation_add_user_to_group>
+  <operation_remove_user_from_group>Remove user from group</operation_remove_user_from_group>
+  <operation_list_apps>List apps</operation_list_apps>
+  <operation_enable_app>Enable app</operation_enable_app>
+  <operation_disable_app>Disable app</operation_disable_app>
+  <operation_update_groups>Update groups</operation_update_groups>
+  <operation_get_app>Get app</operation_get_app>
+  <hc_wizard_description>Enter details, review the summary, then explicitly confirm.</hc_wizard_description>
+  <hc_step_details>Settings</hc_step_details>
+  <hc_step_review>Review</hc_step_review>
+  <hc_review>Review draft</hc_review>
+  <hc_commit>Apply change</hc_commit>
+  <hc_secret_hidden>Retained – not displayed</hc_secret_hidden>
+  <hc_permission_notice>Provider permissions are checked again before execution. Read-only mode blocks the draft from running.</hc_permission_notice>
+  <hc_auth_failed>API sign-in was rejected. Check the credentials stored in the WebUI.</hc_auth_failed>
+  <hc_permission_or_connection>The provider is unavailable or does not permit this request.</hc_permission_or_connection>
+  <hc_response_invalid>The provider response has an unexpected format.</hc_response_invalid>
+  <hc_limited_permissions>Some sections require additional API permissions. Other data remains available.</hc_limited_permissions>
+  <hc_validation>Check the input, selected target and allowed values.</hc_validation>
+  <hc_password_invalid>The initial password needs at least 12 characters. Provider policies may require more.</hc_password_invalid>
+  <hc_draft_expired>The draft expired or has already been used. Restart the wizard.</hc_draft_expired>
+  <hc_commit_failed>The change was not confirmed successfully. Check the inventory before retrying.</hc_commit_failed>
+  <hc_kind_invalid>This wizard is not available for the selected provider.</hc_kind_invalid>
+  <hc_email>Email address</hc_email>
+  <hc_workspace_description>Manage users, groups and quotas without composing API requests.</hc_workspace_description>
+  <hc_create_user>Create user</hc_create_user>
+  <hc_create_group>Create group</hc_create_group>
+  <hc_create_membership>Add user to group</hc_create_membership>
+  <hc_users>Users</hc_users>
+  <hc_groups>Groups</hc_groups>
+  <hc_users_page>Users on this page</hc_users_page>
+  <hc_groups_page>Groups on this page</hc_groups_page>
+  <hc_authenticated_account>Authenticated connection</hc_authenticated_account>
+  <hc_userid>User ID</hc_userid>
+  <hc_existing_userid>Existing user ID</hc_existing_userid>
+  <hc_display_name>Display name</hc_display_name>
+  <hc_initial_password>Initial password</hc_initial_password>
+  <hc_quota_gib>Storage quota (GiB)</hc_quota_gib>
+  <hc_optional_group>Group (optional)</hc_optional_group>
+  <hc_groupid>Group ID</hc_groupid>
+  <hc_storage_used>Storage used</hc_storage_used>
+  <hc_storage_limit>Storage limit</hc_storage_limit>
+  <hc_search>Search</hc_search>
+  <hc_next_page>Next page</hc_next_page>
+  <hc_paging_notice>Each page shows up to 25 users and groups. Counts are not account totals. Wizard group selectors show up to 100 groups.</hc_paging_notice>
+  <hc_unlimited>Unlimited</hc_unlimited>
+  <nc_workspace_description>Manage cloud status, users and groups in separate views.</nc_workspace_description>
+  <nc_navigation>Nextcloud workspace</nc_navigation>
+  <nc_tab_overview>Overview</nc_tab_overview>
+  <nc_tab_users>Users</nc_tab_users>
+  <nc_tab_groups>Groups</nc_tab_groups>
+  <nc_scope_help>Visible data depends on the Nextcloud role, delegated groups and API access permissions. Check these in the target system. Other tabs remain independently available.</nc_scope_help>
+  <nc_auth_failed>Nextcloud rejected authentication. Check the user and app password in Connections.</nc_auth_failed>
+  <nc_connection_failed>Nextcloud could not complete this request. Check connection, permissions and availability.</nc_connection_failed>
+  <nc_response_invalid>Nextcloud returned an unexpected data format for this section. This is not treated as empty inventory.</nc_response_invalid>
+  <nc_not_found>The user or group was not found or is not visible to this access account.</nc_not_found>
+  <nc_users_forbidden>This Nextcloud access account cannot list users.</nc_users_forbidden>
+  <nc_groups_forbidden>This Nextcloud access account cannot list groups.</nc_groups_forbidden>
+  <nc_user_forbidden>This user is not available for detailed inspection by the Nextcloud access account.</nc_user_forbidden>
+  <nc_group_forbidden>The Nextcloud access account cannot read this group’s members.</nc_group_forbidden>
+  <nc_account_forbidden>Nextcloud does not allow this access account to read its own account.</nc_account_forbidden>
+  <nc_status_forbidden>The target system denies the Nextcloud status request.</nc_status_forbidden>
+  <nc_view_invalid>This Nextcloud view is unavailable.</nc_view_invalid>
+  <nc_id_invalid>The supplied user or group identifier is invalid.</nc_id_invalid>
+  <nc_group_members>Members of {group}</nc_group_members>
+  <nc_back_groups>Back to groups</nc_back_groups>
+  <nc_back_users>Back to users</nc_back_users>
+  <nc_members_paging>The group API returns a member list. Search and pagination use the bounded, sanitized collection without per-user requests.</nc_members_paging>
+  <nc_list_paging>Up to 25 entries per page. Search and pagination use the Nextcloud API; visible entries are not a global total.</nc_list_paging>
+  <nc_members_limited>Member display is limited to 5000 entries. Search covers only this loaded subset.</nc_members_limited>
+  <nc_search_empty>No matches for this search in the accessible inventory.</nc_search_empty>
+  <nc_page_empty>No entries were returned for this page. Return to the previous page or start a new search.</nc_page_empty>
+  <nc_users_empty>No users were returned for this API access account.</nc_users_empty>
+  <nc_groups_empty>No groups were returned for this API access account.</nc_groups_empty>
+  <nc_group_empty>No members were returned for this group.</nc_group_empty>
+  <nc_pagination>Nextcloud pagination</nc_pagination>
+  <nc_previous>Previous page</nc_previous>
+  <nc_page>Page {page}</nc_page>
+  <nc_area_account>Authenticated access</nc_area_account>
+  <nc_area_status>Cloud system status</nc_area_status>
+  <nc_state_unknown>Unavailable</nc_state_unknown>
+  <nc_maintenance_on>Maintenance mode enabled</nc_maintenance_on>
+  <nc_maintenance_off>Maintenance mode disabled</nc_maintenance_off>
+  <nc_upgrade_needed>Nextcloud reports a required database upgrade.</nc_upgrade_needed>
+  <nc_overview_scope>Status, own account, users and groups are checked independently. A failed section does not hide other data.</nc_overview_scope>
+  <nc_open_users>Open user list</nc_open_users>
+  <nc_open_groups>Open group list</nc_open_groups>
+  <nc_preview_notice>Preview of up to five visible entries; not a total count of all accounts or groups.</nc_preview_notice>
+  <nc_user_groups_empty>No groups were returned for this user.</nc_user_groups_empty>
+  <nc_user_groups_unavailable>No group information was provided for this user.</nc_user_groups_unavailable>
+</translations>

@@ -9,7 +9,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     },
     "ispconfig": {
       "enabled": false,
@@ -21,7 +22,9 @@
       "tls": {
         "verify_ssl": true
       },
-      "soap_uri": "urn:ISPConfig"
+      "soap_uri": "urn:ISPConfig",
+      "timeout": 30,
+      "protocol": "json"
     },
     "opengamepanel": {
       "enabled": false,
@@ -33,7 +36,8 @@
         "verify_ssl": true
       },
       "rpc_path": "/ogp_api.php",
-      "bridge_path": "/smf_ogp_bridge.php"
+      "bridge_path": "/smf_ogp_bridge.php",
+      "timeout": 30
     },
     "ovh": {
       "enabled": false,
@@ -45,7 +49,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     },
     "opensearch": {
       "enabled": false,
@@ -56,7 +61,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     },
     "nextcloud": {
       "enabled": false,
@@ -67,7 +73,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     },
     "docker": {
       "enabled": false,
@@ -76,7 +83,8 @@
       "tls": {
         "verify_ssl": true
       },
-      "socket": "/var/run/docker.sock"
+      "socket": "/var/run/docker.sock",
+      "timeout": 30
     },
     "portainer": {
       "enabled": false,
@@ -86,7 +94,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     },
     "letsencrypt": {
       "enabled": false,
@@ -97,7 +106,8 @@
       },
       "tls": {
         "verify_ssl": true
-      }
+      },
+      "timeout": 30
     }
   }
 }

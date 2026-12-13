@@ -32,6 +32,7 @@ $catalog = json_decode(file_get_contents("$root/sdk/spec/operations.json"), true
 $example = ConfigLoader::read("$root/config/providers.example.json");
 check(count($example['providers']) === 9, 'example contains all providers');
 check((new ProviderRegistry($example))->all() === [], 'disabled providers skipped before resolving secrets');
+check((new \Smf\Sdk\Providers\Proxmox([]))->hostRequest('arbitrary',[])->jsonSerialize()['error']==='ssh_invalid','optional host runtime rejects unknown actions without network');
 
 $settings = [
     'proxmox' => ['auth' => ['token_id' => 'user@pve!api', 'token_secret' => 'pve']],

@@ -1,0 +1,24 @@
+[smf]
+user = smf
+group = smf
+listen = /run/php/smf.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+pm = ondemand
+pm.max_children = 8
+pm.process_idle_timeout = 10s
+pm.max_requests = 500
+clear_env = yes
+request_terminate_timeout = 120s
+env[SMF_PROVIDERS_CONFIG] = /var/lib/smf/config/providers.json
+env[SMF_WEBUI_USERS_FILE] = /var/lib/smf/config/webui-users.json
+env[SMF_WEBUI_STATE_DIR] = /var/lib/smf/state
+env[SMF_WEBUI_SECURE_COOKIE] = 0
+env[SMF_WEBUI_READ_ONLY] = 1
+env[SMF_WEBUI_CACHE_TTL] = 5
+env[SMF_WEBUI_LANGUAGE] = de
+env[SMF_WEBUI_DB_DSN] = sqlite:/var/lib/smf/state/webui.sqlite3
+php_admin_flag[display_errors] = off
+php_admin_flag[log_errors] = on
+php_admin_value[error_log] = /var/log/smf/php-error.log

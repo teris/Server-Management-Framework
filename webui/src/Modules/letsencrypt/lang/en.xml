@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Let's Encrypt / Certbot</module_title>
+  <module_description>Certificates and renewal requests.</module_description>
+  <workspace_description>Certificates and renewal requests.</workspace_description>
+  <operation_list_certificates>List certificates</operation_list_certificates>
+  <operation_certificate_status>Certificate status</operation_certificate_status>
+  <operation_renewal_jobs>Renewal jobs</operation_renewal_jobs>
+  <operation_renew_certificate>Renew certificate</operation_renew_certificate>
+  <operation_list_archived_certificates>List archived certificates</operation_list_archived_certificates>
+  <operation_archive_certificate>Archive certificate</operation_archive_certificate>
+  <operation_delete_certificate>Delete certificate</operation_delete_certificate>
+  <operation_issue_certificate>Issue certificate</operation_issue_certificate>
+  <operation_get_certificate>Get certificate</operation_get_certificate>
+</translations>

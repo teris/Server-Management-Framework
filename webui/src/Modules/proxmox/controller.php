@@ -1,4 +1,3 @@
 <?php
 declare(strict_types=1);
-
-return \Smf\WebUi\Core\ProviderController::show(...);
+return \Smf\WebUi\Core\ProxmoxManagement::show(...);

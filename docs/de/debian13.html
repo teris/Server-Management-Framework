@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – WebUI und PHP-SDK auf Debian 13 LXC</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar">
+<div class="sidebar-header">
+<h2>SMF 4.0.0</h2>
+</div>
+<div class="sidebar-nav">
+<ul>
+<li>
+<a href="index.html">Hauptdokumentation</a>
+</li>
+<li>
+<a href="#installation">Installation</a>
+</li>
+<li>
+<a href="#configuration">Konfiguration</a>
+</li>
+<li>
+<a href="#validation">Prüfung</a>
+</li>
+<li>
+<a href="../en/debian13.html">English</a>
+</li>
+<li><a href="dashboard-workbench.html">Dashboard und Entwickler-Workbench – Phase 1</a></li>
+</ul>
+</div>
+</nav>
+<main class="container">
+<header class="header">
+<h1>WebUI und PHP-SDK auf Debian 13 LXC</h1>
+</header>
+<section class="section" id="installation">
+<h2>Installation</h2>
+<p>Die Installation wurde in einem eigenständigen Debian-13-LXC mit Nginx und PHP 8.4 geprüft. Der lokale PC mit VPN stellt die SSH-Verbindung her; die Provider-APIs muss auch der LXC selbst erreichen können. Zugangsdaten gehören nicht ins Repository.</p>
+<p>Quellversionen liegen unter /opt/smf-4.0.0/releases/BUILD; current ist ein Symlink auf die aktive Version. PHP-SDK und WebUI bleiben Teil derselben Quellversion. Schreibbare Konfiguration, Nutzer und Zustandsdateien liegen unter /var/lib/smf. Der Webserver liefert nur current/webui/public aus.</p>
+<pre>
+<code>apt-get update
+apt-get install nginx php-fpm php-cli php-curl php-soap php-mbstring php-xml php-sqlite3 php-mysql php-pgsql php-zip composer ca-certificates
+useradd --system --home-dir /var/lib/smf --shell /usr/sbin/nologin smf
+install -d -m 0750 -o smf -g smf /var/lib/smf /var/lib/smf/config /var/lib/smf/state /var/log/smf
+# After placing a source release and adapting both server templates:
+php-fpm8.4 -t
+nginx -t
+systemctl enable --now php8.4-fpm nginx</code>
+</pre>
+<p>Die angepasste Nginx-Vorlage gehört nach /etc/nginx/sites-available/smf.conf und wird über sites-enabled aktiviert. Die PHP-FPM-Vorlage gehört nach /etc/php/8.4/fpm/pool.d/smf.conf. Bestehende Sites nicht überschreiben; beim frischen Container den ungenutzten Paket-Default entsprechend deaktivieren. Nach Änderungen erst beide Konfigurationen prüfen und dann die Dienste neu laden.</p>
+<p>Den Administrator über webui/setup/create-user.php USER admin anlegen und das Passwort über STDIN übergeben; SMF_WEBUI_USERS_FILE muss dabei auf die private Benutzerdatei zeigen. Benutzerdatei und zugehörige .lock-Datei anschließend smf:smf zuordnen und auf 0600 setzen. providers.json aus der Vorlage erstellen und vor dem Aktivieren die Zugänge prüfen.</p>
+<p>
+<a href="../../deploy/debian13/nginx.conf.example">nginx.conf.example</a> · <a href="../../deploy/debian13/php-fpm.conf.example">php-fpm.conf.example</a>
+</p>
+</section>
+<section class="section" id="configuration">
+<h2>Konfiguration</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>Nginx listen / server_name / root / index</code>
+</td>
+<td>Port 80 auf IPv4/IPv6; SMF_HOSTNAME durch die WebUI-Adresse und SMF_INSTALL_ROOT durch das Installationsverzeichnis ersetzen. Nur current/webui/public ausliefern; Einstieg index.php.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx server_tokens / client_max_body_size</code>
+</td>
+<td>Versionsanzeige aus; Uploadgrenze 1 MiB.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx access_log / error_log</code>
+</td>
+<td>Separate Logs unter /var/log/nginx/smf-access.log und smf-error.log.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx location / / try_files</code>
+</td>
+<td>Nur vorhandene Dateien/Verzeichnisse ausliefern; unbekannte Pfade liefern 404. Das WebUI verwendet Query-Routen wie /?route=proxmox.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx location = /index.php / include / SCRIPT_FILENAME / fastcgi_pass / fastcgi_read_timeout</code>
+</td>
+<td>Nur index.php an PHP-FPM übergeben. fastcgi_params einbinden, SCRIPT_FILENAME auf den öffentlichen Einstieg setzen, Unix-Socket /run/php/smf.sock verwenden und maximal 120 Sekunden auf die Antwort warten.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx PHP-/Dotfile-Regeln</code>
+</td>
+<td>Andere PHP-Dateien liefern 404; versteckte Pfade werden gesperrt.</td>
+</tr>
+<tr>
+<td>
+<code>FPM [smf] / user / group / listen</code>
+</td>
+<td>Eigener Pool und Dienstbenutzer smf, Gruppe smf, Socket /run/php/smf.sock.</td>
+</tr>
+<tr>
+<td>
+<code>FPM listen.owner / listen.group / listen.mode</code>
+</td>
+<td>www-data:www-data und 0660 erlauben dem Nginx-Worker den Socket-Zugriff.</td>
+</tr>
+<tr>
+<td>
+<code>FPM pm / pm.max_children / pm.process_idle_timeout / pm.max_requests</code>
+</td>
+<td>ondemand mit höchstens 8 Prozessen, 10 Sekunden Leerlaufzeit und Recycling nach 500 Anfragen.</td>
+</tr>
+<tr>
+<td>
+<code>FPM clear_env / request_terminate_timeout</code>
+</td>
+<td>Umgebung bereinigen; Anfragen nach 120 Sekunden beenden. Benötigte SMF-Variablen ausdrücklich setzen.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_PROVIDERS_CONFIG</code>
+</td>
+<td>Provider-Datei /var/lib/smf/config/providers.json, Besitzer smf:smf, Modus 0600.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_WEBUI_USERS_FILE / SMF_WEBUI_STATE_DIR</code>
+</td>
+<td>Benutzerdatei /var/lib/smf/config/webui-users.json mit 0600; Anmeldebegrenzung unter /var/lib/smf/state. Verzeichnisse 0750 und für smf beschreibbar halten.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_WEBUI_SECURE_COOKIE</code>
+</td>
+<td>Vorlage 0 für den direkten internen HTTP-Testbetrieb. Bei HTTPS hinter einem Reverse-Proxy auf 1 setzen; bei direkt erkanntem HTTPS setzt die Anwendung Secure ebenfalls.</td>
+</tr>
+<tr>
+<td>
+<code>FPM display_errors / log_errors / error_log</code>
+</td>
+<td>Fehleranzeige aus, Logging an, PHP-Log unter /var/log/smf/php-error.log; /var/log/smf für smf beschreibbar halten.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="validation">
+<h2>Prüfung und aktueller Stand</h2>
+<p>Geprüft: SDK-Verträge und WebUI-HTTP-Tests unter dem Dienstkonto smf; Administrator-Anmeldung/-Abmeldung; Desktop und Mobilansicht; lesende Proxmox- und Portainer-Aufrufe über das WebUI und PHP-SDK; Raw-GET; CSRF-Abweisung; deaktivierte Module nicht routbar; private und unbekannte Dateipfade mit 404; keine JavaScript-Laufzeitfehler. Keine produktiven Ressourcen wurden verändert. Eine direkte Provider-URL mit Port 9200/9443 kann hinter einem HTTPS-Proxy stattdessen Port 443 benötigen; Zertifikatsprüfung bleibt aktiv.</p>
+<p>DatabaseManager mit PortablePDO/PortableStatement sowie die DE/EN-XML-Sprachverwaltung sind jetzt in den WebUI-Core integriert. SQLite, MySQL/MariaDB und PostgreSQL speichern lokale Einstellungen und Aktivitätsmetadaten. Benutzer und Provider-Zugänge bleiben in ihren privaten JSON-Dateien. Proxmox/Portainer sowie ISPConfig/Nextcloud besitzen fachliche Arbeitsbereiche mit Assistenten; weitere Provider verwenden weiterhin die API-Werkzeuge. Siehe die Anleitung zur gemeinsamen Verwaltungsoberfläche.</p>
+<p>
+<a href="index.html#limits">Architekturstand</a>
+</p>
+</section>
+<section class="section"><h2>Gemeinsame Verwaltungsoberfläche und Assistenten</h2><p><a href="workspace.html">Gemeinsame Verwaltungsoberfläche und Assistenten</a></p></section><section class="section"><h2>Proxmox &amp; ISPConfig: interaktive Verwaltung</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interaktive Verwaltung</a></p></section></main>
+</body>
+</html>

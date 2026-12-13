@@ -1,0 +1,898 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <app_name>Server Management Framework</app_name>
+  <brand_short>SMF</brand_short>
+  <workspace>Workspace</workspace>
+  <infrastructure>Infrastructure</infrastructure>
+  <overview>Overview</overview>
+  <connections>Connections</connections>
+  <new_connection>Add connection</new_connection>
+  <resources>Resources</resources>
+  <activity>Activity</activity>
+  <settings>Settings</settings>
+  <developer_tools>Developer tools</developer_tools>
+  <api_tools>API tools</api_tools>
+  <raw_api>Raw API console</raw_api>
+  <configuration>Advanced configuration</configuration>
+  <login_title>Welcome back</login_title>
+  <login_description>Sign in to manage your infrastructure.</login_description>
+  <username>Username</username>
+  <password>Password</password>
+  <login>Sign in</login>
+  <logout>Sign out</logout>
+  <navigation>Main navigation</navigation>
+  <language>Language  <metric_threshold_alert>{provider}: {metric} is {value} %, above the threshold of {threshold} %.</metric_threshold_alert>
+  </language>
+  <request_failed>The request could not be processed.</request_failed>
+  <request_failed_title>Request failed</request_failed_title>
+  <login_failed>Sign-in failed.</login_failed>
+  <csrf_failed>Your session expired. Reload the page.</csrf_failed>
+  <method_unavailable>This method is not available.</method_unavailable>
+  <not_found>Page not found</not_found>
+  <provider_not_found>Provider is not available.</provider_not_found>
+  <validation_failed>Check the input and required credentials.</validation_failed>
+  <configuration_changed>The configuration changed in the meantime. Nothing was saved. Reload the page and reapply your changes; a connection draft must be tested again.</configuration_changed>
+  <endpoint_invalid>The API base URL is invalid.</endpoint_invalid>
+  <confirmation_required>Explicitly confirm the displayed change.</confirmation_required>
+  <action_forbidden>Your role does not allow this action.</action_forbidden>
+  <read_only>Read-only mode</read_only>
+  <read_only_notice>Read-only mode: provider changes are blocked. You can prepare drafts and connections.</read_only_notice>
+  <write_mode>Changes enabled</write_mode>
+  <confirmed_change>I confirm the change described above.</confirmed_change>
+  <refresh>Refresh</refresh>
+  <back>Back</back>
+  <continue>Continue</continue>
+  <cancel>Cancel</cancel>
+  <save>Save</save>
+  <edit>Edit</edit>
+  <open>Open</open>
+  <details>Details</details>
+  <search>Search resources</search>
+  <search_placeholder>Name, ID or environment …</search_placeholder>
+  <empty_resources>There are no resources here yet.</empty_resources>
+  <empty_connections>Connect a provider to your workspace to get started.</empty_connections>
+  <connected>Connected</connected>
+  <not_configured>Not configured</not_configured>
+  <unavailable>Unavailable</unavailable>
+  <check_failed>Connection could not be verified. Check the address, credentials and API permissions.</check_failed>
+  <connection_checked>The read-only connection check succeeded.</connection_checked>
+  <connection_description>Connect your existing services and manage them in one place.</connection_description>
+  <dashboard_title>Your infrastructure at a glance</dashboard_title>
+  <limited_access>Limited access</limited_access>
+  <proxmox_vm_visibility>The Proxmox permission check found no visible VM.Audit privilege for this connection. An empty VM/LXC list therefore does not prove that the infrastructure is empty. Check user and token permissions in Proxmox if needed.</proxmox_vm_visibility>
+  <proxmox_node_visibility>No Sys.Audit privilege is visible for this connection. Node information may be restricted.</proxmox_node_visibility>
+  <proxmox_storage_visibility>No Datastore.Audit privilege is visible for this connection. Storage and templates may be missing from the choices.</proxmox_storage_visibility>
+  <wizard_choices_unavailable>Required storage, network or template choices are missing for this draft. Check available resources and API read privileges on the selected target.</wizard_choices_unavailable>
+  <dashboard_description>Servers, virtual machines and containers in one shared workspace.</dashboard_description>
+  <quick_actions>Quick actions</quick_actions>
+  <new_vm>Create virtual machine</new_vm>
+  <new_lxc>Create LXC container</new_lxc>
+  <new_container>Deploy container</new_container>
+  <new_stack>Deploy stack</new_stack>
+  <view_all>View all</view_all>
+  <servers>Servers</servers>
+  <guests>VMs and LXC</guests>
+  <containers>Containers</containers>
+  <environments>Environments</environments>
+  <stacks>Stacks</stacks>
+  <nodes>Nodes</nodes>
+  <running>Running</running>
+  <stopped>Stopped</stopped>
+  <online>Online</online>
+  <offline>Offline</offline>
+  <unknown>Unknown</unknown>
+  <healthy>Available</healthy>
+  <total>Total</total>
+  <cpu>CPU</cpu>
+  <memory>Memory</memory>
+  <disk>Storage</disk>
+  <used>Used</used>
+  <name>Name</name>
+  <type>Type</type>
+  <state>Status</state>
+  <location>Location</location>
+  <actions>Actions</actions>
+  <node>Node</node>
+  <environment>Environment</environment>
+  <image>Image</image>
+  <network>Network</network>
+  <ports>Ports</ports>
+  <identifier>Identifier</identifier>
+  <last_updated>Last updated</last_updated>
+  <live_data>Current provider data</live_data>
+  <response>Response</response>
+  <successful>Successful</successful>
+  <failed>Failed</failed>
+  <provider_error>The provider rejected the request or could not be reached.</provider_error>
+  <raw_data>Technical raw data</raw_data>
+  <operation>Operation</operation>
+  <execute>Execute</execute>
+  <send_request>Send request</send_request>
+  <path_parameters>Path parameters (JSON)</path_parameters>
+  <query_parameters>Query (JSON)</query_parameters>
+  <payload_parameters>Parameters (JSON)</payload_parameters>
+  <headers>Headers (JSON)</headers>
+  <payload>Payload</payload>
+  <payload_format>Payload format</payload_format>
+  <raw_text>Raw text</raw_text>
+  <endpoint_or_rpc>Endpoint or RPC operation</endpoint_or_rpc>
+  <method>Method</method>
+  <advanced_hint>Technical API requests for experienced administrators.</advanced_hint>
+  <configuration_saved>Configuration saved.</configuration_saved>
+  <configuration_json>Complete provider configuration (JSON)</configuration_json>
+  <configuration_warning>Credentials are masked. ***REDACTED*** retains an existing value only at the same location. Removed fields are deleted. After an error, the editor shows the saved configuration again.</configuration_warning>
+  <connection_saved>Connection saved.</connection_saved>
+  <provider>Provider</provider>
+  <wizard_choose>Choose service</wizard_choose>
+  <wizard_connect>Connection details</wizard_connect>
+  <wizard_check>Review and confirm</wizard_check>
+  <wizard_finish>Finish</wizard_finish>
+  <wizard_description>The wizard checks the connection using read-only requests and reviews settings before saving.</wizard_description>
+  <api_url>API base URL</api_url>
+  <protocol>Protocol</protocol>
+  <credentials>Credentials</credentials>
+  <credentials_hint>Blank fields keep existing credentials. Newly entered values are not displayed again.</credentials_hint>
+  <stored>Stored</stored>
+  <remove_stored>Remove stored value</remove_stored>
+  <tls>TLS and certificates</tls>
+  <verify_certificate>Verify server certificate</verify_certificate>
+  <ca_bundle>CA bundle (server path)</ca_bundle>
+  <client_cert>Client certificate (server path)</client_cert>
+  <client_key>Client key (server path)</client_key>
+  <socket>Unix socket (server path)</socket>
+  <config_dir>Certbot configuration directory</config_dir>
+  <archive_dir>Public archive directory</archive_dir>
+  <activate_connection>Enable connection after saving</activate_connection>
+  <test_connection>Check connection</test_connection>
+  <save_connection>Save connection</save_connection>
+  <connection_review>Connection verified – confirm settings</connection_review>
+  <secrets_hidden>Credentials have been retained and remain hidden.</secrets_hidden>
+  <draft_expired>The draft expired or has already been used. Restart the wizard.</draft_expired>
+  <connection_disabled>Connection disabled</connection_disabled>
+  <resource_wizard>Prepare resource</resource_wizard>
+  <resource_wizard_description>Choose the target environment, configure resources and review the summary.</resource_wizard_description>
+  <resource_basics>Basics and target</resource_basics>
+  <resource_review>Review summary</resource_review>
+  <create_resource>Create resource</create_resource>
+  <prepare_draft>Review draft</prepare_draft>
+  <resource_created>The provider accepted the creation request.</resource_created>
+  <wizard_review_description>Check the target and summary. Only confirmed execution sends the change to the provider.</wizard_review_description>
+  <wizard_success_title>Request accepted</wizard_success_title>
+  <wizard_success_description>The provider accepted the change. Check the resource status in inventory; background tasks may still need time.</wizard_success_description>
+  <wizard_next_actions>Next steps</wizard_next_actions>
+  <wizard_next_inventory>View inventory</wizard_next_inventory>
+  <wizard_next_node>View node</wizard_next_node>
+  <wizard_next_dns>View DNS zones</wizard_next_dns>
+  <wizard_next_user>View user</wizard_next_user>
+  <wizard_next_another>Prepare another resource</wizard_next_another>
+  <wizard_draft_spent>This draft was already used or expired. Go back and review a new draft before executing again.</wizard_draft_spent>
+  <wizard_apply>Apply change</wizard_apply>
+  <wizard_inventory_cached>{provider} · Cached inventory</wizard_inventory_cached>
+  <resource_create_failed>Creation was not confirmed successfully. Check the inventory before retrying.</resource_create_failed>
+  <resource_check_notice>The target and permissions are checked again before execution. Nothing starts automatically.</resource_check_notice>
+  <resource_read_only>The draft is ready. Execution is blocked in the current read-only mode.</resource_read_only>
+  <vmid>VM/container ID</vmid>
+  <cores>CPU cores</cores>
+  <memory_mib>Memory (MiB)</memory_mib>
+  <disk_gib>System disk (GiB)</disk_gib>
+  <storage>Target storage</storage>
+  <bridge>Network bridge</bridge>
+  <iso>ISO image (optional)</iso>
+  <template>LXC template</template>
+  <ssh_public_key>SSH public key</ssh_public_key>
+  <container_name>Container name</container_name>
+  <host_port>Host port (optional)</host_port>
+  <container_port>Container port (optional)</container_port>
+  <restart_policy>Restart policy</restart_policy>
+  <restart_no>Do not restart automatically</restart_no>
+  <restart_unless_stopped>Unless stopped manually</restart_unless_stopped>
+  <restart_always>Always</restart_always>
+  <compose_file>Compose file</compose_file>
+  <stack_name>Stack name</stack_name>
+  <resource_validation>Check the name, target and resource values.</resource_validation>
+  <resource_target_invalid>The selected target is no longer available.</resource_target_invalid>
+  <resource_kind_invalid>This resource type is not supported here.</resource_kind_invalid>
+  <select_option>Please select</select_option>
+  <start>Start</start>
+  <shutdown>Shut down</shutdown>
+  <stop>Stop</stop>
+  <reboot>Restart</reboot>
+  <delete>Delete</delete>
+  <confirm_action>Confirm action</confirm_action>
+  <confirm_action_description>Review the target and action. The change runs only after your confirmation.</confirm_action_description>
+  <action_completed>The provider accepted the action.</action_completed>
+  <no_activity>No changes in this workspace yet.</no_activity>
+  <actor>User</actor>
+  <target>Target</target>
+  <timestamp>Time</timestamp>
+  <provider_saved>Connection saved</provider_saved>
+  <resource_create>Creation requested</resource_create>
+  <settings_saved>Settings saved</settings_saved>
+  <language_saved>Language saved</language_saved>
+  <database_driver_invalid>This database driver is not supported.</database_driver_invalid>
+  <database_unavailable>The WebUI database is unavailable.</database_unavailable>
+  <database_schema_missing>The WebUI database schema is missing.</database_schema_missing>
+  <database>WebUI database</database>
+  <local_state>Local settings and activity</local_state>
+  <general_settings>General settings</general_settings>
+  <settings_description>Language, operating mode and local data storage.</settings_description>
+  <configured_by_environment>Controlled by the server configuration.</configured_by_environment>
+  <role>Role</role>
+  <viewer>Viewer</viewer>
+  <operator>Operator</operator>
+  <admin>Administrator</admin>
+  <auth_token_id>Token ID</auth_token_id>
+  <auth_token_secret>Token secret</auth_token_secret>
+  <auth_username>API username</auth_username>
+  <auth_password>API/app password</auth_password>
+  <auth_token>API token</auth_token>
+  <auth_bridge_key>Bridge key</auth_bridge_key>
+  <auth_application_key>Application key</auth_application_key>
+  <auth_application_secret>Application secret</auth_application_secret>
+  <auth_consumer_key>Consumer key</auth_consumer_key>
+  <auth_api_key>API key</auth_api_key>
+  <auth_inventory_token>Inventory token</auth_inventory_token>
+  <auth_control_token>Control token</auth_control_token>
+  <enabled>Enabled</enabled>
+  <disabled>Disabled</disabled>
+  <all>All</all>
+  <virtual_machine>Virtual machine</virtual_machine>
+  <virtual_machines>Virtual machines</virtual_machines>
+  <lxc_container>LXC container</lxc_container>
+  <lxc_containers>LXC containers</lxc_containers>
+  <delete_warning>This resource will be permanently removed. Check whether a backup is needed first.</delete_warning>
+  <confirm_target_name>Enter the exact resource name to confirm</confirm_target_name>
+  <pull_image>Pull the image before creation</pull_image>
+  <stack_execution_notice>Confirmed deployment creates the stack and starts the services described in the Compose file.</stack_execution_notice>
+  <operation_unavailable>This operation is not available for your role.</operation_unavailable>
+  <language_de>German</language_de>
+  <language_en>English</language_en>
+  <none>None</none>
+  <configured>Configured</configured>
+  <creation_notice_vm>The VM is created with a system disk and optional ISO. Operating system installation and startup are separate steps.</creation_notice_vm>
+  <creation_notice_lxc>The selected template creates an unprivileged LXC with DHCP networking and your public SSH key.</creation_notice_lxc>
+  <creation_notice_container>The container is created in a stopped state. You can choose to pull its image first.</creation_notice_container>
+  <creation_notice_stack>A confirmed Compose stack creates and starts the described services in the selected Docker environment.</creation_notice_stack>
+  <json_value>JSON value</json_value>
+  <action_state_unavailable>This action does not match the current state. Stop the resource before deleting it.</action_state_unavailable>
+  <account>Account</account>
+  <my_profile>My profile</my_profile>
+  <user_management>User management</user_management>
+  <profile_description>Manage your contact details, language, time zone and password.</profile_description>
+  <personal_details>Personal details</personal_details>
+  <display_name>Display name</display_name>
+  <email>Email address</email>
+  <timezone>Time zone</timezone>
+  <save_profile>Save profile</save_profile>
+  <change_password>Change password</change_password>
+  <current_password>Current password</current_password>
+  <new_password>New password</new_password>
+  <repeat_password>Repeat password</repeat_password>
+  <password_change_description>Your current password is required. Other sessions are signed out after the change.</password_change_description>
+  <password_policy>The password must contain {min}–{max} bytes and no null characters. Non-ASCII characters can occupy multiple bytes.</password_policy>
+  <password_policy_configuration>The minimum password length is misconfigured. New passwords cannot be saved until SMF_WEBUI_PASSWORD_MIN_LENGTH (12–72) is corrected. Existing logins remain available.</password_policy_configuration>
+  <permissions_matrix>Permissions by role</permissions_matrix>
+  <permissions_description>This overview reflects the WebUI permissions.</permissions_description>
+  <permission>Permission</permission>
+  <permission_view>View infrastructure</permission_view>
+  <permission_operate>Manage provider resources</permission_operate>
+  <permission_raw>Raw API and query tools</permission_raw>
+  <permission_configure>Connections and system configuration</permission_configure>
+  <permission_users>Manage WebUI users</permission_users>
+  <permission_analytics>Use analytics dashboards</permission_analytics>
+  <permission_granted>Allowed</permission_granted>
+  <permission_denied>Not allowed</permission_denied>
+  <permissions_scope>All roles can manage their own profile and sessions. Analytics data remains restricted by tenant access. Provider changes also require API permissions, enabled write mode and confirmation.</permissions_scope>
+  <account_sessions>Sessions</account_sessions>
+  <sessions_description>Ends all other logins for this account on their next request. This session stays signed in; your password stays the same. In-flight actions may still complete.</sessions_description>
+  <revoke_other_sessions>End all other sessions</revoke_other_sessions>
+  <confirm_session_revocation>Sign out other sessions for this account</confirm_session_revocation>
+  <sessions_revoked_notice>Other sessions have been revoked. This session remains signed in.</sessions_revoked_notice>
+  <sessions_revoked>Other WebUI sessions revoked</sessions_revoked>
+  <user_disable>WebUI user disabled</user_disable>
+  <user_enable>WebUI user enabled</user_enable>
+  <confirm_password_change>I confirm changing my password.</confirm_password_change>
+  <current_password_wrong>The current password is incorrect.</current_password_wrong>
+  <password_mismatch>The new passwords do not match.</password_mismatch>
+  <password_saved>Password changed. Other sessions were signed out.</password_saved>
+  <profile_saved>Profile saved.</profile_saved>
+  <users_description>Manage local WebUI accounts, roles and account status. Provider accounts are managed separately.</users_description>
+  <new_user>Create user</new_user>
+  <edit_user>Edit user</edit_user>
+  <delete_user>Delete user</delete_user>
+  <save_user>Save user</save_user>
+  <local_users>WebUI users</local_users>
+  <account_enabled>Login enabled</account_enabled>
+  <reset_password>Set new password (optional)</reset_password>
+  <password_leave_blank>Leave password fields blank to keep the current password.</password_leave_blank>
+  <delete_user_description>The local account {user} will be deleted. Its sessions lose access.</delete_user_description>
+  <confirm_user_name>Enter the username to confirm</confirm_user_name>
+  <user_saved>User saved.</user_saved>
+  <user_deleted>User deleted.</user_deleted>
+  <user_invalid>Invalid username or role. Use 1–128 letters, digits, dots, underscores or hyphens.</user_invalid>
+  <profile_invalid>Check display name, email address, language and time zone.</profile_invalid>
+  <user_exists>This username already exists.</user_exists>
+  <user_missing>This account was not found.</user_missing>
+  <users_changed>The user file changed in the meantime. Reload the page and review your changes.</users_changed>
+  <users_unavailable>The user file cannot be safely read or saved.</users_unavailable>
+  <user_self_protection>You cannot disable, delete or change the role of your own account here. Use My profile to change your password.</user_self_protection>
+  <last_admin_required>At least one enabled administrator must remain.</last_admin_required>
+  <profile_updated>Profile updated</profile_updated>
+  <password_updated>Password changed</password_updated>
+  <user_create>WebUI user created</user_create>
+  <user_update>WebUI user updated</user_update>
+  <user_delete>WebUI user deleted</user_delete>
+  <cache_notice>Inventory data is cached for up to {seconds} seconds. Refresh reloads it directly.</cache_notice>
+  <loading_data>Checking</loading_data>
+  <background_loading>Connections are checked in the background. You can already use the interface.</background_loading>
+  <background_failed>Some data could not be loaded. Open the relevant service or refresh the overview.</background_failed>
+  <dashboard_noscript>Without JavaScript, cards show cached data. Open a service to load its current inventory.</dashboard_noscript>
+  <overview_service_health>Service health</overview_service_health>
+  <overview_healthy>Healthy</overview_healthy>
+  <overview_attention>Needs attention</overview_attention>
+  <overview_critical>Issue</overview_critical>
+  <overview_issues>Issues and attention</overview_issues>
+  <overview_no_issues>No issues reported in the data checked so far.</overview_no_issues>
+  <overview_capacity>Capacity and utilization</overview_capacity>
+  <overview_capacity_note>— = unavailable. Portainer reports snapshot capacity, not current utilization.</overview_capacity_note>
+  <overview_no_measurements>No usable measurements are available for this service yet.</overview_no_measurements>
+  <overview_checked>Checked</overview_checked>
+  <overview_cpu_cores>CPU cores</overview_cpu_cores>
+  <overview_templates>Templates</overview_templates>
+  <overview_websites>Websites</overview_websites>
+  <overview_active_sites>Active websites</overview_active_sites>
+  <overview_inactive_sites>Inactive websites</overview_inactive_sites>
+  <overview_dns_zones>DNS zones</overview_dns_zones>
+  <overview_cloud_users>Cloud users</overview_cloud_users>
+  <overview_disabled_users>Disabled cloud users</overview_disabled_users>
+  <overview_files>Files</overview_files>
+  <overview_groups>Groups</overview_groups>
+  <overview_active_24h>Active in 24 hours</overview_active_24h>
+  <overview_shares>Shares</overview_shares>
+  <overview_free_storage>Free cloud storage</overview_free_storage>
+  <overview_version>Version</overview_version>
+  <overview_cluster_health>Cluster health</overview_cluster_health>
+  <overview_health_green>Green</overview_health_green>
+  <overview_health_yellow>Yellow</overview_health_yellow>
+  <overview_health_red>Red</overview_health_red>
+  <overview_active_shards>Active shards</overview_active_shards>
+  <overview_unassigned_shards>Unassigned shards</overview_unassigned_shards>
+  <overview_indices>Indices</overview_indices>
+  <overview_images>Images</overview_images>
+  <overview_vps>VPS</overview_vps>
+  <overview_dedicated>Dedicated servers</overview_dedicated>
+  <overview_domains>Domains</overview_domains>
+  <overview_game_agents>Game server agents</overview_game_agents>
+  <overview_certificates>Certificates</overview_certificates>
+  <overview_node_offline>At least one Proxmox node is reported offline.</overview_node_offline>
+  <overview_environment_offline>At least one Portainer environment is reported offline.</overview_environment_offline>
+  <overview_incomplete_counts>The API provides only some required counters. Incomplete totals are shown as —.</overview_incomplete_counts>
+  <overview_partial>Some overview data could not be checked. Review the connection, API rights and available monitoring capabilities.</overview_partial>
+  <overview_auth_failed>The provider rejects the stored credentials (HTTP 401).</overview_auth_failed>
+  <overview_forbidden>The provider denies this request (HTTP 403).</overview_forbidden>
+  <overview_maintenance>Nextcloud reports maintenance mode.</overview_maintenance>
+  <overview_upgrade_needed>Nextcloud reports a required database upgrade.</overview_upgrade_needed>
+  <overview_cluster_yellow>OpenSearch reports yellow: some replicas are unassigned.</overview_cluster_yellow>
+  <overview_cluster_red>OpenSearch reports red: at least one primary shard is unassigned.</overview_cluster_red>
+  <overview_structured_missing>The provider responded successfully but did not return structured inventory counters.</overview_structured_missing>
+  <overview_auto_start>Enable live updates</overview_auto_start>
+  <overview_auto_stop>Live updates on (30 s)</overview_auto_stop>
+  <overview_capacity_limit>Capacity overview shows the first 20 entries for this service.</overview_capacity_limit>
+  <login_required>Please sign in again.</login_required>
+  <ui_state_invalid>Invalid UI preferences or dashboard layout.</ui_state_invalid>
+  <copied>Copied to clipboard.</copied>
+  <copy>Copy</copy>
+  <close>Close</close>
+  <collapse_sidebar>Collapse sidebar</collapse_sidebar>
+  <quick_search>Quick search</quick_search>
+  <command_shortcut>Ctrl K</command_shortcut>
+  <command_placeholder>Search services, resources, users and snippets …</command_placeholder>
+  <command_navigate>Navigate</command_navigate>
+  <command_no_results>No matches in the loaded inventory.</command_no_results>
+  <toggle_theme>Switch appearance</toggle_theme>
+  <disabled_provider_title>Provider not enabled</disabled_provider_title>
+  <disabled_provider_description>This provider is disabled or not configured. No API requests are executed.</disabled_provider_description>
+  <env_reference_help>Credentials and endpoints may use ${ENV_VAR} references. They are resolved by the server PHP process. Secret values are never prefilled in the browser.</env_reference_help>
+  <connection_identity>API identity</connection_identity>
+  <connection_toggle>Change activation</connection_toggle>
+  <enable_connection>Enable provider</enable_connection>
+  <disable_connection>Disable provider</disable_connection>
+  <ui_preferences>Interface and monitoring</ui_preferences>
+  <theme>Appearance</theme>
+  <theme_dark>Dark</theme_dark>
+  <theme_light>Light</theme_light>
+  <poll_interval>Refresh interval (seconds)</poll_interval>
+  <default_timeframe>Default timeframe</default_timeframe>
+  <cpu_alert>CPU alert threshold (%)</cpu_alert>
+  <memory_alert>Memory alert threshold (%)</memory_alert>
+  <storage_alert>Storage alert threshold (%)</storage_alert>
+  <dashboard_live_description>Your enabled services, real measurements and system events in one personal workspace.</dashboard_live_description>
+  <customize_dashboard>Customize dashboard</customize_dashboard>
+  <widget_library>Widget library</widget_library>
+  <add_widget>Add widget</add_widget>
+  <remove_widget>Remove widget</remove_widget>
+  <reset_layout>Restore defaults</reset_layout>
+  <save_layout>Save layout</save_layout>
+  <layout_saved>Your dashboard layout was saved.</layout_saved>
+  <auto_refresh>Auto-refresh off</auto_refresh>
+  <auto_refresh_on>Auto-refresh · {seconds} s</auto_refresh_on>
+  <metrics_empty>No measurements for this timeframe yet. Missing API rights and unknown values are never shown as zero.</metrics_empty>
+  <metrics_partial>Partial coverage: missing rights, a bounded container sample or unavailable measurements.</metrics_partial>
+  <metrics_retention>Real samples · up to 7 days history · Portainer: container sample; Proxmox: reported nodes.</metrics_retention>
+  <workbench_response_hint>Execute a reviewed request to inspect status, timing and response.</workbench_response_hint>
+  <workbench_code>Code export</workbench_code>
+  <workbench_history>Request history</workbench_history>
+  <workbench_history_notice>Metadata of your recent requests only; no bodies, headers or credentials.</workbench_history_notice>
+  <workbench_duration>Response time</workbench_duration>
+  <codegen_placeholder_notice>Credentials remain placeholders. PHP SDK code uses the configured provider authentication. Sensitive fields are redacted.</codegen_placeholder_notice>
+  <codegen_rpc_notice>RPC requires a provider session or token. Use the PHP SDK export for complete authentication.</codegen_rpc_notice>
+  <query_assistant>Query and workflow assistant</query_assistant>
+  <query_description>Plan, review and join cross-service read queries and save them as runbooks.</query_description>
+  <query_natural>Describe your query</query_natural>
+  <query_template_notice>The local parser converts supported templates into visible steps. No data is sent to an external AI service. Use the visual builder or JSON plan for other queries.</query_template_notice>
+  <query_prompt>Your query</query_prompt>
+  <query_example>Find Portainer containers with &gt;80% RAM and matching OpenSearch error logs from the last hour</query_example>
+  <query_generate>Generate plan</query_generate>
+  <query_snippets>Snippets and runbooks</query_snippets>
+  <query_no_snippets>No saved queries yet.</query_no_snippets>
+  <query_builder>Visual query builder</query_builder>
+  <query_add_step>Add step</query_add_step>
+  <query_remove_step>Remove step</query_remove_step>
+  <query_step>Query step</query_step>
+  <query_step_id>Step ID</query_step_id>
+  <query_join>Join results (optional)</query_join>
+  <query_left>Left step</query_left>
+  <query_right>Right step</query_right>
+  <query_left_field>Left field</query_left_field>
+  <query_right_field>Right field</query_right_field>
+  <query_join_mode>Join mode</query_join_mode>
+  <query_plan_json>Reviewable JSON plan</query_plan_json>
+  <query_preview>Review execution plan</query_preview>
+  <query_execution_plan>Execution plan</query_execution_plan>
+  <query_read_step>Read-only SDK call; provider configuration is not changed.</query_read_step>
+  <query_limit_notice>Up to 4 steps, 200 rows per step and 500 combined rows. Container statistics read up to 10 running containers; missing values stay unknown.</query_limit_notice>
+  <query_confirm>I reviewed this plan and confirm the read query.</query_confirm>
+  <query_execute>Execute plan</query_execute>
+  <query_save_snippet>Save as your runbook</query_save_snippet>
+  <query_results>Combined results</query_results>
+  <query_export>Export JSON</query_export>
+  <query_partial_results>Results are bounded or measurements are missing. Review the steps and their errors.</query_partial_results>
+  <query_row>Result</query_row>
+  <query_no_results>No matching result rows.</query_no_results>
+  <query_invalid>The query plan or its parameters are invalid.</query_invalid>
+  <query_read_only>The assistant accepts catalogued read operations and validated monitoring queries only. Use the confirmed Raw API console for mutations.</query_read_only>
+  <query_provider_failed>The provider query failed. Check credentials, API rights and parameters.</query_provider_failed>
+  <query_natural_unsupported>This description does not match a local template yet. Use the visual builder to create your plan.</query_natural_unsupported>
+  <query_snippet_limit>Provide a name. Each user may save up to 20 runbooks.</query_snippet_limit>
+  <query_container_memory>Container memory from Docker statistics</query_container_memory>
+  <query_website_certificates>Website certificates and expiry dates</query_website_certificates>
+  <query_add_filter>Add filter</query_add_filter>
+  <query_filter_field>Field, e.g. status</query_filter_field>
+  <query_filter_value>Comparison value</query_filter_value>
+  <remove_filter>Remove filter</remove_filter>
+  <query_field_parameters>Path parameters (JSON)</query_field_parameters>
+  <query_field_query>Query parameters (JSON)</query_field_query>
+  <query_field_payload>Read payload (JSON)</query_field_payload>
+  <widget_summary>System overview</widget_summary>
+  <widget_providers>Services and resources</widget_providers>
+  <widget_health>Provider health matrix</widget_health>
+  <widget_cpu>CPU utilization</widget_cpu>
+  <widget_memory>Memory utilization</widget_memory>
+  <widget_storage>Storage utilization</widget_storage>
+  <widget_io>Storage I/O</widget_io>
+  <widget_network>Network throughput</widget_network>
+  <widget_latency>API response time</widget_latency>
+  <widget_issues>Issues and alerts</widget_issues>
+  <widget_capacity>Capacity</widget_capacity>
+  <widget_activity>Activity and errors</widget_activity>
+  <widget_actions>Quick actions</widget_actions>
+  <metric_cpu_percent>CPU</metric_cpu_percent>
+  <metric_memory_percent>Memory</metric_memory_percent>
+  <metric_storage_percent>Storage</metric_storage_percent>
+  <metric_disk_read_bps>Read</metric_disk_read_bps>
+  <metric_disk_write_bps>Write</metric_disk_write_bps>
+  <metric_network_in_bps>Inbound</metric_network_in_bps>
+  <metric_network_out_bps>Outbound</metric_network_out_bps>
+  <metric_latency_ms>Response time</metric_latency_ms>
+  <provider_proxmox>Proxmox VE</provider_proxmox>
+  <provider_portainer>Portainer</provider_portainer>
+  <provider_ispconfig>ISPConfig 3</provider_ispconfig>
+  <provider_nextcloud>Nextcloud</provider_nextcloud>
+  <provider_opensearch>OpenSearch</provider_opensearch>
+  <provider_docker>Docker</provider_docker>
+  <provider_ovh>OVH</provider_ovh>
+  <provider_opengamepanel>OpenGamePanel</provider_opengamepanel>
+  <provider_letsencrypt>Let's Encrypt</provider_letsencrypt>
+  <query_op_eq>equals</query_op_eq>
+  <query_op_ne>not equal</query_op_ne>
+  <query_op_gt>greater than</query_op_gt>
+  <query_op_gte>greater or equal</query_op_gte>
+  <query_op_lt>less than</query_op_lt>
+  <query_op_lte>less or equal</query_op_lte>
+  <query_op_contains>contains</query_op_contains>
+  <query_executed>Query executed</query_executed>
+  <overview_seen_users>Previously seen users</overview_seen_users>
+  <analytics>Analytics (tenant data only)</analytics>
+  <mg_fields>Settings</mg_fields>
+  <mg_review>Review changes</mg_review>
+  <mg_execute>Execute confirmed change</mg_execute>
+  <mg_saved>Change accepted by the target system. Check tasks for progress.</mg_saved>
+  <mg_secret_supplied>New secret supplied</mg_secret_supplied>
+  <mg_secret_unchanged>Unchanged</mg_secret_unchanged>
+  <mg_invalid>Please check the input and selected values.</mg_invalid>
+  <mg_conflict>The configuration changed in the meantime. Reopen and review again.</mg_conflict>
+  <mg_impact>The following changes will be saved in the connected system.</mg_impact>
+  <pve_configuration>Full configuration</pve_configuration>
+  <pve_tab_overview>Overview</pve_tab_overview>
+  <pve_tab_resources>Resources &amp; configuration</pve_tab_resources>
+  <pve_tab_network>Network</pve_tab_network>
+  <pve_tab_snapshots>Snapshots</pve_tab_snapshots>
+  <pve_tab_backups>Backups</pve_tab_backups>
+  <pve_tab_logs>Tasks &amp; logs</pve_tab_logs>
+  <pve_tab_console>Console</pve_tab_console>
+  <pve_uptime>Uptime</pve_uptime>
+  <pve_hotplug_notice>Running guests apply supported hotplug changes immediately. Pending values take effect after the next full start.</pve_hotplug_notice>
+  <pve_pending>Pending changes</pve_pending>
+  <pve_no_pending>No pending changes.</pve_no_pending>
+  <pve_current>Current value</pve_current>
+  <pve_setting>Setting</pve_setting>
+  <pve_guest_network>Guest network interfaces</pve_guest_network>
+  <pve_node_network>Node network &amp; storage</pve_node_network>
+  <pve_tasks>Tasks</pve_tasks>
+  <pve_task_type>Task type</pve_task_type>
+  <pve_started>Started</pve_started>
+  <pve_open_log>Open log</pve_open_log>
+  <pve_backup_file>Backup file</pve_backup_file>
+  <pve_storage_content>Content types</pve_storage_content>
+  <pve_storage_free>Free storage</pve_storage_free>
+  <pve_network_staging>Network changes are staged first. Apply network activates them on the node. Discard pending changes discards all pending network changes on this node.</pve_network_staging>
+  <pve_console_help>Opens the native Proxmox console in a new tab. A separate Proxmox login is required there; API tokens are not passed to the browser.</pve_console_help>
+  <pve_console_open>Open Proxmox console</pve_console_open>
+  <pve_optional_unavailable>Permissions or API access are unavailable for this additional section. Other sections remain usable.</pve_optional_unavailable>
+  <pve_async_notice>Proxmox runs many actions as background tasks. Check the result under Tasks &amp; logs.</pve_async_notice>
+  <pve_impact>This configuration will be sent to Proxmox. Running guests may have pending changes or require a restart.</pve_impact>
+  <pve_impact_destructive>This action may stop the guest or replace its current state. Unsaved data may be lost.</pve_impact_destructive>
+  <pve_network_impact>This change affects the node network. Applying it can interrupt connectivity to the node and its guests. Discarding removes all pending network changes on this node.</pve_network_impact>
+  <pve_write_failed>Proxmox rejected the change. Check permissions and the target configuration.</pve_write_failed>
+  <pve_template_stopped>The guest must be stopped and must not already be a template.</pve_template_stopped>
+  <pve_clone_stopped>A non-template LXC must be stopped before cloning.</pve_clone_stopped>
+  <pve_linked_storage>A linked clone retains its source storage. Select Provider default.</pve_linked_storage>
+  <pve_id_in_use>This VM/container ID is already in use.</pve_id_in_use>
+  <pve_target_storage>The selected storage is not available for this guest type on the target node.</pve_target_storage>
+  <pve_provider_default>Provider default</pve_provider_default>
+  <pve_full_clone>Full clone</pve_full_clone>
+  <pve_linked_clone>Linked clone</pve_linked_clone>
+  <pve_invalid_ip>Enter a valid IP address with CIDR prefix and a matching gateway.</pve_invalid_ip>
+  <pve_cloud_init_required>Enable Cloud-Init to supply Cloud-Init credentials.</pve_cloud_init_required>
+  <pve_ip_help>IPv4 with prefix, e.g. 192.0.2.10/24, or dhcp/manual. VMs apply this through Cloud-Init.</pve_ip_help>
+  <pve_ipv6_help>IPv6 with prefix or dhcp/auto/manual. Empty leaves IPv6 unchanged or unconfigured.</pve_ipv6_help>
+  <pve_boot_disk>Disk first</pve_boot_disk>
+  <pve_boot_cdrom>ISO / CD-ROM first</pve_boot_cdrom>
+  <pve_boot_network>Network first</pve_boot_network>
+  <pve_mode_snapshot>Snapshot (guest stays active)</pve_mode_snapshot>
+  <pve_mode_suspend>Suspend briefly</pve_mode_suspend>
+  <pve_mode_stop>Stop for backup</pve_mode_stop>
+  <pve_community>Community Scripts</pve_community>
+  <pve_community_description>Official catalogue with categories, guided installation and job logs.</pve_community_description>
+  <pve_catalog_sync>Sync catalogue</pve_catalog_sync>
+  <pve_catalog_updated>Last fetched</pve_catalog_updated>
+  <pve_catalog_stale>Stale cache: new installations require current script data.</pve_catalog_stale>
+  <pve_catalog_syncing>The catalogue is being synchronized. Try again shortly.</pve_catalog_syncing>
+  <pve_catalog_unavailable>The official catalogue is currently unavailable.</pve_catalog_unavailable>
+  <pve_category>Category</pve_category>
+  <pve_scripts>scripts</pve_scripts>
+  <pve_previous>Previous</pve_previous>
+  <pve_next>Next</pve_next>
+  <pve_script_type_lxc>LXC container</pve_script_type_lxc>
+  <pve_script_type_vm>Virtual machine</pve_script_type_vm>
+  <pve_script_type_pve>Proxmox host</pve_script_type_pve>
+  <pve_script_type_addon>Addon</pve_script_type_addon>
+  <pve_script_type_turnkey>TurnKey</pve_script_type_turnkey>
+  <pve_standard_install>Standard installation</pve_standard_install>
+  <pve_advanced_install>Advanced installation</pve_advanced_install>
+  <pve_installation_jobs>Installation jobs (24 hours)</pve_installation_jobs>
+  <pve_no_jobs>No installation jobs yet.</pve_no_jobs>
+  <pve_install_mode>Installation mode</pve_install_mode>
+  <pve_standard_help>Uses official defaults. Script-specific prompts can be answered in the terminal.</pve_standard_help>
+  <pve_advanced_help>Passes the selected resources and network parameters to the official script engine. Additional prompts appear in the terminal.</pve_advanced_help>
+  <pve_advanced_unavailable>This script does not support uniform resource parameters. It starts in its official standard mode; additional prompts appear in the terminal.</pve_advanced_unavailable>
+  <pve_target_container>Execute in existing LXC</pve_target_container>
+  <pve_target_host>Execute on the Proxmox host</pve_target_host>
+  <pve_target_container_required>This script must run inside a running LXC. Select a container.</pve_target_container_required>
+  <pve_ssh_access>SSH access for this job</pve_ssh_access>
+  <pve_ssh_ephemeral>Enter credentials for every job. They are held in memory only for the active connection and are not saved in profiles, job records or logs. The SSH user must be root on the selected Proxmox node.</pve_ssh_ephemeral>
+  <pve_ssh_host>SSH host / IP of the Proxmox node</pve_ssh_host>
+  <pve_ssh_port>SSH port</pve_ssh_port>
+  <pve_ssh_method>Authentication method</pve_ssh_method>
+  <pve_ssh_password>SSH password</pve_ssh_password>
+  <pve_ssh_private_key>Private SSH key (PEM / OpenSSH)</pve_ssh_private_key>
+  <pve_ssh_passphrase>Key passphrase</pve_ssh_passphrase>
+  <pve_check_fingerprint>Fetch host fingerprint</pve_check_fingerprint>
+  <pve_fingerprint_confirm>I have compared the fingerprint with the Proxmox host.</pve_fingerprint_confirm>
+  <pve_ssh_probe_failed>SSH host is unreachable or the SSH runtime is missing.</pve_ssh_probe_failed>
+  <pve_ssh_required>Enter SSH credentials and confirm the host fingerprint.</pve_ssh_required>
+  <pve_start_installation>Install after confirmation</pve_start_installation>
+  <pve_script_impact>The official script runs with root privileges on the selected target. It can change packages, services and resources. The script downloads its own dependencies from its official sources.</pve_script_impact>
+  <pve_script_invalid>The script or installation parameters are invalid or unsupported.</pve_script_invalid>
+  <pve_script_disabled>This script has been disabled or removed from the official catalogue.</pve_script_disabled>
+  <pve_job_not_found>Job not found or access denied.</pve_job_not_found>
+  <pve_job_limit>At most two of your installation jobs may run at once.</pve_job_limit>
+  <pve_job_queued>Queued</pve_job_queued>
+  <pve_job_connecting>Connecting</pve_job_connecting>
+  <pve_job_running>Installation running</pve_job_running>
+  <pve_job_completed>Completed</pve_job_completed>
+  <pve_job_failed>Failed</pve_job_failed>
+  <pve_job_cancelled>Cancelled</pve_job_cancelled>
+  <pve_terminal_input>Input to the running script</pve_terminal_input>
+  <pve_terminal_input_confirm>Send this input to the script.</pve_terminal_input_confirm>
+  <pve_terminal_send>Send</pve_terminal_send>
+  <pve_cancel_installation>Cancel job</pve_cancel_installation>
+  <pve_cancel_impact>Cancel the connection and script. Already created resources and changes will not be rolled back.</pve_cancel_impact>
+  <pve_ssh_invalid>Invalid SSH input.</pve_ssh_invalid>
+  <pve_ssh_auth_failed>SSH authentication failed.</pve_ssh_auth_failed>
+  <pve_ssh_host_key_mismatch>The host fingerprint changed. The connection was aborted.</pve_ssh_host_key_mismatch>
+  <pve_ssh_key_invalid>Invalid private key or passphrase.</pve_ssh_key_invalid>
+  <pve_ssh_dependency_missing>The optional Python/Paramiko runtime is missing on the WebUI server.</pve_ssh_dependency_missing>
+  <pve_ssh_storage_invalid>The private job directory is unavailable or has incorrect permissions.</pve_ssh_storage_invalid>
+  <pve_ssh_job_not_found>Job log not found.</pve_ssh_job_not_found>
+  <pve_ssh_job_not_running>This job is no longer running.</pve_ssh_job_not_running>
+  <pve_ssh_failed>SSH execution failed. Check the target host and log.</pve_ssh_failed>
+  <pve_ssh_timeout>Maximum job duration reached.</pve_ssh_timeout>
+  <pve_ssh_worker_lost>The background worker was stopped or is no longer responding.</pve_ssh_worker_lost>
+  <pve_ssh_cancelled>Cancelled by user.</pve_ssh_cancelled>
+  <pve_ssh_script_failed>The script exited with an error. See the log for details.</pve_ssh_script_failed>
+  <pve_ssh_output_limit>The log limit was reached; the job was stopped.</pve_ssh_output_limit>
+  <pve_ssh_handshake_failed>The target host could not prepare execution.</pve_ssh_handshake_failed>
+  <community_started>Community installation started</community_started>
+  <community_finished>Community installation finished</community_finished>
+  <pve_name>Name / hostname</pve_name>
+  <pve_cores>CPU cores</pve_cores>
+  <pve_memory>Memory (MiB)</pve_memory>
+  <pve_sockets>CPU sockets</pve_sockets>
+  <pve_cpu_type>CPU type</pve_cpu_type>
+  <pve_balloon>Ballooning minimum (MiB, 0 = off)</pve_balloon>
+  <pve_swap>Swap (MiB)</pve_swap>
+  <pve_boot>Boot order (order=scsi0;ide2;net0)</pve_boot>
+  <pve_boot_order>Boot order</pve_boot_order>
+  <pve_ci_user>Cloud-Init user</pve_ci_user>
+  <pve_ci_password>Cloud-Init password</pve_ci_password>
+  <pve_cloud_init>Add Cloud-Init drive</pve_cloud_init>
+  <pve_ssh_public_key>Public SSH key</pve_ssh_public_key>
+  <pve_unprivileged>Unprivileged LXC</pve_unprivileged>
+  <pve_privileged>Privileged LXC</pve_privileged>
+  <pve_onboot>Start on node boot</pve_onboot>
+  <pve_description>Description</pve_description>
+  <pve_vlan>VLAN tag (optional)</pve_vlan>
+  <pve_ip4>IPv4 / CIDR</pve_ip4>
+  <pve_ip6>IPv6 / CIDR</pve_ip6>
+  <pve_gateway4>IPv4 gateway</pve_gateway4>
+  <pve_gateway6>IPv6 gateway</pve_gateway6>
+  <pve_firewall>Enable Proxmox firewall</pve_firewall>
+  <pve_interface>Interface</pve_interface>
+  <pve_bridge>Network bridge</pve_bridge>
+  <pve_net_name>Interface name inside LXC</pve_net_name>
+  <pve_net_model>Network card model</pve_net_model>
+  <pve_mac>MAC address (empty = automatic)</pve_mac>
+  <pve_disk>Drive</pve_disk>
+  <pve_grow_gib>Additional disk space (GiB)</pve_grow_gib>
+  <pve_snapname>Snapshot name</pve_snapname>
+  <pve_vmstate>Include VM memory</pve_vmstate>
+  <pve_newid>New VM/container ID</pve_newid>
+  <pve_target>Target node</pve_target>
+  <pve_full>Clone type</pve_full>
+  <pve_storage>Storage pool</pve_storage>
+  <pve_backup_mode>Backup mode</pve_backup_mode>
+  <pve_interface_type>Interface type</pve_interface_type>
+  <pve_cidr>IPv4 subnet (CIDR)</pve_cidr>
+  <pve_cidr6>IPv6 subnet (CIDR)</pve_cidr6>
+  <pve_gateway>IPv4 gateway</pve_gateway>
+  <pve_bridge_ports>Bridge ports (space-separated)</pve_bridge_ports>
+  <pve_bridge_vids>Allowed VLANs (e.g. 2-4094)</pve_bridge_vids>
+  <pve_bridge_vlan_aware>VLAN-aware bridge</pve_bridge_vlan_aware>
+  <pve_bond_slaves>Bond interfaces (space-separated)</pve_bond_slaves>
+  <pve_bond_mode>Bond mode (e.g. active-backup)</pve_bond_mode>
+  <pve_comments>Comment</pve_comments>
+  <pve_mtu>MTU (bytes)</pve_mtu>
+  <pve_vlan_id>VLAN ID</pve_vlan_id>
+  <pve_vlan_raw_device>VLAN parent interface</pve_vlan_raw_device>
+  <pve_autostart>Activate interface automatically</pve_autostart>
+  <pve_config>Edit resources</pve_config>
+  <pve_action_config>Edit resources</pve_action_config>
+  <management_pve_config>Edit resources</management_pve_config>
+  <pve_network>Add / edit network interface</pve_network>
+  <pve_action_network>Add / edit network interface</pve_action_network>
+  <management_pve_network>Add / edit network interface</management_pve_network>
+  <pve_resize>Grow disk</pve_resize>
+  <pve_action_resize>Grow disk</pve_action_resize>
+  <management_pve_resize>Grow disk</management_pve_resize>
+  <pve_snapshot_add>Create snapshot</pve_snapshot_add>
+  <pve_action_snapshot_add>Create snapshot</pve_action_snapshot_add>
+  <management_pve_snapshot_add>Create snapshot</management_pve_snapshot_add>
+  <pve_snapshot_rollback>Restore snapshot</pve_snapshot_rollback>
+  <pve_action_snapshot_rollback>Restore snapshot</pve_action_snapshot_rollback>
+  <management_pve_snapshot_rollback>Restore snapshot</management_pve_snapshot_rollback>
+  <pve_snapshot_delete>Delete snapshot</pve_snapshot_delete>
+  <pve_action_snapshot_delete>Delete snapshot</pve_action_snapshot_delete>
+  <management_pve_snapshot_delete>Delete snapshot</management_pve_snapshot_delete>
+  <pve_template>Convert to template</pve_template>
+  <pve_action_template>Convert to template</pve_action_template>
+  <management_pve_template>Convert to template</management_pve_template>
+  <pve_clone>Clone instance</pve_clone>
+  <pve_action_clone>Clone instance</pve_action_clone>
+  <management_pve_clone>Clone instance</management_pve_clone>
+  <pve_stop>Force stop</pve_stop>
+  <pve_action_stop>Force stop</pve_action_stop>
+  <management_pve_stop>Force stop</management_pve_stop>
+  <pve_backup>Create backup</pve_backup>
+  <pve_action_backup>Create backup</pve_action_backup>
+  <management_pve_backup>Create backup</management_pve_backup>
+  <pve_network_add>Add node interface</pve_network_add>
+  <pve_action_network_add>Add node interface</pve_action_network_add>
+  <management_pve_network_add>Add node interface</management_pve_network_add>
+  <pve_network_edit>Edit node interface</pve_network_edit>
+  <pve_action_network_edit>Edit node interface</pve_action_network_edit>
+  <management_pve_network_edit>Edit node interface</management_pve_network_edit>
+  <pve_network_delete>Delete node interface</pve_network_delete>
+  <pve_action_network_delete>Delete node interface</pve_action_network_delete>
+  <management_pve_network_delete>Delete node interface</management_pve_network_delete>
+  <pve_network_apply>Apply network</pve_network_apply>
+  <pve_action_network_apply>Apply network</pve_action_network_apply>
+  <management_pve_network_apply>Apply network</management_pve_network_apply>
+  <pve_network_revert>Discard pending changes</pve_network_revert>
+  <pve_action_network_revert>Discard pending changes</pve_action_network_revert>
+  <management_pve_network_revert>Discard pending changes</management_pve_network_revert>
+  <pve_parameter_ctid>VM/container ID</pve_parameter_ctid>
+  <pve_parameter_hostname>Hostname</pve_parameter_hostname>
+  <pve_parameter_cpu>CPU cores</pve_parameter_cpu>
+  <pve_parameter_ram>Memory (MiB)</pve_parameter_ram>
+  <pve_parameter_disk>Disk size (GiB)</pve_parameter_disk>
+  <pve_parameter_storage>Storage pool</pve_parameter_storage>
+  <pve_parameter_template_storage>Template storage</pve_parameter_template_storage>
+  <pve_parameter_bridge>Network bridge</pve_parameter_bridge>
+  <pve_parameter_vlan>VLAN tag (optional)</pve_parameter_vlan>
+  <pve_parameter_password>Guest password</pve_parameter_password>
+  <pve_parameter_ssh_public_key>Public SSH key</pve_parameter_ssh_public_key>
+  <pve_parameter_ip4>IPv4 / CIDR or dhcp</pve_parameter_ip4>
+  <pve_parameter_gateway4>IPv4 gateway</pve_parameter_gateway4>
+  <pve_parameter_unprivileged>LXC privilege mode</pve_parameter_unprivileged>
+  <management_ic_add>ISPConfig resource created</management_ic_add>
+  <management_ic_edit>ISPConfig resource updated</management_ic_edit>
+  <management_ic_delete>ISPConfig resource deleted</management_ic_delete>
+  <user_active_jobs>Before deleting this account, finish its running community jobs and refresh their status.</user_active_jobs>
+  <pve_parameter_iso_storage>ISO storage</pve_parameter_iso_storage>
+  <pve_parameter_snippet_storage>Cloud-Init snippet storage (for static networking)</pve_parameter_snippet_storage>
+  <pve_ovs_bridge>OVS parent bridge</pve_ovs_bridge>
+  <pve_ovs_ports>OVS ports</pve_ovs_ports>
+  <pve_ovs_bonds>OVS bond interfaces</pve_ovs_bonds>
+  <pve_ovs_options>OVS options</pve_ovs_options>
+  <pve_terminal_key_up>↑ Up</pve_terminal_key_up>
+  <pve_terminal_key_down>↓ Down</pve_terminal_key_down>
+  <pve_terminal_key_tab>Tab</pve_terminal_key_tab>
+  <pve_terminal_key_enter>Enter</pve_terminal_key_enter>
+  <pve_terminal_key_escape>Escape</pve_terminal_key_escape>
+  <shell_breadcrumbs>Breadcrumbs</shell_breadcrumbs>
+  <shell_detail>Details</shell_detail>
+  <shell_resources>Resources</shell_resources>
+  <shell_configuration>Configuration</shell_configuration>
+  <shell_logs>Logs</shell_logs>
+  <shell_templates>Templates</shell_templates>
+  <shell_analytics>Analytics</shell_analytics>
+  <shell_design>Documentation</shell_design>
+  <shell_create>Create</shell_create>
+  <shell_edit>Edit</shell_edit>
+  <shell_network>Network</shell_network>
+  <shell_snapshots>Snapshots</shell_snapshots>
+  <shell_backups>Backups</shell_backups>
+  <shell_console>Console</shell_console>
+  <shell_query>Query assistant</shell_query>
+  <shell_raw>Raw API</shell_raw>
+  <shell_clients>Clients &amp; resellers</shell_clients>
+  <shell_websites>Websites</shell_websites>
+  <shell_domains>Domain register</shell_domains>
+  <shell_ftp>FTP accounts</shell_ftp>
+  <shell_ssh>SSH accounts</shell_ssh>
+  <shell_databases>Databases</shell_databases>
+  <shell_database_users>Database users</shell_database_users>
+  <shell_mail_domains>Mail domains</shell_mail_domains>
+  <shell_mailboxes>Mailboxes</shell_mailboxes>
+  <shell_forwards>Forwarding</shell_forwards>
+  <shell_zones>DNS zones</shell_zones>
+  <shell_dns_records>DNS records</shell_dns_records>
+  <shell_servers>Servers</shell_servers>
+  <shell_vm_id>VM {id}</shell_vm_id>
+  <shell_lxc_id>LXC {id}</shell_lxc_id>
+  <shell_resource_id>Resource {id}</shell_resource_id>
+  <shell_node_name>Node {node}</shell_node_name>
+  <shell_recently_visited>Recently visited</shell_recently_visited>
+  <shell_navigation_results>Navigation</shell_navigation_results>
+  <shell_command_count>{count} results</shell_command_count>
+  <shell_searching>Searching …</shell_searching>
+  <shell_skip_content>Skip to content</shell_skip_content>
+  <shell_close_navigation>Close navigation</shell_close_navigation>
+  <expand_sidebar>Expand sidebar</expand_sidebar>
+  <shell_theme_dark>Switch to dark theme</shell_theme_dark>
+  <shell_theme_light>Switch to light theme</shell_theme_light>
+  <dashboard_problem_only>Problems only</dashboard_problem_only>
+  <dashboard_problems_hint>Shows warnings, failures, threshold alerts and unchecked connections. Shared by providers and issues.</dashboard_problems_hint>
+  <dashboard_no_providers>No active providers. Enable connections in setup.</dashboard_no_providers>
+  <dashboard_no_problems_filter>The checked providers currently report no problems.</dashboard_no_problems_filter>
+  <dashboard_issues_pending>Connections are still being checked. Complete status is not available yet.</dashboard_issues_pending>
+  <dashboard_issues_unavailable>The current check is incomplete. Open the provider for more information.</dashboard_issues_unavailable>
+  <dashboard_provider_stale>Refresh failed. Existing values may be stale.</dashboard_provider_stale>
+  <dashboard_provider_threshold>At least one configured threshold has been exceeded.</dashboard_provider_threshold>
+  <dashboard_refresh_active>Automatic · every {seconds} s</dashboard_refresh_active>
+  <dashboard_refresh_off>Automatic refresh off</dashboard_refresh_off>
+  <dashboard_refresh_hidden>Paused · tab not active</dashboard_refresh_hidden>
+  <dashboard_refresh_editing>Paused · editing layout</dashboard_refresh_editing>
+  <dashboard_refresh_loading>Refreshing …</dashboard_refresh_loading>
+  <dashboard_refresh_empty>Paused · no widgets</dashboard_refresh_empty>
+  <dashboard_enable_refresh>Enable automatic refresh</dashboard_enable_refresh>
+  <dashboard_pause_refresh>Disable automatic refresh</dashboard_pause_refresh>
+  <dashboard_open_provider>Open {provider}</dashboard_open_provider>
+  <metrics_empty_partial>No usable values in this period. Requests are incomplete or the provider has no matching data yet. Check connectivity and read permissions.</metrics_empty_partial>
+  <metrics_unsupported>Active providers currently supply no series for this metric. Missing values are not shown as zero.</metrics_unsupported>
+  <metrics_load_failed>The metric series could not be loaded. Refresh again or check the provider connection.</metrics_load_failed>
+  <metrics_stale>Refresh failed · showing previously loaded history</metrics_stale>
+  <metrics_settings_title>Metric collection &amp; history</metrics_settings_title>
+  <metrics_settings_collection>The dashboard fetches available measurements when refreshing. The optional background service also collects while the UI is closed, producing continuous history. The display interval does not set the service interval.</metrics_settings_collection>
+  <metrics_settings_retention>Measurements are retained for up to seven days and aggregated for long periods. Missing permissions, unsupported metrics or limited container samples can cause gaps. Cleanup runs periodically when new measurements are recorded.</metrics_settings_retention>
+  <configuration_json_line>JSON syntax error near line {line}. Nothing was saved; the editor shows the saved configuration.</configuration_json_line>
+  <configuration_mask_unknown>This masked value has no saved source at this location. Enter a new value or remove the field.</configuration_mask_unknown>
+  <connection_duplicate>Duplicate as draft</connection_duplicate>
+  <connection_duplicate_help>Copies address, timeout, TLS and optional paths without auth fields or headers. Enter credentials again. Only a tested, confirmed draft replaces the existing entry for this provider type; it does not add a second simultaneous endpoint.</connection_duplicate_help>
+  <connection_export>Download masked configuration</connection_export>
+  <connection_export_help>Administrators only. Auth fields, headers and unknown values are masked; environment variables are not resolved. Addresses and local paths remain visible. The file contains no usable credentials.</connection_export_help>
+  <connection_check_stale>Check outdated – configuration changed</connection_check_stale>
+  <connection_check_metrics>HTTP {status} · Response time {latency} ms</connection_check_metrics>
+  <connection_check_time>Last test: {time} UTC</connection_check_time>
+  <connection_unchecked>Not tested yet</connection_unchecked>
+  <connection_disabled_test>This connection is disabled and is not loaded. Enable it or explicitly create and test a connection draft.</connection_disabled_test>
+  <connection_timeout>Timeout (seconds)</connection_timeout>
+  <connection_timeout_invalid>The timeout must be an integer between 1 and 300 seconds.</connection_timeout_invalid>
+  <connection_soap_uri>SOAP namespace</connection_soap_uri>
+  <rpc_path>RPC path</rpc_path>
+  <bridge_path>Bridge path</bridge_path>
+  <active_sessions>Active sessions</active_sessions>
+  <sessions_tracking_help>Shows your sessions active within the last 30 minutes. Older logins are registered on their next request. Browser and system are estimates; shared IP addresses may look identical.</sessions_tracking_help>
+  <session_device>Browser / system</session_device>
+  <session_address>IP address</session_address>
+  <session_created>Signed in / tracked since</session_created>
+  <session_last_seen>Last active</session_last_seen>
+  <session_current>This session</session_current>
+  <session_current_help>Use Sign out above to end this session.</session_current_help>
+  <confirm_session_revoke_one>Sign out this session</confirm_session_revoke_one>
+  <revoke_session>End session</revoke_session>
+  <session_missing>This session is no longer active or does not belong to this account.</session_missing>
+  <session_current_protected>This session is preserved. Use Sign out to end it.</session_current_protected>
+  <session_revoked_notice>The selected session has ended. This session remains signed in.</session_revoked_notice>
+  <session_ended_notice>This session has ended. Please sign in again.</session_ended_notice>
+  <session_revoked>Individual WebUI session revoked</session_revoked>
+  <session_browser_other>Other browser / client</session_browser_other>
+  <session_platform_other>Unknown system</session_platform_other>
+  <session_browser_chrome>Chrome</session_browser_chrome>
+  <session_browser_edge>Edge</session_browser_edge>
+  <session_browser_firefox>Firefox</session_browser_firefox>
+  <session_browser_safari>Safari</session_browser_safari>
+  <session_platform_windows>Windows</session_platform_windows>
+  <session_platform_macos>macOS</session_platform_macos>
+  <session_platform_linux>Linux</session_platform_linux>
+  <session_platform_android>Android</session_platform_android>
+  <session_platform_ios>iOS</session_platform_ios>
+  <optional_modules>Optional modules</optional_modules>
+  <playbooks_title>Playbooks</playbooks_title>
+  <playbooks_activation_help>Disabled by default. Runs individually confirmed steps across services. Enabling this module does not enable providers.</playbooks_activation_help>
+  <enable_module>Enable module</enable_module>
+  <disable_module>Disable module</disable_module>
+  <module_changed>Module activation changed</module_changed>
+  <bulk_start>Proxmox bulk start</bulk_start>
+  <bulk_stop>Proxmox bulk stop</bulk_stop>
+  <community_retry_prepared>Community retry prepared</community_retry_prepared>
+  <playbook_started>Playbook created</playbook_started>
+  <playbook_step_accepted>Playbook step accepted</playbook_step_accepted>
+  <playbook_step_failed>Playbook step failed</playbook_step_failed>
+  <playbook_step_completed>Playbook task finished</playbook_step_completed>
+  <mg_unsaved_confirm>Discard unsaved changes and leave this form?</mg_unsaved_confirm>
+  <mg_unsaved_notice>You have unsaved changes. Review and confirm them to save.</mg_unsaved_notice>
+  <dns_followup>DNS follow-up</dns_followup>
+  <dns_followup_publish>Publish DNS zone</dns_followup_publish>
+</translations>

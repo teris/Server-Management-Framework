@@ -30,9 +30,20 @@
 <a href="#limits">Architekturstand</a>
 </li>
 <li>
+<a href="hosting-cloud.html">ISPConfig / Nextcloud</a>
+</li>
+<li>
+<a href="workspace.html">Verwaltung und Assistenten</a>
+</li>
+<li>
+<a href="debian13.html">Debian-13-LXC installieren</a>
+</li>
+<li>
 <a href="../en/index.html" lang="en">English</a>
 </li>
-</ul>
+<li><a href="accounts-performance.html">Benutzer, Profil und schnelle Bestandsansichten</a></li>
+<li><a href="dashboard-workbench.html">Dashboard und Entwickler-Workbench – Phase 1</a></li>
+<li><a href="ispconfig-details.html">ISPConfig: Kunden- und Ressourcen-Details</a></li><li><a href="opensearch-analytics-design.html">OpenSearch Analytics – Dashboard & Betrieb</a></li></ul>
 </div>
 </nav>
 <main class="container">
@@ -62,7 +73,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>Arbeitsbereich und Assistenten</td>
 </tr>
 <tr>
 <td>
@@ -71,7 +82,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>Arbeitsbereich und Assistenten</td>
 </tr>
 <tr>
 <td>
@@ -80,7 +91,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>API-Werkzeuge</td>
 </tr>
 <tr>
 <td>
@@ -89,7 +100,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>API-Werkzeuge</td>
 </tr>
 <tr>
 <td>
@@ -98,7 +109,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>Analytics + API</td>
 </tr>
 <tr>
 <td>
@@ -107,7 +118,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>Arbeitsbereich und Assistenten</td>
 </tr>
 <tr>
 <td>
@@ -116,7 +127,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>API-Werkzeuge</td>
 </tr>
 <tr>
 <td>
@@ -125,7 +136,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>Arbeitsbereich und Assistenten</td>
 </tr>
 <tr>
 <td>
@@ -134,7 +145,7 @@
 <td>implementiert</td>
 <td>implementiert</td>
 <td>implementiert</td>
-<td>Modul vorhanden; Core-Lücken unten</td>
+<td>API-Werkzeuge</td>
 </tr>
 </tbody>
 </table>
@@ -2355,11 +2366,11 @@ Rust: let provider = registry.letsencrypt();</code>
 </section>
 <section class="section" id="limits">
 <h2>Architekturstand</h2>
-<p>Der vorliegende 4.0.0-Stand enthält noch keinen DatabaseManager/PortablePDO, keine database/schema.json und keine SQL-Schemata für SQLite, MySQL/MariaDB oder PostgreSQL. WebUI-Konten liegen derzeit in einer JSON-Datei. LanguageManager und Core-/Modul-XML-Dateien für DE/EN fehlen ebenfalls; die WebUI-Oberfläche ist derzeit nicht vollständig übersetzt. Diese bestehenden Architektur-Lücken werden durch die CI-Reparatur nicht geschlossen. Es gibt deshalb keine erfolgreichen Datenbank- oder XML-Integrationsprüfungen zu behaupten; die entfernten Legacy-Jobs prüfen diesen neuen Stand nicht. WebUI-HTTP-Tests ersetzen auch keine Playwright-Browserabnahme.</p>
+<p>DatabaseManager mit PortablePDO/PortableStatement sowie die DE/EN-XML-Sprachverwaltung sind jetzt in den WebUI-Core integriert. SQLite, MySQL/MariaDB und PostgreSQL speichern lokale Einstellungen und Aktivitätsmetadaten. Benutzer und Provider-Zugänge bleiben in ihren privaten JSON-Dateien. Proxmox/Portainer sowie ISPConfig/Nextcloud besitzen fachliche Arbeitsbereiche mit Assistenten; weitere Provider verwenden weiterhin die API-Werkzeuge. Siehe die Anleitung zur gemeinsamen Verwaltungsoberfläche.</p><p><a href="workspace.html">Gemeinsame Verwaltungsoberfläche und Assistenten</a></p>
 <p>Weitere technische Notizen: <a href="../providers.md">Providers</a> · <a href="../php.md">PHP</a> · <a href="../python.md">Python</a> · <a href="../rust.md">Rust</a> · <a href="../webui.md">WebUI</a>
 </p>
 </section>
-</main>
+<section class="section"><h2>Proxmox &amp; ISPConfig: interaktive Verwaltung</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interaktive Verwaltung</a></p></section><section class="section"><h2>WebUI 4.0.1</h2><p><a href="shell-dashboard.html">Navigation &amp; Dashboard – WebUI 4.0.1</a></p></section><section class="section"><h2>WebUI 4.0.2</h2><p><a href="accounts-performance.html#account-controls">Benutzer, Rechte und Sitzungen</a></p></section><section class="section"><h2>WebUI 4.0.3</h2><p><a href="sessions-connections.html">Sitzungen und Verbindungen</a></p></section><section class="section"><h2>WebUI 4.0.4</h2><p><a href="workspace.html#wizard-ux">Einheitliche Assistenten und Bestandssuche</a></p></section><section class="section" id="playbooks-405"><h2>WebUI 4.0.5</h2><p><a href="playbooks.html">Playbooks und Proxmox-Verwaltung – WebUI 4.0.5</a></p><p>Optionales, standardmäßig deaktiviertes Modul mit bestätigten Einzelschritten. Proxmox: Snapshots, abschließende Task-Logs, gefilterte Sammelaktionen und frischer Review fehlgeschlagener Community-Jobs. SQL-Schema 6, SDK unverändert.</p></section><section class="section"><h2>WebUI 4.0.6</h2><p><a href="ispconfig-details.html#ispconfig-406">ISPConfig: Suche, Bearbeitung und optionales DNS</a></p></section><section class="section" id="nextcloud-407"><h2>WebUI 4.0.7</h2><p>Eigene Tabs für Überblick, Benutzer und Gruppen; bereichsspezifische Leer-/Fehlerzustände, Benutzer-/Gruppendetails und Dashboard-Deep-Links. Bestehende Assistenten bleiben bestätigt und SDK-basiert.</p><p><a href="nextcloud-workspace.html">Nextcloud-Arbeitsbereich – WebUI 4.0.7</a></p></section></main>
 <script>document.querySelector('.sidebar-toggle').addEventListener('click', function () { const open = document.querySelector('#sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });</script>
 </body>
 </html>

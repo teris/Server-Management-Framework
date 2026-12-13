@@ -1,0 +1,877 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>ISPConfig 3</module_title>
+  <module_description>Manage websites, customers, email and DNS.</module_description>
+  <workspace_description>Manage websites, customers, email and DNS.</workspace_description>
+  <operation_get_client>Get client</operation_get_client>
+  <operation_create_client>Create client</operation_create_client>
+  <operation_update_client>Update client</operation_update_client>
+  <operation_delete_client>Delete client</operation_delete_client>
+  <operation_get_website>Get website</operation_get_website>
+  <operation_create_website>Create website</operation_create_website>
+  <operation_update_website>Update website</operation_update_website>
+  <operation_delete_website>Delete website</operation_delete_website>
+  <operation_get_database>Get database</operation_get_database>
+  <operation_create_database>Create database</operation_create_database>
+  <operation_update_database>Update database</operation_update_database>
+  <operation_delete_database>Delete database</operation_delete_database>
+  <operation_get_mailbox>Get mailbox</operation_get_mailbox>
+  <operation_create_mailbox>Create mailbox</operation_create_mailbox>
+  <operation_update_mailbox>Update mailbox</operation_update_mailbox>
+  <operation_delete_mailbox>Delete mailbox</operation_delete_mailbox>
+  <operation_get_dns_zone>Get dns zone</operation_get_dns_zone>
+  <operation_create_dns_zone>Create dns zone</operation_create_dns_zone>
+  <operation_update_dns_zone>Update dns zone</operation_update_dns_zone>
+  <operation_delete_dns_zone>Delete dns zone</operation_delete_dns_zone>
+  <operation_get_dns_a_record>Get dns a record</operation_get_dns_a_record>
+  <operation_create_dns_a_record>Create dns a record</operation_create_dns_a_record>
+  <operation_update_dns_a_record>Update dns a record</operation_update_dns_a_record>
+  <operation_delete_dns_a_record>Delete dns a record</operation_delete_dns_a_record>
+  <operation_list_websites>List websites</operation_list_websites>
+  <operation_list_dns_zones>List dns zones</operation_list_dns_zones>
+  <operation_update_website_ssl>Update website ssl</operation_update_website_ssl>
+  <operation_get_website_ssl>Get website ssl</operation_get_website_ssl>
+  <hc_wizard_description>Enter details, review the summary, then explicitly confirm.</hc_wizard_description>
+  <hc_step_details>Settings</hc_step_details>
+  <hc_step_review>Review</hc_step_review>
+  <hc_review>Review draft</hc_review>
+  <hc_commit>Apply change</hc_commit>
+  <hc_secret_hidden>Retained – not displayed</hc_secret_hidden>
+  <hc_permission_notice>Provider permissions are checked again before execution. Read-only mode blocks the draft from running.</hc_permission_notice>
+  <hc_auth_failed>API sign-in was rejected. Check the credentials stored in the WebUI.</hc_auth_failed>
+  <hc_permission_or_connection>The provider is unavailable or does not permit this request.</hc_permission_or_connection>
+  <hc_response_invalid>The provider response has an unexpected format.</hc_response_invalid>
+  <hc_limited_permissions>Some sections require additional API permissions. Other data remains available.</hc_limited_permissions>
+  <hc_validation>Check the input, selected target and allowed values.</hc_validation>
+  <hc_password_invalid>The initial password needs at least 12 characters. Provider policies may require more.</hc_password_invalid>
+  <hc_draft_expired>The draft expired or has already been used. Restart the wizard.</hc_draft_expired>
+  <hc_commit_failed>The change was not confirmed successfully. Check the inventory before retrying.</hc_commit_failed>
+  <hc_kind_invalid>This wizard is not available for the selected provider.</hc_kind_invalid>
+  <hc_email>Email address</hc_email>
+  <hc_workspace_description>Manage websites and DNS zones with guided creation workflows.</hc_workspace_description>
+  <hc_create_website>Create website</hc_create_website>
+  <hc_create_dns_zone>Create DNS zone</hc_create_dns_zone>
+  <hc_websites>Websites</hc_websites>
+  <hc_active_websites>Active websites</hc_active_websites>
+  <hc_dns_zones>DNS zones</hc_dns_zones>
+  <hc_domain>Domain (ASCII/Punycode)</hc_domain>
+  <hc_client>Customer owner</hc_client>
+  <hc_admin_owner>Administrator (no customer owner)</hc_admin_owner>
+  <hc_client_number>Customer {id}</hc_client_number>
+  <hc_server>Target server</hc_server>
+  <hc_ip_address>IPv4 address or *</hc_ip_address>
+  <hc_disk_mb>Disk quota (MB)</hc_disk_mb>
+  <hc_traffic_mb>Traffic quota (MB)</hc_traffic_mb>
+  <hc_php_mode>PHP mode</hc_php_mode>
+  <hc_php_off>PHP disabled</hc_php_off>
+  <hc_php_fpm>PHP-FPM</hc_php_fpm>
+  <hc_unlimited>Unlimited</hc_unlimited>
+  <hc_nameserver>Primary nameserver</hc_nameserver>
+  <hc_admin_email>DNS administrator email</hc_admin_email>
+  <hc_website_notice>This wizard creates a virtual host with the selected quotas. SSL and automatic certificate issuance remain disabled.</hc_website_notice>
+  <hc_dns_notice>This creates the SOA zone. A, MX and other DNS records are not created automatically.</hc_dns_notice>
+  <ic_description>Customers, domains and hosting services with detailed records and relationships.</ic_description>
+  <ic_resources>Resources / management</ic_resources>
+  <ic_configuration>Configuration / settings</ic_configuration>
+  <ic_logs>Logs</ic_logs>
+  <ic_logs_description>Local SMF audit for ISPConfig (up to 100 recent local events). The remote API does not expose general server log files.</ic_logs_description>
+  <ic_timestamp>Time</ic_timestamp>
+  <ic_assignment>Assignment</ic_assignment>
+  <ic_locked>Locked / cancelled</ic_locked>
+  <ic_website_number>Website #{id}</ic_website_number>
+  <ic_owner_group>Customer group #{id}</ic_owner_group>
+  <ic_entity_websites>Websites / domains</ic_entity_websites>
+  <ic_entity_clients>Customers / users</ic_entity_clients>
+  <ic_entity_domains>Domain registry</ic_entity_domains>
+  <ic_entity_ftp>FTP users</ic_entity_ftp>
+  <ic_entity_ssh>SSH users</ic_entity_ssh>
+  <ic_entity_databases>MySQL / databases</ic_entity_databases>
+  <ic_entity_database_users>Database users</ic_entity_database_users>
+  <ic_entity_mail_domains>Mail domains</ic_entity_mail_domains>
+  <ic_entity_mailboxes>Mailboxes</ic_entity_mailboxes>
+  <ic_entity_forwards>Forwarders</ic_entity_forwards>
+  <ic_entity_zones>DNS zones</ic_entity_zones>
+  <ic_entity_servers>Servers</ic_entity_servers>
+  <ic_entity_ownership>Customer ownership</ic_entity_ownership>
+  <ic_read_failed>These records could not be read. Check remote API permissions and connectivity; a failed request is not an empty inventory.</ic_read_failed>
+  <ic_invalid_target>The resource or identifier is invalid.</ic_invalid_target>
+  <ic_response_invalid>The API returned an unexpected data format.</ic_response_invalid>
+  <ic_not_found>The record was not found.</ic_not_found>
+  <ic_owner_unavailable>The client ownership could not be determined safely.</ic_owner_unavailable>
+  <ic_limited>This request is limited to 5000 records. Additional entries are not included.</ic_limited>
+  <ic_related_limited>The first 25 related records are shown here. Open the resource list for more entries.</ic_related_limited>
+  <ic_previous>Previous</ic_previous>
+  <ic_next>Next</ic_next>
+  <ic_page>Page {page}</ic_page>
+  <ic_detail_description>Values come from the configured ISPConfig API. Credentials, private keys and financial details are omitted.</ic_detail_description>
+  <ic_redacted>Redacted</ic_redacted>
+  <ic_expand_value>Show full value</ic_expand_value>
+  <ic_technical_field>API field: {field}</ic_technical_field>
+  <ic_group_general>General</ic_group_general>
+  <ic_group_runtime>PHP / SSI / runtime</ic_group_runtime>
+  <ic_group_tls>SSL / Let’s Encrypt</ic_group_tls>
+  <ic_group_limits>Limits / backups</ic_group_limits>
+  <ic_group_assignment>Client &amp; server assignment</ic_group_assignment>
+  <ic_group_contact>Contact details</ic_group_contact>
+  <ic_php_versions>Available additional PHP versions</ic_php_versions>
+  <ic_php_description>The API lists additional PHP-FPM versions on the assigned server. This does not include a complete list of default versions or installed PHP extensions.</ic_php_description>
+  <ic_dns_records>DNS records</ic_dns_records>
+  <ic_dns_partial>API support or read permission is missing for these record types: {types}. Other records remain visible.</ic_dns_partial>
+  <ic_type>Type</ic_type>
+  <ic_value>Value / target</ic_value>
+  <ic_priority>Priority</ic_priority>
+  <ic_ttl>TTL (seconds)</ic_ttl>
+  <ic_all_resources>Open full resource list</ic_all_resources>
+  <ic_client_search>Search considers all loaded clients before pagination.</ic_client_search>
+  <ic_field_domain>Domain</ic_field_domain>
+  <ic_field_domain_id>Domain ID</ic_field_domain_id>
+  <ic_field_client_id>Customer ID</ic_field_client_id>
+  <ic_field_username>Username</ic_field_username>
+  <ic_field_email>Email address</ic_field_email>
+  <ic_field_login>Login</ic_field_login>
+  <ic_field_company_name>Company</ic_field_company_name>
+  <ic_field_company_id>Company ID</ic_field_company_id>
+  <ic_field_contact_firstname>First name</ic_field_contact_firstname>
+  <ic_field_contact_name>Last name / contact</ic_field_contact_name>
+  <ic_field_customer_no>Customer number</ic_field_customer_no>
+  <ic_field_vat_id>VAT ID</ic_field_vat_id>
+  <ic_field_street>Street</ic_field_street>
+  <ic_field_zip>Postal code</ic_field_zip>
+  <ic_field_city>City</ic_field_city>
+  <ic_field_state>Region</ic_field_state>
+  <ic_field_country>Country</ic_field_country>
+  <ic_field_telephone>Telephone</ic_field_telephone>
+  <ic_field_mobile>Mobile phone</ic_field_mobile>
+  <ic_field_notes>Notes</ic_field_notes>
+  <ic_field_language>Language</ic_field_language>
+  <ic_field_locked>Locked</ic_field_locked>
+  <ic_field_canceled>Cancelled</ic_field_canceled>
+  <ic_field_active>Active</ic_field_active>
+  <ic_field_server_id>Server ID</ic_field_server_id>
+  <ic_field_server_name>Server name</ic_field_server_name>
+  <ic_field_parent_domain_id>Parent website</ic_field_parent_domain_id>
+  <ic_field_sys_userid>Internal user ID</ic_field_sys_userid>
+  <ic_field_sys_groupid>Owner group</ic_field_sys_groupid>
+  <ic_field_document_root>Document root</ic_field_document_root>
+  <ic_field_system_user>System user</ic_field_system_user>
+  <ic_field_system_group>System group</ic_field_system_group>
+  <ic_field_ip_address>IPv4 address</ic_field_ip_address>
+  <ic_field_ipv6_address>IPv6 address</ic_field_ipv6_address>
+  <ic_field_type>Type</ic_field_type>
+  <ic_field_php>PHP mode</ic_field_php>
+  <ic_field_ssi>SSI</ic_field_ssi>
+  <ic_field_cgi>CGI</ic_field_cgi>
+  <ic_field_suexec>SuEXEC</ic_field_suexec>
+  <ic_field_server_php_id>Additional PHP version (ID)</ic_field_server_php_id>
+  <ic_field_custom_php_ini>Custom php.ini values</ic_field_custom_php_ini>
+  <ic_field_php_open_basedir>PHP open_basedir</ic_field_php_open_basedir>
+  <ic_field_php_fpm_use_socket>Use PHP-FPM socket</ic_field_php_fpm_use_socket>
+  <ic_field_pm>PHP-FPM process manager</ic_field_pm>
+  <ic_field_pm_max_children>Maximum PHP-FPM processes</ic_field_pm_max_children>
+  <ic_field_pm_max_requests>Requests per PHP-FPM process</ic_field_pm_max_requests>
+  <ic_field_ssl>SSL enabled</ic_field_ssl>
+  <ic_field_ssl_letsencrypt>Let’s Encrypt</ic_field_ssl_letsencrypt>
+  <ic_field_ssl_domain>Certificate domain</ic_field_ssl_domain>
+  <ic_field_ssl_cert>Public certificate</ic_field_ssl_cert>
+  <ic_field_ssl_bundle>Public certificate chain</ic_field_ssl_bundle>
+  <ic_field_ssl_country>Certificate country</ic_field_ssl_country>
+  <ic_field_ssl_organisation>Organization</ic_field_ssl_organisation>
+  <ic_field_ssl_locality>Certificate locality</ic_field_ssl_locality>
+  <ic_field_ssl_state>Certificate state</ic_field_ssl_state>
+  <ic_field_ssl_ou>Organizational unit</ic_field_ssl_ou>
+  <ic_field_ssl_action>SSL task</ic_field_ssl_action>
+  <ic_field_rewrite_to_https>HTTPS redirect</ic_field_rewrite_to_https>
+  <ic_field_hd_quota>Website quota (MB; -1 unlimited)</ic_field_hd_quota>
+  <ic_field_traffic_quota>Traffic quota (MB; -1 unlimited)</ic_field_traffic_quota>
+  <ic_field_quota_size>Storage quota (MB; -1 unlimited)</ic_field_quota_size>
+  <ic_field_quota>Mailbox quota (bytes)</ic_field_quota>
+  <ic_field_quota_files>File count limit</ic_field_quota_files>
+  <ic_field_database_quota>Database quota (MB; -1 unlimited)</ic_field_database_quota>
+  <ic_field_ftp_user_id>FTP user ID</ic_field_ftp_user_id>
+  <ic_field_shell_user_id>SSH user ID</ic_field_shell_user_id>
+  <ic_field_uid>System UID</ic_field_uid>
+  <ic_field_gid>System GID</ic_field_gid>
+  <ic_field_dir>Directory</ic_field_dir>
+  <ic_field_shell>Shell</ic_field_shell>
+  <ic_field_chroot>Chroot</ic_field_chroot>
+  <ic_field_expires>Expiration</ic_field_expires>
+  <ic_field_ul_bandwidth>Upload limit (KB/s)</ic_field_ul_bandwidth>
+  <ic_field_dl_bandwidth>Download limit (KB/s)</ic_field_dl_bandwidth>
+  <ic_field_database_id>Database ID</ic_field_database_id>
+  <ic_field_database_name>Database name</ic_field_database_name>
+  <ic_field_database_user>Database username</ic_field_database_user>
+  <ic_field_database_user_id>Database user ID (read/write)</ic_field_database_user_id>
+  <ic_field_database_ro_user_id>Database user ID (read-only)</ic_field_database_ro_user_id>
+  <ic_field_database_charset>Character set</ic_field_database_charset>
+  <ic_field_remote_access>Remote access</ic_field_remote_access>
+  <ic_field_remote_ips>Allowed remote IPs</ic_field_remote_ips>
+  <ic_field_backup_interval>Backup interval</ic_field_backup_interval>
+  <ic_field_backup_copies>Backup copies</ic_field_backup_copies>
+  <ic_field_mailuser_id>Mailbox ID</ic_field_mailuser_id>
+  <ic_field_name>Name</ic_field_name>
+  <ic_field_maildir>Mail directory</ic_field_maildir>
+  <ic_field_homedir>Home directory</ic_field_homedir>
+  <ic_field_disableimap>IMAP disabled</ic_field_disableimap>
+  <ic_field_disablepop3>POP3 disabled</ic_field_disablepop3>
+  <ic_field_disablesmtp>SMTP disabled</ic_field_disablesmtp>
+  <ic_field_autoresponder>Autoresponder</ic_field_autoresponder>
+  <ic_field_autoresponder_text>Autoresponder text</ic_field_autoresponder_text>
+  <ic_field_autoresponder_start_date>Autoresponder start</ic_field_autoresponder_start_date>
+  <ic_field_autoresponder_end_date>Autoresponder end</ic_field_autoresponder_end_date>
+  <ic_field_forwarding_id>Forwarder ID</ic_field_forwarding_id>
+  <ic_field_source>Source address</ic_field_source>
+  <ic_field_destination>Destination addresses</ic_field_destination>
+  <ic_field_dkim>DKIM enabled</ic_field_dkim>
+  <ic_field_dkim_selector>DKIM selector</ic_field_dkim_selector>
+  <ic_field_dkim_public>Public DKIM key</ic_field_dkim_public>
+  <ic_field_local_delivery>Local delivery</ic_field_local_delivery>
+  <ic_field_id>ID</ic_field_id>
+  <ic_field_origin>DNS zone</ic_field_origin>
+  <ic_field_ns>Primary nameserver</ic_field_ns>
+  <ic_field_mbox>SOA contact</ic_field_mbox>
+  <ic_field_serial>Serial number</ic_field_serial>
+  <ic_field_refresh>Refresh (seconds)</ic_field_refresh>
+  <ic_field_retry>Retry (seconds)</ic_field_retry>
+  <ic_field_expire>Expire (seconds)</ic_field_expire>
+  <ic_field_minimum>Minimum TTL (seconds)</ic_field_minimum>
+  <ic_field_ttl>TTL (seconds)</ic_field_ttl>
+  <ic_field_xfer>Allowed zone transfer</ic_field_xfer>
+  <ic_field_also_notify>Additional notify targets</ic_field_also_notify>
+  <ic_field_update_acl>Update ACL</ic_field_update_acl>
+  <ic_field_web_server>Web service</ic_field_web_server>
+  <ic_field_mail_server>Mail service</ic_field_mail_server>
+  <ic_field_dns_server>DNS service</ic_field_dns_server>
+  <ic_field_db_server>Database service</ic_field_db_server>
+  <ic_field_mirror_server_id>Mirror server ID</ic_field_mirror_server_id>
+  <ic_label_clients_company_name>Company name</ic_label_clients_company_name>
+  <ic_option_clients_gender_empty>Default</ic_option_clients_gender_empty>
+  <ic_option_clients_gender_6d>Mr.</ic_option_clients_gender_6d>
+  <ic_option_clients_gender_66>Ms.</ic_option_clients_gender_66>
+  <ic_label_clients_gender>Title</ic_label_clients_gender>
+  <ic_label_clients_contact_firstname>Contact firstname</ic_label_clients_contact_firstname>
+  <ic_label_clients_contact_name>Contact name</ic_label_clients_contact_name>
+  <ic_label_clients_customer_no>Customer No.</ic_label_clients_customer_no>
+  <ic_label_clients_username>Username</ic_label_clients_username>
+  <ic_label_clients_password>Password</ic_label_clients_password>
+  <ic_label_clients_language>Language</ic_label_clients_language>
+  <ic_label_clients_usertheme>Theme</ic_label_clients_usertheme>
+  <ic_label_clients_street>Street</ic_label_clients_street>
+  <ic_label_clients_zip>ZIP</ic_label_clients_zip>
+  <ic_label_clients_city>City</ic_label_clients_city>
+  <ic_label_clients_state>State</ic_label_clients_state>
+  <ic_option_clients_country_empty>Default</ic_option_clients_country_empty>
+  <ic_label_clients_country>Country</ic_label_clients_country>
+  <ic_label_clients_telephone>Telephone</ic_label_clients_telephone>
+  <ic_label_clients_mobile>Mobile</ic_label_clients_mobile>
+  <ic_label_clients_fax>Fax</ic_label_clients_fax>
+  <ic_label_clients_email>Email</ic_label_clients_email>
+  <ic_label_clients_internet>Internet</ic_label_clients_internet>
+  <ic_label_clients_icq>ICQ</ic_label_clients_icq>
+  <ic_label_clients_vat_id>VAT ID</ic_label_clients_vat_id>
+  <ic_label_clients_company_id>Company identifier</ic_label_clients_company_id>
+  <ic_label_clients_bank_account_owner>Bank account owner</ic_label_clients_bank_account_owner>
+  <ic_label_clients_bank_account_number>Bank account no.</ic_label_clients_bank_account_number>
+  <ic_label_clients_bank_code>Bank code</ic_label_clients_bank_code>
+  <ic_label_clients_bank_name>Bank name</ic_label_clients_bank_name>
+  <ic_label_clients_bank_account_iban>IBAN</ic_label_clients_bank_account_iban>
+  <ic_label_clients_bank_account_swift>BIC / Swift</ic_label_clients_bank_account_swift>
+  <ic_label_clients_notes>Notes</ic_label_clients_notes>
+  <ic_label_clients_paypal_email>PayPal Email</ic_label_clients_paypal_email>
+  <ic_label_clients_locked>Locked (disables everything except DNS)</ic_label_clients_locked>
+  <ic_label_clients_canceled>Canceled (disables client login)</ic_label_clients_canceled>
+  <ic_label_clients_added_date>Added date</ic_label_clients_added_date>
+  <ic_label_clients_added_by>Added by</ic_label_clients_added_by>
+  <ic_label_clients_template_master>Master template</ic_label_clients_template_master>
+  <ic_label_clients_template_additional>Addon template</ic_label_clients_template_additional>
+  <ic_label_clients_default_mailserver>Default mail server</ic_label_clients_default_mailserver>
+  <ic_label_clients_mail_servers>Mailservers</ic_label_clients_mail_servers>
+  <ic_label_clients_limit_maildomain>Max. number of email domains</ic_label_clients_limit_maildomain>
+  <ic_label_clients_limit_mailbox>Max. number of mailboxes</ic_label_clients_limit_mailbox>
+  <ic_label_clients_limit_mailalias>Max. number of email aliases</ic_label_clients_limit_mailalias>
+  <ic_label_clients_limit_mailaliasdomain>Max. number of domain aliases</ic_label_clients_limit_mailaliasdomain>
+  <ic_label_clients_limit_mailmailinglist>Max. number of mailing lists</ic_label_clients_limit_mailmailinglist>
+  <ic_label_clients_limit_mailforward>Max. number of email forwarders</ic_label_clients_limit_mailforward>
+  <ic_label_clients_limit_mailcatchall>Max. number of email catchall accounts</ic_label_clients_limit_mailcatchall>
+  <ic_label_clients_limit_mailrouting>Max. number of email routes</ic_label_clients_limit_mailrouting>
+  <ic_label_clients_limit_mail_wblist>Maximum mail allow/blocklist entries</ic_label_clients_limit_mail_wblist>
+  <ic_label_clients_limit_mailfilter>Max. number of email filters</ic_label_clients_limit_mailfilter>
+  <ic_label_clients_limit_fetchmail>Max. number of fetchmail accounts</ic_label_clients_limit_fetchmail>
+  <ic_label_clients_limit_mailquota>Total mailbox allowance (MB)</ic_label_clients_limit_mailquota>
+  <ic_label_clients_limit_spamfilter_wblist>Max. number of spamfilter white / blacklist filters</ic_label_clients_limit_spamfilter_wblist>
+  <ic_label_clients_limit_spamfilter_user>Max. number of spamfilter users</ic_label_clients_limit_spamfilter_user>
+  <ic_label_clients_limit_spamfilter_policy>Max. number of spamfilter policies</ic_label_clients_limit_spamfilter_policy>
+  <ic_label_clients_limit_mail_backup>Allow mail backups</ic_label_clients_limit_mail_backup>
+  <ic_label_clients_limit_relayhost>Show SMTP relay settings</ic_label_clients_limit_relayhost>
+  <ic_label_clients_default_xmppserver>Default XMPP server</ic_label_clients_default_xmppserver>
+  <ic_label_clients_xmpp_servers>XMPP Servers</ic_label_clients_xmpp_servers>
+  <ic_label_clients_limit_xmpp_domain>Max. number of XMPP domains</ic_label_clients_limit_xmpp_domain>
+  <ic_label_clients_limit_xmpp_user>Max. number of XMPP accounts</ic_label_clients_limit_xmpp_user>
+  <ic_label_clients_limit_xmpp_muc>Multiuser chat available</ic_label_clients_limit_xmpp_muc>
+  <ic_label_clients_limit_xmpp_anon>Anonymous host available</ic_label_clients_limit_xmpp_anon>
+  <ic_label_clients_limit_xmpp_vjud>VJUD user directory available</ic_label_clients_limit_xmpp_vjud>
+  <ic_label_clients_limit_xmpp_proxy>Bytestream proxy available</ic_label_clients_limit_xmpp_proxy>
+  <ic_label_clients_limit_xmpp_status>Status host available</ic_label_clients_limit_xmpp_status>
+  <ic_label_clients_limit_xmpp_pastebin>Pastebin for MUC available</ic_label_clients_limit_xmpp_pastebin>
+  <ic_label_clients_limit_xmpp_httparchive>HTTP archive for MUC available</ic_label_clients_limit_xmpp_httparchive>
+  <ic_label_clients_default_webserver>Default web server</ic_label_clients_default_webserver>
+  <ic_label_clients_web_servers>Webservers</ic_label_clients_web_servers>
+  <ic_label_clients_limit_web_domain>Maximum websites / domains</ic_label_clients_limit_web_domain>
+  <ic_label_clients_limit_web_quota>Total web storage (MB)</ic_label_clients_limit_web_quota>
+  <ic_option_clients_web_php_options_6e6f>Disabled</ic_option_clients_web_php_options_6e6f>
+  <ic_option_clients_web_php_options_666173742d636769>Fast-CGI</ic_option_clients_web_php_options_666173742d636769>
+  <ic_option_clients_web_php_options_636769>CGI</ic_option_clients_web_php_options_636769>
+  <ic_option_clients_web_php_options_6d6f64>Mod-PHP</ic_option_clients_web_php_options_6d6f64>
+  <ic_option_clients_web_php_options_7375706870>SuPHP</ic_option_clients_web_php_options_7375706870>
+  <ic_option_clients_web_php_options_7068702d66706d>PHP-FPM</ic_option_clients_web_php_options_7068702d66706d>
+  <ic_option_clients_web_php_options_6868766d>HHVM</ic_option_clients_web_php_options_6868766d>
+  <ic_label_clients_web_php_options>PHP Options</ic_label_clients_web_php_options>
+  <ic_label_clients_limit_cgi>Allow CGI</ic_label_clients_limit_cgi>
+  <ic_label_clients_limit_ssi>Allow SSI</ic_label_clients_limit_ssi>
+  <ic_label_clients_limit_perl>Perl available</ic_label_clients_limit_perl>
+  <ic_label_clients_limit_ruby>Ruby available</ic_label_clients_limit_ruby>
+  <ic_label_clients_limit_python>Python available</ic_label_clients_limit_python>
+  <ic_label_clients_force_suexec>Force suEXEC</ic_label_clients_force_suexec>
+  <ic_label_clients_limit_hterror>Allow custom error pages</ic_label_clients_limit_hterror>
+  <ic_label_clients_limit_wildcard>Allow wildcard domains</ic_label_clients_limit_wildcard>
+  <ic_label_clients_limit_ssl>Allow SSL</ic_label_clients_limit_ssl>
+  <ic_label_clients_limit_ssl_letsencrypt>Allow Let's Encrypt</ic_label_clients_limit_ssl_letsencrypt>
+  <ic_label_clients_limit_web_aliasdomain>Max. number of web aliasdomains</ic_label_clients_limit_web_aliasdomain>
+  <ic_label_clients_limit_web_subdomain>Max. number of web subdomains</ic_label_clients_limit_web_subdomain>
+  <ic_label_clients_limit_ftp_user>Max. number of FTP users</ic_label_clients_limit_ftp_user>
+  <ic_label_clients_limit_shell_user>Max. number of Shell users</ic_label_clients_limit_shell_user>
+  <ic_option_clients_ssh_chroot_6e6f>None</ic_option_clients_ssh_chroot_6e6f>
+  <ic_option_clients_ssh_chroot_6a61696c6b6974>Jailkit</ic_option_clients_ssh_chroot_6a61696c6b6974>
+  <ic_label_clients_ssh_chroot>SSH-Chroot Options</ic_label_clients_ssh_chroot>
+  <ic_label_clients_limit_webdav_user>Max. number of Webdav users</ic_label_clients_limit_webdav_user>
+  <ic_label_clients_limit_backup>Allow backups</ic_label_clients_limit_backup>
+  <ic_label_clients_limit_directive_snippets>Show web server config selection</ic_label_clients_limit_directive_snippets>
+  <ic_label_clients_default_dnsserver>Default DNS server</ic_label_clients_default_dnsserver>
+  <ic_label_clients_dns_servers>DNS servers</ic_label_clients_dns_servers>
+  <ic_label_clients_limit_dns_zone>Max. number of DNS zones</ic_label_clients_limit_dns_zone>
+  <ic_label_clients_default_slave_dnsserver>Default secondary DNS server</ic_label_clients_default_slave_dnsserver>
+  <ic_label_clients_limit_dns_slave_zone>Max. number of secondary DNS zones</ic_label_clients_limit_dns_slave_zone>
+  <ic_label_clients_limit_dns_record>Max. number DNS records</ic_label_clients_limit_dns_record>
+  <ic_label_clients_limit_client>Maximum subclients (reseller)</ic_label_clients_limit_client>
+  <ic_label_clients_default_dbserver>Default database server</ic_label_clients_default_dbserver>
+  <ic_label_clients_db_servers>Database servers</ic_label_clients_db_servers>
+  <ic_label_clients_limit_database>Max. number of Databases</ic_label_clients_limit_database>
+  <ic_label_clients_limit_database_user>Maximum database users</ic_label_clients_limit_database_user>
+  <ic_label_clients_limit_database_quota>Total database storage (MB)</ic_label_clients_limit_database_quota>
+  <ic_label_clients_limit_database_postgresql>Limit database postgresql</ic_label_clients_limit_database_postgresql>
+  <ic_label_clients_limit_cron>Max. number of cron jobs</ic_label_clients_limit_cron>
+  <ic_option_clients_limit_cron_type_66756c6c>Full Cron</ic_option_clients_limit_cron_type_66756c6c>
+  <ic_option_clients_limit_cron_type_6368726f6f746564>Chrooted Cron</ic_option_clients_limit_cron_type_6368726f6f746564>
+  <ic_option_clients_limit_cron_type_75726c>URL Cron</ic_option_clients_limit_cron_type_75726c>
+  <ic_label_clients_limit_cron_type>Max. Allowed Cronjob types (chrooted and full implies url)</ic_label_clients_limit_cron_type>
+  <ic_label_clients_limit_cron_frequency>Min. delay between executions</ic_label_clients_limit_cron_frequency>
+  <ic_label_clients_limit_traffic_quota>Traffic allowance (MB)</ic_label_clients_limit_traffic_quota>
+  <ic_label_clients_limit_openvz_vm>Max. number of virtual servers</ic_label_clients_limit_openvz_vm>
+  <ic_option_clients_limit_openvz_vm_template_id_30>Default</ic_option_clients_limit_openvz_vm_template_id_30>
+  <ic_label_clients_limit_openvz_vm_template_id>Force virtual server template</ic_label_clients_limit_openvz_vm_template_id>
+  <ic_label_clients_limit_aps>Allow app installations</ic_label_clients_limit_aps>
+  <ic_option_clients_ip_address_3139322e3136382e302e31>192.168.0.1</ic_option_clients_ip_address_3139322e3136382e302e31>
+  <ic_option_clients_ip_address_3139322e3136382e302e32>192.168.0.2</ic_option_clients_ip_address_3139322e3136382e302e32>
+  <ic_label_clients_ip_address>ip_address</ic_label_clients_ip_address>
+  <ic_label_clients_customer_no_template>Customer no template</ic_label_clients_customer_no_template>
+  <ic_label_clients_customer_no_start>Customer no start</ic_label_clients_customer_no_start>
+  <ic_label_clients_customer_no_counter>Customer no counter</ic_label_clients_customer_no_counter>
+  <ic_label_clients_limit_domainmodule>Allow domain register</ic_label_clients_limit_domainmodule>
+  <ic_label_websites_server_id>Server</ic_label_websites_server_id>
+  <ic_label_websites_ip_address>IPv4-Address</ic_label_websites_ip_address>
+  <ic_label_websites_ipv6_address>IPv6-Address</ic_label_websites_ipv6_address>
+  <ic_label_websites_domain>Domain</ic_label_websites_domain>
+  <ic_option_websites_type_76686f7374>Site</ic_option_websites_type_76686f7374>
+  <ic_option_websites_type_616c696173>Alias</ic_option_websites_type_616c696173>
+  <ic_option_websites_type_76686f7374616c696173>Alias</ic_option_websites_type_76686f7374616c696173>
+  <ic_option_websites_type_737562646f6d61696e>Subdomain</ic_option_websites_type_737562646f6d61696e>
+  <ic_option_websites_type_76686f7374737562646f6d61696e>Subdomain</ic_option_websites_type_76686f7374737562646f6d61696e>
+  <ic_label_websites_type>Type</ic_label_websites_type>
+  <ic_label_websites_parent_domain_id>Parent website</ic_label_websites_parent_domain_id>
+  <ic_option_websites_vhost_type_6e616d65>Namebased</ic_option_websites_vhost_type_6e616d65>
+  <ic_option_websites_vhost_type_6970>IP-Based</ic_option_websites_vhost_type_6970>
+  <ic_label_websites_vhost_type>VHost Type</ic_label_websites_vhost_type>
+  <ic_label_websites_hd_quota>Web storage (MB)</ic_label_websites_hd_quota>
+  <ic_label_websites_traffic_quota>Traffic allowance (MB)</ic_label_websites_traffic_quota>
+  <ic_label_websites_cgi>CGI</ic_label_websites_cgi>
+  <ic_label_websites_ssi>SSI</ic_label_websites_ssi>
+  <ic_label_websites_suexec>SuEXEC</ic_label_websites_suexec>
+  <ic_label_websites_errordocs>Own Error-Documents</ic_label_websites_errordocs>
+  <ic_label_websites_subdomain>Auto-Subdomain</ic_label_websites_subdomain>
+  <ic_label_websites_ssl>SSL</ic_label_websites_ssl>
+  <ic_label_websites_ssl_letsencrypt>Enable Let's Encrypt</ic_label_websites_ssl_letsencrypt>
+  <ic_option_websites_php_6e6f>Disabled</ic_option_websites_php_6e6f>
+  <ic_option_websites_php_666173742d636769>Fast-CGI</ic_option_websites_php_666173742d636769>
+  <ic_option_websites_php_636769>CGI</ic_option_websites_php_636769>
+  <ic_option_websites_php_6d6f64>Mod-PHP</ic_option_websites_php_6d6f64>
+  <ic_option_websites_php_7375706870>SuPHP</ic_option_websites_php_7375706870>
+  <ic_option_websites_php_7068702d66706d>PHP-FPM</ic_option_websites_php_7068702d66706d>
+  <ic_option_websites_php_6868766d>HHVM</ic_option_websites_php_6868766d>
+  <ic_label_websites_php>PHP</ic_label_websites_php>
+  <ic_label_websites_server_php_id>PHP Version</ic_label_websites_server_php_id>
+  <ic_label_websites_perl>Perl</ic_label_websites_perl>
+  <ic_label_websites_ruby>Ruby</ic_label_websites_ruby>
+  <ic_label_websites_python>Python</ic_label_websites_python>
+  <ic_label_websites_enable_pagespeed>Enable PageSpeed</ic_label_websites_enable_pagespeed>
+  <ic_label_websites_active>Active</ic_label_websites_active>
+  <ic_option_websites_redirect_type_empty>No redirect</ic_option_websites_redirect_type_empty>
+  <ic_option_websites_redirect_type_6e6f>No flag</ic_option_websites_redirect_type_6e6f>
+  <ic_option_websites_redirect_type_52>R (Temporary redirect)</ic_option_websites_redirect_type_52>
+  <ic_option_websites_redirect_type_4c>L (Last redirect rule)</ic_option_websites_redirect_type_4c>
+  <ic_option_websites_redirect_type_522c4c>R,L (Temporary redirect + last rule)</ic_option_websites_redirect_type_522c4c>
+  <ic_option_websites_redirect_type_523d3330312c4c>R=301,L (Permanent redirect + last rule)</ic_option_websites_redirect_type_523d3330312c4c>
+  <ic_option_websites_redirect_type_6c617374>last</ic_option_websites_redirect_type_6c617374>
+  <ic_option_websites_redirect_type_627265616b>break</ic_option_websites_redirect_type_627265616b>
+  <ic_option_websites_redirect_type_7265646972656374>redirect</ic_option_websites_redirect_type_7265646972656374>
+  <ic_option_websites_redirect_type_7065726d616e656e74>permanent</ic_option_websites_redirect_type_7065726d616e656e74>
+  <ic_option_websites_redirect_type_70726f7879>proxy</ic_option_websites_redirect_type_70726f7879>
+  <ic_label_websites_redirect_type>Redirect Type</ic_label_websites_redirect_type>
+  <ic_label_websites_redirect_path>Redirect Path</ic_label_websites_redirect_path>
+  <ic_option_websites_seo_redirect_empty>No redirect</ic_option_websites_seo_redirect_empty>
+  <ic_option_websites_seo_redirect_6e6f6e5f7777775f746f5f777777>domain.tld =&gt; www.domain.tld</ic_option_websites_seo_redirect_6e6f6e5f7777775f746f5f777777>
+  <ic_option_websites_seo_redirect_7777775f746f5f6e6f6e5f777777>www.domain.tld =&gt; domain.tld</ic_option_websites_seo_redirect_7777775f746f5f6e6f6e5f777777>
+  <ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f646f6d61696e5f746c64>*.domain.tld =&gt; domain.tld</ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f646f6d61696e5f746c64>
+  <ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f7777775f646f6d61696e5f746c64>*.domain.tld =&gt; www.domain.tld</ic_option_websites_seo_redirect_2a5f646f6d61696e5f746c645f746f5f7777775f646f6d61696e5f746c64>
+  <ic_option_websites_seo_redirect_2a5f746f5f646f6d61696e5f746c64>* =&gt; domain.tld</ic_option_websites_seo_redirect_2a5f746f5f646f6d61696e5f746c64>
+  <ic_option_websites_seo_redirect_2a5f746f5f7777775f646f6d61696e5f746c64>* =&gt; www.domain.tld</ic_option_websites_seo_redirect_2a5f746f5f7777775f646f6d61696e5f746c64>
+  <ic_label_websites_seo_redirect>SEO Redirect</ic_label_websites_seo_redirect>
+  <ic_label_websites_rewrite_rules>Rewrite Rules</ic_label_websites_rewrite_rules>
+  <ic_label_websites_rewrite_to_https>Rewrite HTTP to HTTPS</ic_label_websites_rewrite_to_https>
+  <ic_label_websites_ssl_state>State</ic_label_websites_ssl_state>
+  <ic_label_websites_ssl_locality>Locality</ic_label_websites_ssl_locality>
+  <ic_label_websites_ssl_organisation>Organisation</ic_label_websites_ssl_organisation>
+  <ic_label_websites_ssl_organisation_unit>Organisation Unit</ic_label_websites_ssl_organisation_unit>
+  <ic_label_websites_ssl_country>Country</ic_label_websites_ssl_country>
+  <ic_label_websites_ssl_domain>SSL Domain</ic_label_websites_ssl_domain>
+  <ic_label_websites_ssl_key>Private SSL key</ic_label_websites_ssl_key>
+  <ic_label_websites_ssl_request>SSL Request</ic_label_websites_ssl_request>
+  <ic_label_websites_ssl_cert>SSL Certificate</ic_label_websites_ssl_cert>
+  <ic_label_websites_ssl_bundle>SSL Bundle</ic_label_websites_ssl_bundle>
+  <ic_option_websites_ssl_action_empty>None</ic_option_websites_ssl_action_empty>
+  <ic_option_websites_ssl_action_73617665>Save certificate</ic_option_websites_ssl_action_73617665>
+  <ic_option_websites_ssl_action_637265617465>Create certificate</ic_option_websites_ssl_action_637265617465>
+  <ic_option_websites_ssl_action_64656c>Delete certificate</ic_option_websites_ssl_action_64656c>
+  <ic_label_websites_ssl_action>SSL Action</ic_label_websites_ssl_action>
+  <ic_label_websites_stats_password>Set Webstatistics password</ic_label_websites_stats_password>
+  <ic_option_websites_stats_type_61777374617473>AWStats</ic_option_websites_stats_type_61777374617473>
+  <ic_option_websites_stats_type_676f616363657373>GoAccess</ic_option_websites_stats_type_676f616363657373>
+  <ic_option_websites_stats_type_776562616c697a6572>Webalizer</ic_option_websites_stats_type_776562616c697a6572>
+  <ic_option_websites_stats_type_empty>None</ic_option_websites_stats_type_empty>
+  <ic_label_websites_stats_type>Webstatistics program</ic_label_websites_stats_type>
+  <ic_option_websites_backup_interval_6e6f6e65>No backup</ic_option_websites_backup_interval_6e6f6e65>
+  <ic_option_websites_backup_interval_6461696c79>Daily</ic_option_websites_backup_interval_6461696c79>
+  <ic_option_websites_backup_interval_7765656b6c79>Weekly</ic_option_websites_backup_interval_7765656b6c79>
+  <ic_option_websites_backup_interval_6d6f6e74686c79>Monthly</ic_option_websites_backup_interval_6d6f6e74686c79>
+  <ic_label_websites_backup_interval>Backup interval</ic_label_websites_backup_interval>
+  <ic_option_websites_backup_copies_31>1</ic_option_websites_backup_copies_31>
+  <ic_option_websites_backup_copies_32>2</ic_option_websites_backup_copies_32>
+  <ic_option_websites_backup_copies_33>3</ic_option_websites_backup_copies_33>
+  <ic_option_websites_backup_copies_34>4</ic_option_websites_backup_copies_34>
+  <ic_option_websites_backup_copies_35>5</ic_option_websites_backup_copies_35>
+  <ic_option_websites_backup_copies_36>6</ic_option_websites_backup_copies_36>
+  <ic_option_websites_backup_copies_37>7</ic_option_websites_backup_copies_37>
+  <ic_option_websites_backup_copies_38>8</ic_option_websites_backup_copies_38>
+  <ic_option_websites_backup_copies_39>9</ic_option_websites_backup_copies_39>
+  <ic_option_websites_backup_copies_3130>10</ic_option_websites_backup_copies_3130>
+  <ic_option_websites_backup_copies_3135>15</ic_option_websites_backup_copies_3135>
+  <ic_option_websites_backup_copies_3230>20</ic_option_websites_backup_copies_3230>
+  <ic_option_websites_backup_copies_3330>30</ic_option_websites_backup_copies_3330>
+  <ic_label_websites_backup_copies>Number of backup copies</ic_label_websites_backup_copies>
+  <ic_label_websites_backup_excludes>Excluded Directories</ic_label_websites_backup_excludes>
+  <ic_option_websites_backup_format_web_64656661756c74>Default: zip (deflate) or tar (gzip)</ic_option_websites_backup_format_web_64656661756c74>
+  <ic_option_websites_backup_format_web_7a6970>zip (deflate)</ic_option_websites_backup_format_web_7a6970>
+  <ic_option_websites_backup_format_web_7a69705f627a697032>zip (bzip2)</ic_option_websites_backup_format_web_7a69705f627a697032>
+  <ic_option_websites_backup_format_web_7461725f677a6970>tar (gzip)</ic_option_websites_backup_format_web_7461725f677a6970>
+  <ic_option_websites_backup_format_web_7461725f627a697032>tar (bzip2)</ic_option_websites_backup_format_web_7461725f627a697032>
+  <ic_option_websites_backup_format_web_7461725f787a>tar (xz)</ic_option_websites_backup_format_web_7461725f787a>
+  <ic_option_websites_backup_format_web_7461725f377a5f6c7a6d6132>tar + 7z (LZMA2)</ic_option_websites_backup_format_web_7461725f377a5f6c7a6d6132>
+  <ic_option_websites_backup_format_web_7461725f377a5f6c7a6d61>tar + 7z (LZMA)</ic_option_websites_backup_format_web_7461725f377a5f6c7a6d61>
+  <ic_option_websites_backup_format_web_7461725f377a5f70706d64>tar + 7z (PPMd)</ic_option_websites_backup_format_web_7461725f377a5f70706d64>
+  <ic_option_websites_backup_format_web_7461725f377a5f627a697032>tar + 7z (BZip2)</ic_option_websites_backup_format_web_7461725f377a5f627a697032>
+  <ic_label_websites_backup_format_web>Backup format for web files</ic_label_websites_backup_format_web>
+  <ic_option_websites_backup_format_db_7a6970>zip (deflate)</ic_option_websites_backup_format_db_7a6970>
+  <ic_option_websites_backup_format_db_7a69705f627a697032>zip (bzip2)</ic_option_websites_backup_format_db_7a69705f627a697032>
+  <ic_option_websites_backup_format_db_677a6970>gzip</ic_option_websites_backup_format_db_677a6970>
+  <ic_option_websites_backup_format_db_627a697032>bzip2</ic_option_websites_backup_format_db_627a697032>
+  <ic_option_websites_backup_format_db_787a>xz</ic_option_websites_backup_format_db_787a>
+  <ic_option_websites_backup_format_db_377a5f6c7a6d6132>7z (LZMA2)</ic_option_websites_backup_format_db_377a5f6c7a6d6132>
+  <ic_option_websites_backup_format_db_377a5f6c7a6d61>7z (LZMA)</ic_option_websites_backup_format_db_377a5f6c7a6d61>
+  <ic_option_websites_backup_format_db_377a5f70706d64>7z (PPMd)</ic_option_websites_backup_format_db_377a5f70706d64>
+  <ic_option_websites_backup_format_db_377a5f627a697032>7z (BZip2)</ic_option_websites_backup_format_db_377a5f627a697032>
+  <ic_label_websites_backup_format_db>Backup format for database</ic_label_websites_backup_format_db>
+  <ic_label_websites_backup_encrypt>Backup encrypt</ic_label_websites_backup_encrypt>
+  <ic_label_websites_backup_password>Password</ic_label_websites_backup_password>
+  <ic_label_websites_document_root>Document root</ic_label_websites_document_root>
+  <ic_label_websites_system_user>Linux User</ic_label_websites_system_user>
+  <ic_label_websites_system_group>Linux Group</ic_label_websites_system_group>
+  <ic_label_websites_allow_override>Apache AllowOverride</ic_label_websites_allow_override>
+  <ic_label_websites_proxy_protocol>Enable PROXY Protocol</ic_label_websites_proxy_protocol>
+  <ic_label_websites_php_fpm_use_socket>Use Socket For PHP-FPM</ic_label_websites_php_fpm_use_socket>
+  <ic_label_websites_php_fpm_chroot>Chroot PHP-FPM</ic_label_websites_php_fpm_chroot>
+  <ic_option_websites_pm_737461746963>static</ic_option_websites_pm_737461746963>
+  <ic_option_websites_pm_64796e616d6963>dynamic</ic_option_websites_pm_64796e616d6963>
+  <ic_option_websites_pm_6f6e64656d616e64>ondemand (PHP Version &gt;= 5.3.9)</ic_option_websites_pm_6f6e64656d616e64>
+  <ic_label_websites_pm>PHP-FPM Process Manager</ic_label_websites_pm>
+  <ic_label_websites_pm_max_children>Maximum PHP-FPM workers</ic_label_websites_pm_max_children>
+  <ic_label_websites_pm_start_servers>PHP-FPM pm.start_servers</ic_label_websites_pm_start_servers>
+  <ic_label_websites_pm_min_spare_servers>PHP-FPM pm.min_spare_servers</ic_label_websites_pm_min_spare_servers>
+  <ic_label_websites_pm_max_spare_servers>PHP-FPM pm.max_spare_servers</ic_label_websites_pm_max_spare_servers>
+  <ic_label_websites_pm_process_idle_timeout>PHP-FPM pm.process_idle_timeout</ic_label_websites_pm_process_idle_timeout>
+  <ic_label_websites_pm_max_requests>PHP-FPM pm.max_requests</ic_label_websites_pm_max_requests>
+  <ic_label_websites_disable_symlinknotowner>Deactivate symlinks restriction of the web space</ic_label_websites_disable_symlinknotowner>
+  <ic_label_websites_php_open_basedir>PHP open_basedir</ic_label_websites_php_open_basedir>
+  <ic_label_websites_custom_php_ini>Custom php.ini settings</ic_label_websites_custom_php_ini>
+  <ic_label_websites_apache_directives>Apache Directives</ic_label_websites_apache_directives>
+  <ic_label_websites_nginx_directives>nginx Directives</ic_label_websites_nginx_directives>
+  <ic_label_websites_proxy_directives>Proxy Directives</ic_label_websites_proxy_directives>
+  <ic_label_websites_added_date>Added date</ic_label_websites_added_date>
+  <ic_label_websites_added_by>Added by</ic_label_websites_added_by>
+  <ic_label_websites_http_port>HTTP Port</ic_label_websites_http_port>
+  <ic_label_websites_https_port>HTTPS Port</ic_label_websites_https_port>
+  <ic_label_websites_log_retention>Logfiles retention time</ic_label_websites_log_retention>
+  <ic_label_websites_jailkit_chroot_app_sections>Jailkit chroot app sections</ic_label_websites_jailkit_chroot_app_sections>
+  <ic_label_websites_jailkit_chroot_app_programs>Jailkit chrooted applications</ic_label_websites_jailkit_chroot_app_programs>
+  <ic_label_websites_delete_unused_jailkit>Delete unused jailkit chroot</ic_label_websites_delete_unused_jailkit>
+  <ic_label_domains_domain>Domain</ic_label_domains_domain>
+  <ic_label_ftp_server_id>Server</ic_label_ftp_server_id>
+  <ic_label_ftp_parent_domain_id>Parent website</ic_label_ftp_parent_domain_id>
+  <ic_label_ftp_username>Username</ic_label_ftp_username>
+  <ic_label_ftp_username_prefix>Username prefix</ic_label_ftp_username_prefix>
+  <ic_label_ftp_password>Password</ic_label_ftp_password>
+  <ic_label_ftp_quota_size>Storage quota (MB)</ic_label_ftp_quota_size>
+  <ic_label_ftp_active>Active</ic_label_ftp_active>
+  <ic_label_ftp_uid>User identifier (UID)</ic_label_ftp_uid>
+  <ic_label_ftp_gid>Group identifier (GID)</ic_label_ftp_gid>
+  <ic_label_ftp_dir>Directory</ic_label_ftp_dir>
+  <ic_label_ftp_quota_files>Filequota</ic_label_ftp_quota_files>
+  <ic_label_ftp_ul_ratio>Uploadratio</ic_label_ftp_ul_ratio>
+  <ic_label_ftp_dl_ratio>Downloadratio</ic_label_ftp_dl_ratio>
+  <ic_label_ftp_ul_bandwidth>Uploadbandwidth</ic_label_ftp_ul_bandwidth>
+  <ic_label_ftp_dl_bandwidth>Downloadbandwidth</ic_label_ftp_dl_bandwidth>
+  <ic_label_ssh_server_id>Server</ic_label_ssh_server_id>
+  <ic_label_ssh_parent_domain_id>Parent website</ic_label_ssh_parent_domain_id>
+  <ic_label_ssh_username>Username</ic_label_ssh_username>
+  <ic_label_ssh_username_prefix>Username prefix</ic_label_ssh_username_prefix>
+  <ic_label_ssh_password>Password</ic_label_ssh_password>
+  <ic_option_ssh_chroot_6e6f>None</ic_option_ssh_chroot_6e6f>
+  <ic_option_ssh_chroot_6a61696c6b6974>Jailkit</ic_option_ssh_chroot_6a61696c6b6974>
+  <ic_label_ssh_chroot>Chroot Shell</ic_label_ssh_chroot>
+  <ic_label_ssh_quota_size>Storage quota (MB)</ic_label_ssh_quota_size>
+  <ic_label_ssh_active>Active</ic_label_ssh_active>
+  <ic_label_ssh_ssh_rsa>Public SSH keys</ic_label_ssh_ssh_rsa>
+  <ic_label_ssh_puser>Web Username</ic_label_ssh_puser>
+  <ic_label_ssh_pgroup>Web Group</ic_label_ssh_pgroup>
+  <ic_label_ssh_shell>Shell</ic_label_ssh_shell>
+  <ic_label_ssh_dir>Base Dir</ic_label_ssh_dir>
+  <ic_label_databases_server_id>Server</ic_label_databases_server_id>
+  <ic_option_databases_parent_domain_id_30>- Select Site -</ic_option_databases_parent_domain_id_30>
+  <ic_label_databases_parent_domain_id>Parent website</ic_label_databases_parent_domain_id>
+  <ic_label_databases_type>Type</ic_label_databases_type>
+  <ic_label_databases_database_name>Database name</ic_label_databases_database_name>
+  <ic_label_databases_database_name_prefix>Database name prefix</ic_label_databases_database_name_prefix>
+  <ic_label_databases_database_quota>Database storage (MB)</ic_label_databases_database_quota>
+  <ic_option_databases_database_user_id_30>Select database user</ic_option_databases_database_user_id_30>
+  <ic_label_databases_database_user_id>Database user id</ic_label_databases_database_user_id>
+  <ic_option_databases_database_ro_user_id_30>None</ic_option_databases_database_ro_user_id_30>
+  <ic_label_databases_database_ro_user_id>Database ro user id</ic_label_databases_database_ro_user_id>
+  <ic_option_databases_database_charset_empty>DB-Default</ic_option_databases_database_charset_empty>
+  <ic_option_databases_database_charset_6c6174696e31>Latin 1</ic_option_databases_database_charset_6c6174696e31>
+  <ic_option_databases_database_charset_75746638>UTF-8</ic_option_databases_database_charset_75746638>
+  <ic_option_databases_database_charset_757466386d6234>UTF8MB4</ic_option_databases_database_charset_757466386d6234>
+  <ic_label_databases_database_charset>Database charset</ic_label_databases_database_charset>
+  <ic_label_databases_remote_access>Remote Access</ic_label_databases_remote_access>
+  <ic_label_databases_active>Active</ic_label_databases_active>
+  <ic_label_databases_remote_ips>Remote Access IPs (separate by , and leave blank for any)</ic_label_databases_remote_ips>
+  <ic_option_database_users_server_id_30>-</ic_option_database_users_server_id_30>
+  <ic_label_database_users_server_id>Server</ic_label_database_users_server_id>
+  <ic_label_database_users_database_user>Database user</ic_label_database_users_database_user>
+  <ic_label_database_users_database_user_prefix>Database user prefix</ic_label_database_users_database_user_prefix>
+  <ic_label_database_users_database_password>Database password</ic_label_database_users_database_password>
+  <ic_label_database_users_database_password_sha2>Database password sha2</ic_label_database_users_database_password_sha2>
+  <ic_label_database_users_database_password_postgres>Database password postgres</ic_label_database_users_database_password_postgres>
+  <ic_label_database_users_database_password_mongo>Database password mongo</ic_label_database_users_database_password_mongo>
+  <ic_label_mail_domains_server_id>Server</ic_label_mail_domains_server_id>
+  <ic_label_mail_domains_domain>Domain</ic_label_mail_domains_domain>
+  <ic_label_mail_domains_dkim>enable DKIM</ic_label_mail_domains_dkim>
+  <ic_label_mail_domains_dkim_private>DKIM Private-key</ic_label_mail_domains_dkim_private>
+  <ic_label_mail_domains_dkim_public>DKIM Public-key\nfor information only</ic_label_mail_domains_dkim_public>
+  <ic_label_mail_domains_dkim_selector>DKIM-Selector</ic_label_mail_domains_dkim_selector>
+  <ic_label_mail_domains_relay_host>Relay host</ic_label_mail_domains_relay_host>
+  <ic_label_mail_domains_relay_user>Relay user</ic_label_mail_domains_relay_user>
+  <ic_label_mail_domains_relay_pass>Relay pass</ic_label_mail_domains_relay_pass>
+  <ic_label_mail_domains_active>Active</ic_label_mail_domains_active>
+  <ic_label_mail_domains_local_delivery>Local delivery</ic_label_mail_domains_local_delivery>
+  <ic_label_mailboxes_server_id>Server</ic_label_mailboxes_server_id>
+  <ic_label_mailboxes_email>Email</ic_label_mailboxes_email>
+  <ic_label_mailboxes_login>Login</ic_label_mailboxes_login>
+  <ic_label_mailboxes_password>Password</ic_label_mailboxes_password>
+  <ic_label_mailboxes_name>Name</ic_label_mailboxes_name>
+  <ic_label_mailboxes_quota>Mailbox storage (bytes)</ic_label_mailboxes_quota>
+  <ic_label_mailboxes_cc>Send copy to</ic_label_mailboxes_cc>
+  <ic_label_mailboxes_forward_in_lda>Copy during delivery</ic_label_mailboxes_forward_in_lda>
+  <ic_label_mailboxes_sender_cc>Send outgoing BCC to</ic_label_mailboxes_sender_cc>
+  <ic_label_mailboxes_imap_prefix>IMAP prefix</ic_label_mailboxes_imap_prefix>
+  <ic_label_mailboxes_maildir>Maildir</ic_label_mailboxes_maildir>
+  <ic_label_mailboxes_maildir_format>Maildir format</ic_label_mailboxes_maildir_format>
+  <ic_label_mailboxes_homedir>Homedir</ic_label_mailboxes_homedir>
+  <ic_label_mailboxes_uid>Uid</ic_label_mailboxes_uid>
+  <ic_label_mailboxes_gid>Gid</ic_label_mailboxes_gid>
+  <ic_label_mailboxes_postfix>Enable receiving</ic_label_mailboxes_postfix>
+  <ic_label_mailboxes_greylisting>Enable greylisting</ic_label_mailboxes_greylisting>
+  <ic_label_mailboxes_access>Enable access</ic_label_mailboxes_access>
+  <ic_label_mailboxes_disablesmtp>Disable sending</ic_label_mailboxes_disablesmtp>
+  <ic_label_mailboxes_disabledeliver>Disable (local) delivering</ic_label_mailboxes_disabledeliver>
+  <ic_label_mailboxes_disableimap>Disable IMAP</ic_label_mailboxes_disableimap>
+  <ic_label_mailboxes_disablepop3>Disable POP3</ic_label_mailboxes_disablepop3>
+  <ic_label_mailboxes_autoresponder_subject>Email Subject</ic_label_mailboxes_autoresponder_subject>
+  <ic_label_mailboxes_autoresponder_text>Text</ic_label_mailboxes_autoresponder_text>
+  <ic_label_mailboxes_autoresponder>Active</ic_label_mailboxes_autoresponder>
+  <ic_label_mailboxes_autoresponder_start_date>Start on</ic_label_mailboxes_autoresponder_start_date>
+  <ic_label_mailboxes_autoresponder_end_date>End by</ic_label_mailboxes_autoresponder_end_date>
+  <ic_option_mailboxes_move_junk_79>Move first, before custom filters.</ic_option_mailboxes_move_junk_79>
+  <ic_option_mailboxes_move_junk_61>Move last, after custom filters.</ic_option_mailboxes_move_junk_61>
+  <ic_option_mailboxes_move_junk_6e>Do not move Spam Emails to Junk folder.</ic_option_mailboxes_move_junk_6e>
+  <ic_label_mailboxes_move_junk>Move Spam Emails to Junk folder.</ic_label_mailboxes_move_junk>
+  <ic_label_mailboxes_purge_trash_days>Purge Trash automatically after X days</ic_label_mailboxes_purge_trash_days>
+  <ic_label_mailboxes_purge_junk_days>Purge Junk automatically after X days</ic_label_mailboxes_purge_junk_days>
+  <ic_label_mailboxes_custom_mailfilter>Custom mail filter recipe</ic_label_mailboxes_custom_mailfilter>
+  <ic_option_mailboxes_backup_interval_6e6f6e65>No backup</ic_option_mailboxes_backup_interval_6e6f6e65>
+  <ic_option_mailboxes_backup_interval_6461696c79>Daily</ic_option_mailboxes_backup_interval_6461696c79>
+  <ic_option_mailboxes_backup_interval_7765656b6c79>Weekly</ic_option_mailboxes_backup_interval_7765656b6c79>
+  <ic_option_mailboxes_backup_interval_6d6f6e74686c79>Monthly</ic_option_mailboxes_backup_interval_6d6f6e74686c79>
+  <ic_label_mailboxes_backup_interval>Backup interval</ic_label_mailboxes_backup_interval>
+  <ic_option_mailboxes_backup_copies_31>1</ic_option_mailboxes_backup_copies_31>
+  <ic_option_mailboxes_backup_copies_32>2</ic_option_mailboxes_backup_copies_32>
+  <ic_option_mailboxes_backup_copies_33>3</ic_option_mailboxes_backup_copies_33>
+  <ic_option_mailboxes_backup_copies_34>4</ic_option_mailboxes_backup_copies_34>
+  <ic_option_mailboxes_backup_copies_35>5</ic_option_mailboxes_backup_copies_35>
+  <ic_option_mailboxes_backup_copies_36>6</ic_option_mailboxes_backup_copies_36>
+  <ic_option_mailboxes_backup_copies_37>7</ic_option_mailboxes_backup_copies_37>
+  <ic_option_mailboxes_backup_copies_38>8</ic_option_mailboxes_backup_copies_38>
+  <ic_option_mailboxes_backup_copies_39>9</ic_option_mailboxes_backup_copies_39>
+  <ic_option_mailboxes_backup_copies_3130>10</ic_option_mailboxes_backup_copies_3130>
+  <ic_option_mailboxes_backup_copies_3135>15</ic_option_mailboxes_backup_copies_3135>
+  <ic_option_mailboxes_backup_copies_3230>20</ic_option_mailboxes_backup_copies_3230>
+  <ic_option_mailboxes_backup_copies_3330>30</ic_option_mailboxes_backup_copies_3330>
+  <ic_label_mailboxes_backup_copies>Number of backup copies</ic_label_mailboxes_backup_copies>
+  <ic_label_forwards_server_id>Server</ic_label_forwards_server_id>
+  <ic_label_forwards_source>Source Email</ic_label_forwards_source>
+  <ic_label_forwards_destination>Destination Email</ic_label_forwards_destination>
+  <ic_option_forwards_type_666f7277617264>Forward</ic_option_forwards_type_666f7277617264>
+  <ic_label_forwards_type>Type</ic_label_forwards_type>
+  <ic_label_forwards_active>Active</ic_label_forwards_active>
+  <ic_label_forwards_allow_send_as>Allow send as</ic_label_forwards_allow_send_as>
+  <ic_label_forwards_greylisting>Enable greylisting</ic_label_forwards_greylisting>
+  <ic_label_zones_server_id>Server</ic_label_zones_server_id>
+  <ic_label_zones_origin>Zone (SOA)</ic_label_zones_origin>
+  <ic_label_zones_ns>NS</ic_label_zones_ns>
+  <ic_label_zones_mbox>Email</ic_label_zones_mbox>
+  <ic_label_zones_serial>Serial</ic_label_zones_serial>
+  <ic_label_zones_refresh>Refresh</ic_label_zones_refresh>
+  <ic_label_zones_retry>Retry</ic_label_zones_retry>
+  <ic_label_zones_expire>Expire</ic_label_zones_expire>
+  <ic_label_zones_minimum>Minimum (negative cache ttl)</ic_label_zones_minimum>
+  <ic_label_zones_ttl>TTL</ic_label_zones_ttl>
+  <ic_label_zones_xfer>Allow zone transfers to these IPs (comma separated list)</ic_label_zones_xfer>
+  <ic_label_zones_also_notify>Also Notify</ic_label_zones_also_notify>
+  <ic_label_zones_update_acl>Update ACL</ic_label_zones_update_acl>
+  <ic_label_zones_active>Active</ic_label_zones_active>
+  <ic_label_zones_dnssec_wanted>Sign zone (DNSSEC)</ic_label_zones_dnssec_wanted>
+  <ic_option_zones_dnssec_algo_4e5345433352534153484131>7 (NSEC3RSASHA1)</ic_option_zones_dnssec_algo_4e5345433352534153484131>
+  <ic_option_zones_dnssec_algo_454344534150323536534841323536>13 (ECDSAP256SHA256)</ic_option_zones_dnssec_algo_454344534150323536534841323536>
+  <ic_label_zones_dnssec_algo>DNSSEC Algorithm</ic_label_zones_dnssec_algo>
+  <ic_label_zones_dnssec_info>DNSSEC DS-Data for registry</ic_label_zones_dnssec_info>
+  <ic_label_zones_rendered_zone>Bind zone format for reference and export.</ic_label_zones_rendered_zone>
+  <ic_label_dns_records_server_id>Server</ic_label_dns_records_server_id>
+  <ic_label_dns_records_zone>DNS zone</ic_label_dns_records_zone>
+  <ic_label_dns_records_name>Hostname</ic_label_dns_records_name>
+  <ic_label_dns_records_type>type</ic_label_dns_records_type>
+  <ic_label_dns_records_data>IP-Address</ic_label_dns_records_data>
+  <ic_label_dns_records_aux>Aux</ic_label_dns_records_aux>
+  <ic_label_dns_records_ttl>TTL</ic_label_dns_records_ttl>
+  <ic_label_dns_records_active>Active</ic_label_dns_records_active>
+  <ic_label_dns_records_stamp>Stamp</ic_label_dns_records_stamp>
+  <ic_label_dns_records_serial>Serial</ic_label_dns_records_serial>
+  <ic_label_clients_client_id>Client</ic_label_clients_client_id>
+  <ic_label_clients_sys_userid>Sys userid</ic_label_clients_sys_userid>
+  <ic_label_clients_sys_groupid>Sys groupid</ic_label_clients_sys_groupid>
+  <ic_label_clients_sys_perm_user>Sys perm user</ic_label_clients_sys_perm_user>
+  <ic_label_clients_sys_perm_group>Sys perm group</ic_label_clients_sys_perm_group>
+  <ic_label_clients_sys_perm_other>Sys perm other</ic_label_clients_sys_perm_other>
+  <ic_label_clients_limit_web_ip>Limit web ip</ic_label_clients_limit_web_ip>
+  <ic_label_clients_parent_client_id>Parent reseller</ic_label_clients_parent_client_id>
+  <ic_label_clients_created_at>Created at</ic_label_clients_created_at>
+  <ic_label_clients_can_use_api>Can use api</ic_label_clients_can_use_api>
+  <ic_label_clients_validation_status>Validation status</ic_label_clients_validation_status>
+  <ic_label_clients_risk_score>Risk score</ic_label_clients_risk_score>
+  <ic_label_websites_domain_id>Domain id</ic_label_websites_domain_id>
+  <ic_label_websites_sys_userid>Sys userid</ic_label_websites_sys_userid>
+  <ic_label_websites_sys_groupid>Sys groupid</ic_label_websites_sys_groupid>
+  <ic_label_websites_sys_perm_user>Sys perm user</ic_label_websites_sys_perm_user>
+  <ic_label_websites_sys_perm_group>Sys perm group</ic_label_websites_sys_perm_group>
+  <ic_label_websites_sys_perm_other>Sys perm other</ic_label_websites_sys_perm_other>
+  <ic_label_websites_web_folder>Web folder</ic_label_websites_web_folder>
+  <ic_label_websites_is_subdomainwww>Is subdomainwww</ic_label_websites_is_subdomainwww>
+  <ic_label_websites_ssl_letsencrypt_exclude>Ssl letsencrypt exclude</ic_label_websites_ssl_letsencrypt_exclude>
+  <ic_label_websites_traffic_quota_lock>Traffic quota lock</ic_label_websites_traffic_quota_lock>
+  <ic_label_websites_last_quota_notification>Last quota notification</ic_label_websites_last_quota_notification>
+  <ic_label_websites_directive_snippets_id>Directive snippets id</ic_label_websites_directive_snippets_id>
+  <ic_label_websites_folder_directive_snippets>Folder directive snippets</ic_label_websites_folder_directive_snippets>
+  <ic_label_websites_last_jailkit_update>Last jailkit update</ic_label_websites_last_jailkit_update>
+  <ic_label_websites_last_jailkit_hash>Last jailkit hash</ic_label_websites_last_jailkit_hash>
+  <ic_label_ftp_ftp_user_id>Ftp user id</ic_label_ftp_ftp_user_id>
+  <ic_label_ftp_sys_userid>Sys userid</ic_label_ftp_sys_userid>
+  <ic_label_ftp_sys_groupid>Sys groupid</ic_label_ftp_sys_groupid>
+  <ic_label_ftp_sys_perm_user>Sys perm user</ic_label_ftp_sys_perm_user>
+  <ic_label_ftp_sys_perm_group>Sys perm group</ic_label_ftp_sys_perm_group>
+  <ic_label_ftp_sys_perm_other>Sys perm other</ic_label_ftp_sys_perm_other>
+  <ic_label_ftp_expires>Expires</ic_label_ftp_expires>
+  <ic_label_ftp_user_type>User type</ic_label_ftp_user_type>
+  <ic_label_ssh_shell_user_id>Shell user id</ic_label_ssh_shell_user_id>
+  <ic_label_ssh_sys_userid>Sys userid</ic_label_ssh_sys_userid>
+  <ic_label_ssh_sys_groupid>Sys groupid</ic_label_ssh_sys_groupid>
+  <ic_label_ssh_sys_perm_user>Sys perm user</ic_label_ssh_sys_perm_user>
+  <ic_label_ssh_sys_perm_group>Sys perm group</ic_label_ssh_sys_perm_group>
+  <ic_label_ssh_sys_perm_other>Sys perm other</ic_label_ssh_sys_perm_other>
+  <ic_label_databases_database_id>Database id</ic_label_databases_database_id>
+  <ic_label_databases_sys_userid>Sys userid</ic_label_databases_sys_userid>
+  <ic_label_databases_sys_groupid>Sys groupid</ic_label_databases_sys_groupid>
+  <ic_label_databases_sys_perm_user>Sys perm user</ic_label_databases_sys_perm_user>
+  <ic_label_databases_sys_perm_group>Sys perm group</ic_label_databases_sys_perm_group>
+  <ic_label_databases_sys_perm_other>Sys perm other</ic_label_databases_sys_perm_other>
+  <ic_label_databases_quota_exceeded>Quota exceeded</ic_label_databases_quota_exceeded>
+  <ic_label_databases_last_quota_notification>Last quota notification</ic_label_databases_last_quota_notification>
+  <ic_label_databases_backup_interval>Backup interval</ic_label_databases_backup_interval>
+  <ic_label_databases_backup_copies>Backup copies</ic_label_databases_backup_copies>
+  <ic_label_database_users_database_user_id>Database user id</ic_label_database_users_database_user_id>
+  <ic_label_database_users_sys_userid>Sys userid</ic_label_database_users_sys_userid>
+  <ic_label_database_users_sys_groupid>Sys groupid</ic_label_database_users_sys_groupid>
+  <ic_label_database_users_sys_perm_user>Sys perm user</ic_label_database_users_sys_perm_user>
+  <ic_label_database_users_sys_perm_group>Sys perm group</ic_label_database_users_sys_perm_group>
+  <ic_label_database_users_sys_perm_other>Sys perm other</ic_label_database_users_sys_perm_other>
+  <ic_label_mail_domains_domain_id>Domain id</ic_label_mail_domains_domain_id>
+  <ic_label_mail_domains_sys_userid>Sys userid</ic_label_mail_domains_sys_userid>
+  <ic_label_mail_domains_sys_groupid>Sys groupid</ic_label_mail_domains_sys_groupid>
+  <ic_label_mail_domains_sys_perm_user>Sys perm user</ic_label_mail_domains_sys_perm_user>
+  <ic_label_mail_domains_sys_perm_group>Sys perm group</ic_label_mail_domains_sys_perm_group>
+  <ic_label_mail_domains_sys_perm_other>Sys perm other</ic_label_mail_domains_sys_perm_other>
+  <ic_label_mail_domains_nc_enabled>Nc enabled</ic_label_mail_domains_nc_enabled>
+  <ic_label_mail_domains_nc_quota>Nc quota</ic_label_mail_domains_nc_quota>
+  <ic_label_mail_domains_nc_group>Nc group</ic_label_mail_domains_nc_group>
+  <ic_label_mailboxes_mailuser_id>Mailuser id</ic_label_mailboxes_mailuser_id>
+  <ic_label_mailboxes_sys_userid>Sys userid</ic_label_mailboxes_sys_userid>
+  <ic_label_mailboxes_sys_groupid>Sys groupid</ic_label_mailboxes_sys_groupid>
+  <ic_label_mailboxes_sys_perm_user>Sys perm user</ic_label_mailboxes_sys_perm_user>
+  <ic_label_mailboxes_sys_perm_group>Sys perm group</ic_label_mailboxes_sys_perm_group>
+  <ic_label_mailboxes_sys_perm_other>Sys perm other</ic_label_mailboxes_sys_perm_other>
+  <ic_label_mailboxes_disablesieve>Disablesieve</ic_label_mailboxes_disablesieve>
+  <ic_label_mailboxes_disablelda>Disablelda</ic_label_mailboxes_disablelda>
+  <ic_label_mailboxes_disablelmtp>Disablelmtp</ic_label_mailboxes_disablelmtp>
+  <ic_label_mailboxes_disabledoveadm>Disabledoveadm</ic_label_mailboxes_disabledoveadm>
+  <ic_label_mailboxes_last_access>Last access</ic_label_mailboxes_last_access>
+  <ic_label_mailboxes_last_quota_notification>Last quota notification</ic_label_mailboxes_last_quota_notification>
+  <ic_label_mailboxes_nc_enabled>Nc enabled</ic_label_mailboxes_nc_enabled>
+  <ic_label_mailboxes_nc_quota>Nc quota</ic_label_mailboxes_nc_quota>
+  <ic_label_mailboxes_nc_group>Nc group</ic_label_mailboxes_nc_group>
+  <ic_label_mailboxes_nc_adm_user>Nc adm user</ic_label_mailboxes_nc_adm_user>
+  <ic_label_mailboxes_nc_server>Nc server</ic_label_mailboxes_nc_server>
+  <ic_label_mailboxes_nc_adm_server>Nc adm server</ic_label_mailboxes_nc_adm_server>
+  <ic_label_mailboxes_nc_domain>Nc domain</ic_label_mailboxes_nc_domain>
+  <ic_label_mailboxes_nc_adm_domain>Nc adm domain</ic_label_mailboxes_nc_adm_domain>
+  <ic_label_mailboxes_disablereplicator>Disablereplicator</ic_label_mailboxes_disablereplicator>
+  <ic_label_forwards_forwarding_id>Forwarding id</ic_label_forwards_forwarding_id>
+  <ic_label_forwards_sys_userid>Sys userid</ic_label_forwards_sys_userid>
+  <ic_label_forwards_sys_groupid>Sys groupid</ic_label_forwards_sys_groupid>
+  <ic_label_forwards_sys_perm_user>Sys perm user</ic_label_forwards_sys_perm_user>
+  <ic_label_forwards_sys_perm_group>Sys perm group</ic_label_forwards_sys_perm_group>
+  <ic_label_forwards_sys_perm_other>Sys perm other</ic_label_forwards_sys_perm_other>
+  <ic_label_servers_server_id>Server</ic_label_servers_server_id>
+  <ic_label_servers_server_name>Server name</ic_label_servers_server_name>
+  <ic_action_add>Create resource</ic_action_add>
+  <ic_action_edit>Edit</ic_action_edit>
+  <ic_action_delete>Delete</ic_action_delete>
+  <ic_change_impact>These changes are saved through the ISPConfig remote API. ISPConfig may apply them to its servers asynchronously.</ic_change_impact>
+  <ic_delete_impact>The selected resource will be deleted. Deleting a client may also remove linked resources and data. This action cannot be undone.</ic_delete_impact>
+  <ic_extra_attribute>Additional system attribute</ic_extra_attribute>
+  <ic_write_denied>The remote API user lacks permission for this change.</ic_write_denied>
+  <ic_write_failed>ISPConfig rejected the change. Check required fields, server assignments and API permissions.</ic_write_failed>
+  <ic_owner_mismatch>The website, database user and resource must belong to the same client.</ic_owner_mismatch>
+  <ic_no_changes>No changes were entered.</ic_no_changes>
+  <ic_password_invalid>New passwords require at least 12 characters. For a new SSH account, a public key can be supplied instead.</ic_password_invalid>
+  <ic_validation>Check domain names, email addresses, usernames and required fields.</ic_validation>
+  <ic_directory_invalid>The directory must be within the parent website root.</ic_directory_invalid>
+  <ic_auto_owner>Administrator / derive from parent resource</ic_auto_owner>
+  <ic_default_php>Server default PHP</ic_default_php>
+  <ic_form_client>Client / owner</ic_form_client>
+  <ic_form_reseller>Parent reseller</ic_form_reseller>
+  <ic_form_zone>DNS zone</ic_form_zone>
+  <ic_form_rrtype>DNS record type</ic_form_rrtype>
+  <ic_help_field>Value from the ISPConfig configuration. Changes are shown for review before saving.</ic_help_field>
+  <ic_help_readonly>Property supplied by the target system; not editable here.</ic_help_readonly>
+  <ic_help_assignment>Assigns the resource to this client, server or parent resource.</ic_help_assignment>
+  <ic_help_password>Leave empty to keep an existing password. New passwords are hidden in the preview.</ic_help_password>
+  <ic_help_advanced>Advanced server setting. Enter only values supported by the target installation.</ic_help_advanced>
+  <ic_help_limit>Maximum count for this client. -1 means unlimited; 0 disables the resource.</ic_help_limit>
+  <ic_help_quota_mb>Quota in MB. Allowed special values (e.g. -1 for unlimited) follow ISPConfig rules.</ic_help_quota_mb>
+  <ic_help_quota_bytes>Quota in bytes (1 GiB = 1073741824 bytes). For mailboxes, 0 means unlimited.</ic_help_quota_bytes>
+  <ic_help_php>PHP execution mode for the website. Additional PHP versions are loaded from the selected web server.</ic_help_php>
+  <ic_help_ssi>Enable server-side includes for this website. The web server must support SSI.</ic_help_ssi>
+  <ic_help_ssl>Enable TLS for this website. ISPConfig handles certificate issuance and renewal.</ic_help_ssl>
+  <ic_help_letsencrypt>ISPConfig requests a Let's Encrypt certificate. Domain DNS and reachability must already be correct.</ic_help_letsencrypt>
+  <ic_help_ttl>DNS record lifetime in seconds. Changes may become visible only after old caches expire.</ic_help_ttl>
+  <ic_help_mail_login>Complete email address used as the mailbox login.</ic_help_mail_login>
+  <ic_help_directory>Absolute path within the website root. Empty uses the website root for new accounts.</ic_help_directory>
+  <ic_help_ip>Resource IP address; it must be available on the selected server.</ic_help_ip>
+  <ic_help_dns_data>Target value for the record type: IP address, hostname with trailing dot or text.</ic_help_dns_data>
+  <ic_record_add>Create DNS record</ic_record_add>
+  <ic_help_dns>Enter DNS names as fully qualified hostnames with a trailing dot. ISPConfig updates serial numbers automatically for record changes.</ic_help_dns>
+  <ic_label_php_versions_server_php_id>PHP version ID</ic_label_php_versions_server_php_id>
+  <ic_label_php_versions_name>PHP version</ic_label_php_versions_name>
+  <ic_label_php_versions_server_id>PHP server</ic_label_php_versions_server_id>
+  <ic_label_php_versions_php_fastcgi_binary>FastCGI executable</ic_label_php_versions_php_fastcgi_binary>
+  <ic_label_php_versions_php_fastcgi_ini_dir>FastCGI configuration directory</ic_label_php_versions_php_fastcgi_ini_dir>
+  <ic_label_php_versions_php_fpm_init_script>PHP-FPM service</ic_label_php_versions_php_fpm_init_script>
+  <ic_label_php_versions_php_fpm_ini_dir>PHP-FPM configuration directory</ic_label_php_versions_php_fpm_ini_dir>
+  <ic_label_php_versions_php_fpm_pool_dir>PHP-FPM pool directory</ic_label_php_versions_php_fpm_pool_dir>
+  <ic_website>Website (virtual host)</ic_website>
+  <ic_page_size>Rows per page</ic_page_size>
+  <ic_pagination>Pagination</ic_pagination>
+  <ic_page_summary>Page {page} of {pages} · {total} matches</ic_page_summary>
+  <ic_related_open>Open related resource list</ic_related_open>
+  <ic_related_to>Related to {name}</ic_related_to>
+  <ic_dns_optional>Optional DNS provider</ic_dns_optional>
+  <ic_dns_optional_help>Step 0: Without a selection, setup ends after website/domain creation. Only enabled, connected DNS targets are offered.</ic_dns_optional_help>
+  <ic_dns_skip>Continue without DNS</ic_dns_skip>
+  <ic_dns_step0>Step 0 · Choose DNS target</ic_dns_step0>
+  <ic_dns_followup>Configure DNS after domain creation</ic_dns_followup>
+  <ic_dns_created_help>The website/domain has already been created. DNS is optional and confirmed separately.</ic_dns_created_help>
+  <ic_dns_target_invalid>Choose an enabled, connected DNS target.</ic_dns_target_invalid>
+  <ic_dns_connection_failed>The selected DNS target or its zones are unreachable or not authorized.</ic_dns_connection_failed>
+  <ic_dns_zone_invalid>The selected zone does not match the hostname or has changed.</ic_dns_zone_invalid>
+  <ic_dns_records_required>Provide at least one valid record suggestion.</ic_dns_records_required>
+  <ic_dns_address_invalid>Enter a valid IPv4 or IPv6 address.</ic_dns_address_invalid>
+  <ic_dns_mail_invalid>Enter a fully qualified hostname for the mail target.</ic_dns_mail_invalid>
+  <ic_dns_existing_record>A suggested name already has this record type or a conflicting CNAME. Inspect existing records; nothing is overwritten.</ic_dns_existing_record>
+  <ic_dns_handoff_expired>This DNS follow-up expired, was already used, or belongs to another login/configuration. The created website/domain remains.</ic_dns_handoff_expired>
+  <ic_dns_results>DNS request results</ic_dns_results>
+  <ic_dns_review>Review record suggestions</ic_dns_review>
+  <ic_dns_selected>Selected target: {provider} · Zone: {zone}</ic_dns_selected>
+  <ic_dns_impact>Only these new records are created at the selected DNS provider. Existing records are not replaced. No automatic rollback.</ic_dns_impact>
+  <ic_dns_ovh_impact>New records are created only at OVH. The following zone refresh also publishes other pending changes in this zone. No automatic rollback.</ic_dns_ovh_impact>
+  <ic_dns_apply>Confirm and create DNS records</ic_dns_apply>
+  <ic_dns_no_targets>No enabled, connected DNS target is available. Check Connections and DNS read permissions, or finish without DNS.</ic_dns_no_targets>
+  <ic_dns_no_zone>No matching existing zone in the selected target. Configure a zone or finish without DNS.</ic_dns_no_zone>
+  <ic_dns_proposals>Step 1 · Record suggestions</ic_dns_proposals>
+  <ic_dns_zone>Existing DNS zone</ic_dns_zone>
+  <ic_dns_ipv4>IPv4 for A (optional)</ic_dns_ipv4>
+  <ic_dns_ipv6>IPv6 for AAAA (optional)</ic_dns_ipv6>
+  <ic_dns_mail>MX target hostname (optional, priority 10)</ic_dns_mail>
+  <ic_dns_www>Suggest a www CNAME pointing to this domain</ic_dns_www>
+  <ic_dns_proposals_help>Only supplied IP addresses and explicitly selected aliases are suggested. Wildcard/server IPs and mail targets are never guessed. Empty values mean no corresponding record. TTL: 300 seconds.</ic_dns_proposals_help>
+  <ic_dns_finish_without>Finish without DNS</ic_dns_finish_without>
+  <ic_dns_accepted>Accepted by provider</ic_dns_accepted>
+  <ic_dns_failed>Failed or outcome uncertain – inspect inventory</ic_dns_failed>
+  <ic_dns_skipped>Not executed after failure</ic_dns_skipped>
+  <ic_dns_result_help>DNS propagation is not automatically checked. Accepted records and the website/domain remain after partial failure. This draft cannot be executed again.</ic_dns_result_help>
+  <ic_dns_published>OVH zone refresh was accepted.</ic_dns_published>
+  <ic_dns_publish_failed>OVH zone refresh failed or its outcome is uncertain. Inspect pending changes at OVH.</ic_dns_publish_failed>
+</translations>

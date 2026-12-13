@@ -2,18 +2,91 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.0.7] - 2026-12-13
+
+- Nextcloud mit getrennten Überblick-/Benutzer-/Gruppenansichten, serverseitiger Listensuche und Pagination, Benutzer-/Gruppendetails und bereinigtem Cache ohne N+1-Abfragen. Leere Ergebnisse, fehlende Scopes, Authentifizierungsfehler und ungültige Antworten klar unterschieden; Teilfehler verdecken andere Bereiche nicht.
+- Dashboard verlinkt direkt auf Benutzer; Erstellungs-Folgeaktionen auf passende Listen. Bestehende bestätigte Assistenten bleiben erhalten. Deaktivierte Provider aus Sidebar entfernt, direkte Unteransichten 404; Core-Leerzustand für alte Übersichtslinks bleibt kompatibel.
+- DE/EN XML/HTML, native/HTTP/browser coverage synchronized. Public SDK contracts, configuration and SQL schema 6 unchanged. [DE](docs/de/nextcloud-workspace.html) / [EN](docs/en/nextcloud-workspace.html).
+
+## [WebUI 4.0.6] - 2026-12-13
+
+- Einheitliche globale Suche und stabile Seitennavigation für ISPConfig-Entities einschließlich Kunden, 25/50/100 Zeilen; Kunden-Bulkread ersetzt Einzelfanout. Zugeordnete Ressourcen mit eigenen Such-/Seitensteuerungen und beziehungserhaltenden Links ohne Detailabfragen pro Zeile.
+- Management-Formulare mit DE/EN-Hinweis auf ungespeicherte Änderungen; Schutz beim Schließen, Escape und Navigieren. Vollständiger Field-Dictionary-Sprachvertrag.
+- Optionaler DNS-Folgeschritt nach Website-/Domain-Erstellung: explizite Auswahl aktiver, verbundener ISPConfig-/OVH-Ziele, kontextabhängige A/AAAA/CNAME/MX-Vorschläge, separate Confirm-/CSRF-Prüfung, einmaliger anmeldungs-/konfigurationsgebundener Entwurf, keine Überschreibung vorhandener Records, erkennbare Teilfehler. Ohne Auswahl keine DNS-Mutation. SDK und SQL-Schema 6 unverändert.
+- DE/EN HTML/XML and PHP/HTTP/browser contracts synchronized. [DE](docs/de/ispconfig-details.html#ispconfig-406) / [EN](docs/en/hosting-cloud.html#ispconfig-406).
+
+## [WebUI 4.0.5] - 2026-12-13
+
+- Separates, standardmäßig deaktiviertes Playbook-Modul mit Admin-Aktivierung, Registry-/Verbindungsprüfung, Eigentümerbindung und einzeln bestätigten Schritten. Vorlage LXC → explizit gewähltes ISPConfig/OVH-DNS → optionale lesende Zertifikatsbestandsabfrage; DNS wartet auf erfolgreichen Proxmox-Task. Kein automatischer Rollback oder Zertifikatsausstellung.
+- Proxmox: Snapshot-Namensprüfung und Leerzustände, Gast-gebundene Task-Logs mit 5-Sekunden-Polling und Terminalzustand, bestätigter Bulk Start/Stop für sichtbare Gäste sowie frischer Installationsreview für fehlgeschlagene Community-Jobs ohne kopierte Secrets.
+- Portable SQL schema 6 for owned playbook state and public retry metadata, synchronized DE/EN XML/HTML, HTTP/native/browser coverage. Public SDK contracts unchanged. [DE](docs/de/playbooks.html) / [EN](docs/en/playbooks.html).
+
+## [WebUI 4.0.4] - 2026-12-13
+
+- Gemeinsame Review-, Bestätigungs- und Erfolgsmuster für Ressourcen-/Hosting-Assistenten und Aktionen; verbrauchte Entwürfe nicht erneut ausführbar. Einmalige, revisions- und anmeldungsgebundene Erfolgsmeldung mit 1–3 passenden Links innerhalb des aktiven Providers.
+- Command-Palette liest normalisierte VM-/LXC-, Website- und Containerdaten aus vorhandenen Caches; direkte ISPConfig-Website-Detailtreffer, Rollen-/Providerfilter und Kennzeichnung der Cache-Herkunft. Keine zusätzlichen Provider-Aufrufe für Suche oder Folgeaktionen.
+- Shared wizard UX, safe follow-up navigation and cached inventory search. Core DE/EN, HTTP/contracts and browser coverage; SDK/configuration/SQL schema unchanged. [DE](docs/de/workspace.html#wizard-ux) / [EN](docs/en/hosting-cloud.html#wizard-ux).
+
+## [WebUI 4.0.3] - 2026-12-13
+
+- Eigene aktive Sitzungen mit Gerät/IP/Zeit und gezieltem, bestätigtem Widerruf; aktuelle Sitzung und fremde Konten geschützt. SQL-Schema 5 für SQLite, MariaDB/MySQL und PostgreSQL ohne Cookie-IDs oder Klartextzugänge.
+- Verbindungskarten mit revisionsgebundenen Testmetadaten; JSON-Zeilenhinweise und klarere Konfliktmeldung. Maskierter Admin-Export/Editor und bestätigte Duplikate ohne Auth/Header; SDK-Vertrag unverändert.
+- Owned session inventory, targeted revocation, persistent connection checks, masked exports and secret-free connection drafts. DE/EN, native database/HTTP contracts and browser tests. [DE](docs/de/sessions-connections.html) / [EN](docs/en/sessions-connections.html).
+
+## [WebUI 4.0.2] - 2026-12-13
+
+- Rechte-Matrix direkt aus der Rollenprüfung; Profilaktion zum Widerruf anderer Sitzungen mit Erhalt der eigenen Anmeldung. Konfigurierbare Mindest-Passwortlänge (12–72 UTF-8-Bytes) gemeinsam für WebUI und Setup-CLI; bestehende Anmeldungen bleiben gültig.
+- Einheitliche Konto-Aktivitäten für Anlage, Änderung, Sperre und Freischaltung. CLI schützt den letzten Administrator und erhält unter Linux Dateibesitzer und Gruppe. Konto-JSON bleibt kompatibel; SDK und SQL-Schema unverändert.
+- Role permissions matrix, other-session revocation, shared password policy and canonical account activity events. DE/EN, account contracts and browser smoke coverage. [DE](docs/de/accounts-performance.html#account-controls) / [EN](docs/en/accounts-performance.html#account-controls).
+
+## [WebUI 4.0.1] - 2026-12-13
+
+- Kontextbezogene Topbar/Breadcrumbs, zuletzt besuchte Lesewege in der Command-Palette, mobile Fokusführung und klare ARIA-Zustände; verbesserter Light-/Dark-Kontrast. Sichtbare WebUI-Version zentralisiert.
+- Provider-Deep-Links für Schwellwertmeldungen, gemeinsamer Problemfilter, sichtbare Refresh-/Pause-Zustände und differenzierte Leer-/Teil-/Fehlerzustände. Alte Widget-IDs werden beim Lesen sicher bereinigt; bestehende Layouts und SDK-Verträge bleiben erhalten.
+- Route-aware shell, tab-scoped recent navigation, accessible palette/drawer, actionable metric alerts and explicit polling states. No SDK, SQL schema or build-tool changes. [DE](docs/de/shell-dashboard.html) / [EN](docs/en/shell-dashboard.html).
+
 ## [4.0.0] - 2026-12-12
 
+- 2026-12-13: Proxmox-Verwaltung mit dynamischen Netzwerk-/Storage-/CPU-Optionen, QEMU/Cloud-Init, Gastdetails, Netzwerkbearbeitung, Snapshots, Templates/Klonen und Backup-Erstellung. ISPConfig-CRUD mit zentralem DE/EN-Feld-Dictionary, Delta-Updates und verknüpften Ressourcen.
+- Official Community Scripts catalogue, reviewed standard/advanced installations, per-job SSH credentials, verified host fingerprints, background terminal/input/cancel through the headless PHP/Python/Rust SDK runtime. SQL schema 4, fixtures and browser checks. [DE](docs/de/infrastructure-management.html) / [EN](docs/en/infrastructure-management.html).
+
+
+- OpenSearch Analytics implementiert: zehn asynchrone Widget-Module, globale Filter, persönliche Layouts, Widget-Konfiguration und Detaildialoge, vollständige private CSV-Hintergrundexporte. Mandanten-ACL und eingeschränkte Analytics-Kontorolle; SQL-Schema 3 für SQLite/MySQL/PostgreSQL, Systemkatalog und DE/EN synchron.
+- Implemented OpenSearch Analytics through the existing PHP SDK: tenant-scoped sources, configurable widgets, charts, drilldowns, signed cursors and background CSV exports. Active Shopware alias avoids duplicate rollovers; missing event indices remain explicit empty states. [DE](docs/de/opensearch-analytics-design.html) / [EN](docs/en/opensearch-analytics-design.html).
+
+- ISPConfig: zwölf Ressourcenbereiche mit Detailansichten und korrekten Kunden-/Website-Zuordnungen, PHP-/SSI-/SSL-Werten, FTP/SSH, Datenbanken, Mail und DNS-Records. Geheime Felder werden vor dem privaten Caching entfernt.
+- Dashboard und Lesecache standardmäßig fünf Sekunden; persönliche Rate 5–300 Sekunden. Bilingual details and configuration: [DE](docs/de/ispconfig-details.html) / [EN](docs/en/ispconfig-details.html).
+
+- Phase 1: Dark-/Light-Layout, einklappbare Navigation und Strg+K; benutzerspezifische Drag-/Resize-Widgets, echte 7-Tage-Messhistorie mit optionalem PHP-Sammler und Health-/Schwellwertanzeigen. Chart.js und Gridstack lokal mit Lizenz/Integritätsmanifest.
+- Verbindungen mit bestätigten Provider-Toggles und SDK-Tests; Raw-Workbench mit redigierten Code-Exporten und Metadaten-History. Lokaler Query-Vorlagenparser, visueller Multi-Step-Builder, Review, begrenzte lesende Ausführung, Joins und eigene Snippets. SQL-Schema 2 synchron für SQLite/MariaDB/PostgreSQL.
+
+Phase 1 adds a modern PHP dashboard, owned widget layouts, measured time series, connection controls and a read-only query workbench. Detailed scope, limits, schema migration and collector setup: [DE](docs/de/dashboard-workbench.html) / [EN](docs/en/dashboard-workbench.html).
+
+- Lokale Benutzerverwaltung mit Rollen, Kontosperren, Passwort-Reset und geschütztem Administratorkonto; eigenes Profil mit Kontaktangaben, Sprache, Zeitzone und Passwortänderung. Revisionsprüfung und Sitzungswiderruf erhalten das bestehende private JSON-Kontoformat.
+- Schnelleres Dashboard durch asynchrones Laden, privaten gemeinsamen Lesecache, freigegebene Sitzungssperren bei Provider-Abfragen und SQL-Signaturprüfung statt wiederholtem DDL. Cache-TTL konfigurierbar; bestätigte Schreibpfade bleiben ungecached.
+
+Local user management and personal profiles now include roles, account status, contacts, language, time zone and password changes with session revocation. Asynchronous inventory loading, a shared private read cache and SQL signature checks reduce page latency. See [DE](docs/de/accounts-performance.html) / [EN](docs/en/accounts-performance.html).
+
+- Gemeinsame Verwaltungsoberfläche mit Infrastrukturübersicht, Proxmox-/Portainer-Bestandslisten, Suche, Ressourcen-Details und geführten Verbindungs-/Bereitstellungsassistenten. Fachliche ISPConfig-/Nextcloud-Arbeitsbereiche ergänzen Hosting und Cloud.
+- LanguageManager mit Core-/Modul-XML für DE/EN integriert; PortablePDO, PortableStatement und DatabaseManager speichern lokale Einstellungen und Aktivitätsmetadaten über SQLite, MySQL/MariaDB oder PostgreSQL. Die Benutzerdatei und Provider-Zugänge bleiben außerhalb des Webroots in JSON.
+- Serverseitiger Lesemodus als Standard; schreibende Abläufe erfordern Rolle, CSRF, Bestätigung und bei Assistenten einen zeitlich begrenzten, einmalig verwendbaren Entwurf. Keine Live-Schreibtests an produktiven Providern.
+- Proxmox: sichtbare Audit-Rechte bei leeren Bestandslisten prüfen, eingeschränkten Zugriff erklären und Ressourcenentwürfe ohne notwendige Zieloptionen sperren.
+- Neue HTTP-/Browser-/Datenbanktests und zweisprachige Anleitung: [DE](docs/de/workspace.html) · [EN](docs/en/workspace.html).
+- Debian-13-LXC: Nginx-/PHP-FPM-Vorlagen mit getrenntem Dienstkonto, öffentlichem Webroot und privaten Laufzeitdaten. Unbekannte Dateipfade liefern 404. Installation mit PHP 8.4 sowie Desktop-/Mobil-Browsertests und lesenden Live-Provider-Aufrufen geprüft; Betriebsanleitung auf DE/EN ergänzt.
 - ISPConfig-SOAP ist mit der in PHP 8.5 erweiterten `SoapClient::__doRequest`-Signatur kompatibel; PHP 8.3/8.4 bleiben unterstützt. Vertragsprüfungen decken SOAP-Erfolg, Fehler und Sitzungsende ab; CI verlangt die SOAP-Erweiterung vor dem Testlauf.
 - GitHub Actions verwendet die vorhandenen PHP-, Python-, Rust- und WebUI-Tests statt entfernter Test- und Release-Skripte der alten Architektur.
 - Paketprüfung für Composer-ZIP, Python-Wheel/Quellarchiv und Rust-Crate; isolierte Nutzung von PHP-Archiv und Wheel. Gepinnte Actions verwenden aktuelle Versionen.
 - Regressionstest für fehlende Workflow-Eingaben, Provider-/Modulkonsistenz und HTML-Links; pytest und PyYAML als Entwicklungsabhängigkeiten ergänzt.
-- Zweisprachige HTML-Dokumentation mit CI-Ablauf, SDK-Beispielen, Provider-Konfiguration und aktuellem Status der noch fehlenden Datenbank-/XML-Sprachintegration.
+- Zweisprachige HTML-Dokumentation mit CI-Ablauf, SDK-Beispielen, Provider-Konfiguration und aktuellem Status der integrierten Datenbank-/XML-Sprachunterstützung.
 - SDK-Buildverzeichnisse und private Provider-/WebUI-Konfiguration werden beim Git-Upload ignoriert. Version 3.2.7 bleibt ein separates Backup.
 
-GitHub Actions now runs the existing 4.0.0 SDK/WebUI tests, builds native SDK packages and checks workflow inputs and documentation links. See the [English HTML documentation](docs/en/index.html) for the CI process and current architecture gaps. Version 3.2.7 remains a separate backup.
+GitHub Actions now runs the existing 4.0.0 SDK/WebUI tests, builds native SDK packages and checks workflow inputs and documentation links. See the [English HTML documentation](docs/en/index.html) for the CI process and current architecture status. Version 3.2.7 remains a separate backup.
 
 ISPConfig SOAP now accepts PHP 8.5's additional optional `SoapClient::__doRequest` parameter while retaining PHP 8.3/8.4 compatibility. Contract checks cover SOAP success, faults and session cleanup; CI requires the SOAP extension before running them.
+
+Debian 13 LXC deployment adds Nginx/PHP-FPM templates with a dedicated service account and separate private runtime data. Unknown paths return 404. PHP 8.4, desktop/mobile browser tests and read-only live provider requests were verified; bilingual deployment instructions are included.
+
+The shared workspace adds guided connections and resource workflows, infrastructure inventories, DE/EN XML translations and portable WebUI settings/activity storage. Server-enforced read-only mode is the default; mutations require roles, CSRF, confirmation and single-use wizard drafts. Existing provider/user JSON files are preserved during deployment. Empty Proxmox inventories trigger an optional audit-privilege check; limited access and missing required wizard choices are explained explicitly.
 
 
 

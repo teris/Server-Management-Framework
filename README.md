@@ -1,8 +1,8 @@
 # Server Management Framework
 
-Aktiver Stand: **4.0.0**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.0.7**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
 
-HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs und das vorhandene WebUI und baut native SDK-Pakete. Der aktuelle [Architekturstand](docs/de/index.html#limits) benennt die noch fehlende Datenbank- und XML-Sprachintegration.
+HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig und Nextcloud mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
 
 Dieses Monorepo bündelt drei eigenständige Headless-SDKs und ein modulares WebUI. PHP, Python und Rust verwenden dieselbe Provider-Konfiguration. Das WebUI ruft alle Provider über das PHP-SDK auf.
 
@@ -18,6 +18,9 @@ Dieses Monorepo bündelt drei eigenständige Headless-SDKs und ein modulares Web
 | Portainer | ✓ | ✓ | ✓ | ✓ |
 | Let's Encrypt / Certbot | ✓ | ✓ | ✓ | ✓ |
 
+
+Proxmox-/ISPConfig-Verwaltung und Community-Script-Aufträge: [DE](docs/de/infrastructure-management.html) · [EN](docs/en/infrastructure-management.html). SSH-Zugangsdaten werden je Auftrag neu eingegeben.
+
 ## Konfiguration
 
 ```sh
@@ -30,6 +33,9 @@ cp config/providers.example.json config/providers.json
 Setze beim gewünschten Provider `enabled` auf `true`, trage seine API-Basis-URL ein und hinterlege die benötigten Zugangsdaten. Ein Wert wie `${SMF_PVE_TOKEN_SECRET}` verweist auf eine Umgebungsvariable des SDK-Prozesses. Beim Docker-Beispiel genügt lokal ein erreichbarer Unix-Socket mit den passenden Berechtigungen. Die Vorlage startet mit allen Providern deaktiviert.
 
 Das [Schema](sdk/spec/providers.schema.json) beschreibt die Konfiguration und das Resultat. Der [Operationskatalog](sdk/spec/operations.json) enthält die Fachmethoden und ihre Endpunkte. [Provider und Protokolle](docs/providers.md) erläutert Authentifizierung, TLS und versionsabhängige Funktionen.
+
+
+Phase 1 des modernen PHP-Dashboards: anpassbare Widgets, echte Zeitreihen, Verbindungen und Raw-/Query-Workbench ohne Node-Build. Anleitung und Grenzen: [DE](docs/de/dashboard-workbench.html) · [EN](docs/en/dashboard-workbench.html).
 
 ## PHP 8.3+
 
@@ -108,6 +114,8 @@ php -S 127.0.0.1:8080 -t webui/public
 
 [WebUI-Betrieb und Modulentwicklung](docs/webui.md)
 
+Für einen eigenständigen Debian-13-LXC mit Nginx und PHP-FPM stehen geprüfte Server-Vorlagen bereit: [Deutsch](docs/de/debian13.html) · [English](docs/en/debian13.html). Nur `webui/public` wird ausgeliefert; Laufzeitdaten liegen außerhalb der Quellversion.
+
 ## Prüfung und Migration
 
 ```sh
@@ -115,15 +123,20 @@ find sdk/php webui -name '*.php' -print0 | xargs -0 -n1 php -l
 composer --working-dir=sdk/php validate --strict
 php --ri soap
 composer --working-dir=sdk/php test
+php webui/tests/run.php
 python3 -m unittest discover -s webui/tests -v
 
 pip install -e './sdk/python[dev]'
 python -m compileall -q sdk/python/smf_sdk
-ruff check sdk/python webui/tests tests
-ruff format --check sdk/python webui/tests tests
+ruff check sdk/python webui/tests webui/browser_tests tests
+ruff format --check sdk/python webui/tests webui/browser_tests tests
 mypy --python-version 3.11 sdk/python/smf_sdk
 python -m pytest -q sdk/python/tests tests
 python -m build sdk/python
+
+python -m pip install -r webui/browser_tests/requirements.txt
+python -m playwright install chromium
+python -m unittest discover -s webui/browser_tests -v
 
 cargo fmt --manifest-path sdk/rust/Cargo.toml --check
 cargo check --locked --manifest-path sdk/rust/Cargo.toml
@@ -134,3 +147,8 @@ cargo test --locked --manifest-path sdk/rust/Cargo.toml
 Die [Migrationsnotizen](docs/migration.md) ordnen die bisherigen Provider-Anbindungen den neuen SDKs zu und beschreiben den Umstieg von Version 3.11.6.
 
 Apache-2.0. Siehe [LICENSE](LICENSE).
+
+
+Die WebUI bietet lokale Benutzerverwaltung und persönliche Profile (Kontaktdaten, Sprache, Zeitzone, Passwort). Die Startseite lädt Providerdaten im Hintergrund; ein gemeinsamer Lesecache reduziert wiederholte API-Aufrufe. Anleitung: [DE](docs/de/accounts-performance.html) / [EN](docs/en/accounts-performance.html). `SMF_WEBUI_READ_ONLY=0` erlaubt bestätigte Provider-Änderungen.
+
+OpenSearch Analytics: [DE](docs/de/opensearch-analytics-design.html) / [EN](docs/en/opensearch-analytics-design.html) – tenant sources, ten widgets, saved layouts, drilldowns and private CSV export worker (SQL schema 3).

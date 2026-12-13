@@ -1,5 +1,6 @@
 mod config;
 mod error;
+mod host;
 pub mod providers;
 mod registry;
 mod transport;

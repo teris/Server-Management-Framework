@@ -1,0 +1,120 @@
+<?php
+declare(strict_types=1);
+
+namespace Smf\WebUi\Core;
+
+/** Local route metadata only: no provider calls, resource names or secret query values. */
+final class ShellNavigation
+{
+    private const VIEWS = [
+        'overview'=>'overview', 'detail'=>'shell_detail', 'resources'=>'shell_resources',
+        'config'=>'shell_configuration', 'configuration'=>'shell_configuration', 'settings'=>'settings',
+        'logs'=>'shell_logs', 'templates'=>'shell_templates', 'community'=>'pve_community',
+        'analytics'=>'shell_analytics', 'design'=>'shell_design', 'api'=>'api_tools',
+        'create'=>'shell_create', 'wizard'=>'shell_create', 'manage'=>'shell_edit',
+        'action'=>'actions', 'node'=>'node', 'edit'=>'shell_edit', 'delete'=>'delete',
+    ];
+    private const TABS = [
+        'overview'=>'overview', 'resources'=>'shell_resources', 'network'=>'shell_network',
+        'snapshots'=>'shell_snapshots', 'backups'=>'shell_backups', 'logs'=>'shell_logs',
+        'console'=>'shell_console', 'config'=>'shell_configuration', 'configuration'=>'shell_configuration',
+        'settings'=>'settings', 'query'=>'shell_query', 'raw'=>'shell_raw',
+    ];
+    private const ENTITIES = [
+        'clients'=>'shell_clients', 'websites'=>'shell_websites', 'domains'=>'shell_domains',
+        'ftp'=>'shell_ftp', 'ssh'=>'shell_ssh', 'databases'=>'shell_databases',
+        'database_users'=>'shell_database_users', 'mail_domains'=>'shell_mail_domains',
+        'mailboxes'=>'shell_mailboxes', 'forwards'=>'shell_forwards', 'zones'=>'shell_zones',
+        'dns_records'=>'shell_dns_records', 'servers'=>'shell_servers',
+    ];
+    private const GLOBALS = [
+        ''=>'overview', 'profile'=>'my_profile', 'settings'=>'settings', 'connections'=>'connections',
+        'setup'=>'new_connection', 'config'=>'configuration', 'users'=>'user_management', 'raw'=>'developer_tools','playbooks'=>'playbooks_title',
+    ];
+
+    private static function value(array $query, string $key): string
+    {
+        return is_string($query[$key]??null) && strlen($query[$key])<=128 ? $query[$key] : '';
+    }
+
+    private static function identifier(string $value): bool
+    {
+        return (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/D', $value);
+    }
+
+    public static function context(string $route, array $query, array $providers, Auth $auth): array
+    {
+        $home=$auth->allows('view') ? ['label'=>t('overview'),'url'=>'?'] : ['label'=>t('my_profile'),'url'=>'?route=profile'];
+        $crumbs=[$home];$recent=null;$view=self::value($query,'view');$tab=self::value($query,'tab');
+        $title=t(self::GLOBALS[$route]??('provider_'.$route));
+        $isProvider=isset($providers[$route])&&($auth->allows('view')||$route==='opensearch'&&$auth->allows('analytics'));
+        if($isProvider){
+            $providerTitle=t('provider_'.$route);$title=$providerTitle;
+            $crumbs[]=['label'=>$providerTitle,'url'=>View::url($route)];$safe=['route'=>$route];
+            $entity=self::value($query,'entity');
+            if($route==='nextcloud'&&in_array($view,['users','groups','user','group'],true)){
+                $list=in_array($view,['users','user'],true)?'users':'groups';
+                $crumbs[]=['label'=>t('nc_tab_'.$list,module:'nextcloud'),'url'=>View::url($route,['view'=>$list])];
+                if(in_array($view,['user','group'],true)){$crumbs[]=['label'=>t('shell_detail'),'url'=>null];$safe=[];}
+                else $safe['view']=$list;
+            }
+            if($route==='ispconfig'&&isset(self::ENTITIES[$entity])){
+                $crumbs[]=['label'=>t(self::ENTITIES[$entity]),'url'=>View::url($route,['view'=>'resources','entity'=>$entity])];
+                $safe+=['view'=>'resources','entity'=>$entity];
+            }
+            if($view==='detail'){
+                $id=self::value($query,'id');$node=self::value($query,'node');$kind=self::value($query,'kind');$environment=self::value($query,'environment');
+                $valid=in_array($route,['proxmox','ispconfig','portainer'],true)&&self::identifier($id)&&($route!=='proxmox'||ctype_digit($id)&&self::identifier($node)&&in_array($kind,['qemu','lxc'],true));
+                if($route==='portainer')$valid=$valid&&ctype_digit($environment);
+                if($route==='ispconfig')$valid=$valid&&isset(self::ENTITIES[$entity])&&ctype_digit($id);
+                if($valid){
+                    $args=['view'=>'detail','id'=>$id];
+                    if($route==='proxmox')$args+=['node'=>$node,'kind'=>$kind];
+                    if($route==='ispconfig')$args['entity']=$entity;
+                    if($route==='portainer'&&ctype_digit($environment))$args['environment']=$environment;
+                    $label=t($route==='proxmox'?($kind==='qemu'?'shell_vm_id':'shell_lxc_id'):'shell_resource_id',['id'=>$id]);
+                    $crumbs[]=['label'=>$label,'url'=>View::url($route,$args)];$safe=['route'=>$route]+$args;
+                }else $safe=[];
+            }elseif($view==='node'){
+                $node=self::value($query,'node');
+                if($route==='proxmox'&&self::identifier($node)){
+                    $crumbs[]=['label'=>t('shell_node_name',['node'=>$node]),'url'=>View::url($route,['view'=>'node','node'=>$node])];
+                    $safe=['route'=>$route,'view'=>'node','node'=>$node];
+                }else $safe=[];
+            }elseif($view!==''&&$view!=='overview'&&isset(self::VIEWS[$view])&&!($route==='ispconfig'&&$view==='resources'&&isset(self::ENTITIES[$entity]))){
+                $label=$view==='manage'?match(self::value($query,'operation')){'add'=>'shell_create','delete'=>'delete',default=>'shell_edit'}:self::VIEWS[$view];
+                $crumbs[]=['label'=>t($label),'url'=>null];$safe['view']=$view;
+            }
+            if(isset(self::TABS[$tab])){
+                $crumbs[]=['label'=>t(self::TABS[$tab]),'url'=>null];if($safe)$safe['tab']=$tab;
+            }
+            if(!in_array($view,['','overview','resources','detail','node','templates','community','analytics','logs','configuration','settings'],true)&&!($route==='nextcloud'&&in_array($view,['users','groups'],true)))$safe=[];
+            if($view==='resources'&&$route==='ispconfig'&&!isset(self::ENTITIES[$entity]))$safe=[];
+            if(self::value($query,'operation')!==''||self::value($query,'action')!=='')$safe=[];
+            if($safe&&!array_diff(array_keys($query),array_merge(array_keys($safe),['route','view','tab'])))$recent=View::url($route,array_diff_key($safe,['route'=>true]));
+            if(count($crumbs)>2)$title=$providerTitle.' · '.implode(' · ',array_column(array_slice($crumbs,2),'label'));
+        }elseif(isset(self::GLOBALS[$route])){
+            $allowed=match($route){'connections','setup','config'=>$auth->allows('configure'),'users'=>$auth->allows('users'),'raw'=>$auth->allows('raw'),''=>$auth->allows('view'),default=>$auth->role()!==null};
+            if($route!=='')$crumbs[]=['label'=>$title,'url'=>View::url($route)];
+            if(isset(self::VIEWS[$view])){$title.=' · '.t(self::VIEWS[$view]);$crumbs[]=['label'=>t(self::VIEWS[$view]),'url'=>null];}
+            if($allowed&&in_array($route,['','profile','settings','connections','users','raw'],true)&&$view===''&&!array_diff(array_keys($query),['route']))$recent=View::url($route);
+        }else{
+            $label=t('provider_'.$route);$title=$label!==('provider_'.$route)?$label:t('workspace');$recent=null;
+        }
+        if($auth->role()===null)return ['title'=>t('app_name'),'breadcrumbs'=>[],'recent'=>null];
+        return ['title'=>$title,'breadcrumbs'=>$crumbs,'recent'=>$recent];
+    }
+
+    public static function recentItems(array $urls, array $providers, Auth $auth): array
+    {
+        $items=[];$seen=[];
+        foreach(array_slice($urls,0,8) as $url){
+            if(!is_string($url)||strlen($url)>1024||!str_starts_with($url,'?')||str_contains($url,'#'))continue;
+            parse_str(substr($url,1),$query);$route=self::value($query,'route');
+            $context=self::context($route,$query,$providers,$auth);$canonical=$context['recent'];
+            if($canonical===null||isset($seen[$canonical]))continue;$seen[$canonical]=true;
+            $items[]=['title'=>$context['title'],'group'=>t('shell_recently_visited'),'url'=>$canonical,'recent'=>true];
+        }
+        return $items;
+    }
+}

@@ -1,0 +1,234 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>OpenSearch</module_title>
+  <module_description>Manage search clusters and indexes.</module_description>
+  <workspace_description>Manage search clusters and indexes.</workspace_description>
+  <operation_cluster_health>Cluster health</operation_cluster_health>
+  <operation_nodes>Nodes</operation_nodes>
+  <operation_node_stats>Node stats</operation_node_stats>
+  <operation_list_indices>List indices</operation_list_indices>
+  <operation_list_aliases>List aliases</operation_list_aliases>
+  <operation_list_snapshot_repositories>List snapshot repositories</operation_list_snapshot_repositories>
+  <operation_get_index>Get index</operation_get_index>
+  <operation_create_index>Create index</operation_create_index>
+  <operation_update_index>Update index</operation_update_index>
+  <operation_delete_index>Delete index</operation_delete_index>
+  <operation_get_document>Get document</operation_get_document>
+  <operation_put_document>Put document</operation_put_document>
+  <operation_update_document>Update document</operation_update_document>
+  <operation_delete_document>Delete document</operation_delete_document>
+  <operation_search>Search</operation_search>
+  <operation_update_aliases>Update aliases</operation_update_aliases>
+  <operation_list_snapshots>List snapshots</operation_list_snapshots>
+  <operation_create_snapshot>Create snapshot</operation_create_snapshot>
+  <operation_restore_snapshot>Restore snapshot</operation_restore_snapshot>
+  <operation_delete_snapshot>Delete snapshot</operation_delete_snapshot>
+  <analytics_design_badge>Design / preview</analytics_design_badge>
+  <analytics_tab>Analytics</analytics_tab>
+  <analytics_api_tab>API console</analytics_api_tab>
+  <analytics_switcher_note>The future switcher lists authorized systems per tenant. Shopware 6 is the first system.</analytics_switcher_note>
+  <analytics_widget_count>Planned widget modules</analytics_widget_count>
+  <analytics_dataset_count>Dataset types</analytics_dataset_count>
+  <analytics_table_count>Proposed SQL tables</analytics_table_count>
+  <analytics_widgets>Widget structure</analytics_widgets>
+  <analytics_architecture>Architecture</analytics_architecture>
+  <analytics_schema>Database schema</analytics_schema>
+  <analytics_examples>Configuration and layout examples</analytics_examples>
+  <analytics_module_details>Module and controls</analytics_module_details>
+  <analytics_widget_controls>Planned: parameter/display settings and drilldown with search, pagination and CSV export.</analytics_widget_controls>
+  <analytics_architecture_description>Implementation reuses the existing PHP framework, layout and public PHP SDK. Source configuration, tenant access, queries and rendering have separate responsibilities.</analytics_architecture_description>
+  <analytics_component>Component</analytics_component>
+  <analytics_responsibility>Responsibility</analytics_responsibility>
+  <analytics_directory_structure>Show proposed directory structure</analytics_directory_structure>
+  <analytics_component_TenantAccess>Checks tenant membership before queries, caches, detail views and exports.</analytics_component_TenantAccess>
+  <analytics_component_SourceRepository>Resolves authorized sources, index patterns, mappings and metrics. Credentials remain with the existing provider.</analytics_component_SourceRepository>
+  <analytics_component_FilterSet>Validates period, time zone, category, manufacturer, SKU and currency.</analytics_component_FilterSet>
+  <analytics_component_OpenSearchAnalyticsService>Builds read aggregations through ProviderRegistry and the existing OpenSearch SDK.</analytics_component_OpenSearchAnalyticsService>
+  <analytics_component_WidgetRegistry>Registers independent widgets and allowed parameters.</analytics_component_WidgetRegistry>
+  <analytics_component_DashboardStateRepository>Persists personal widgets and filters per user, tenant and source.</analytics_component_DashboardStateRepository>
+  <analytics_component_ExportService>Produces complete paginated exports as protected background jobs.</analytics_component_ExportService>
+  <analytics_primary_key>Primary key</analytics_primary_key>
+  <analytics_column>Column</analytics_column>
+  <analytics_data_type>Data type / allowed values</analytics_data_type>
+  <analytics_example_notice>Examples contain no live credentials. Index patterns and field names are proposals to verify against actual mappings before activation. Downloads require sign-in and an enabled OpenSearch module.</analytics_example_notice>
+  <analytics_document_source>Data source example</analytics_document_source>
+  <analytics_document_schema>JSON schema</analytics_document_schema>
+  <analytics_document_database>Database model</analytics_document_database>
+  <analytics_document_layout>Widget layout</analytics_document_layout>
+  <analytics_widget_search_kpis_description>Search count and conversion rate with validated attribution.</analytics_widget_search_kpis_description>
+  <analytics_widget_top_search_terms_description>Most frequent search terms ranked with configurable limits.</analytics_widget_top_search_terms_description>
+  <analytics_widget_zero_result_searches_description>Queries without results, frequency and latest timestamp.</analytics_widget_zero_result_searches_description>
+  <analytics_widget_order_kpis_description>Revenue, order count and average order value.</analytics_widget_order_kpis_description>
+  <analytics_widget_revenue_trend_description>Daily or weekly time series for the selected currency.</analytics_widget_revenue_trend_description>
+  <analytics_widget_top_products_description>Bestsellers by units or line-item revenue.</analytics_widget_top_products_description>
+  <analytics_widget_price_history_description>Selected SKU price timelines with optional sales volume.</analytics_widget_price_history_description>
+  <analytics_widget_recent_price_changes_description>Old/new prices, percentage change and timestamp.</analytics_widget_recent_price_changes_description>
+  <analytics_widget_stock_demand_alerts_description>Low stock combined with search or sales demand.</analytics_widget_stock_demand_alerts_description>
+  <analytics_widget_catalog_distribution_description>Catalogue shares by category or manufacturer.</analytics_widget_catalog_distribution_description>
+
+  <analytics_eyebrow>OPENSEARCH · ANALYTICS</analytics_eyebrow>
+  <analytics_title>Analytics dashboard</analytics_title>
+  <analytics_description>Explore searches, revenue, prices and your catalogue together.</analytics_description>
+  <analytics_api>Cluster &amp; API</analytics_api>
+  <analytics_sources>Sources &amp; tenants</analytics_sources>
+  <analytics_customize>Customize dashboard</analytics_customize>
+  <analytics_system>System / source</analytics_system>
+  <analytics_period>Date range</analytics_period>
+  <analytics_period_today>Today</analytics_period_today>
+  <analytics_period_last_7_days>Last 7 days</analytics_period_last_7_days>
+  <analytics_period_last_30_days>Last 30 days</analytics_period_last_30_days>
+  <analytics_period_custom>Custom</analytics_period_custom>
+  <analytics_from>From</analytics_from>
+  <analytics_to>Through</analytics_to>
+  <analytics_filter_category>Category ID</analytics_filter_category>
+  <analytics_filter_manufacturer>Manufacturer ID</analytics_filter_manufacturer>
+  <analytics_filter_sku>Product number / SKU</analytics_filter_sku>
+  <analytics_currency>Currency</analytics_currency>
+  <analytics_apply>Apply filters</analytics_apply>
+  <analytics_refresh_5s>Refresh every 5 seconds</analytics_refresh_5s>
+  <analytics_no_sources>No source available yet</analytics_no_sources>
+  <analytics_no_sources_help>An administrator must configure a source and grant your account tenant access.</analytics_no_sources_help>
+  <analytics_connections>Configure connections</analytics_connections>
+  <analytics_close>Close</analytics_close>
+  <analytics_layout_help>Drag widgets or use the arrows. Visibility and width are saved per user and source.</analytics_layout_help>
+  <analytics_save>Save</analytics_save>
+  <analytics_saved>Settings saved.</analytics_saved>
+  <analytics_search>Search details</analytics_search>
+  <analytics_export_csv>Create complete CSV export</analytics_export_csv>
+  <analytics_download>Download CSV</analytics_download>
+  <analytics_previous>Previous</analytics_previous>
+  <analytics_next>Next</analytics_next>
+  <analytics_page>Page</analytics_page>
+  <analytics_sources_help>Only administrators can change sources and access. Each dataset requires dedicated indices or a fixed tenant filter. Changes invalidate previous detail cursors and exports.</analytics_sources_help>
+  <analytics_existing_source>Existing source</analytics_existing_source>
+  <analytics_new_source>New source from template</analytics_new_source>
+  <analytics_edit_source>Edit source</analytics_edit_source>
+  <analytics_source_json>Source configuration (JSON)</analytics_source_json>
+  <analytics_source_confirm>I reviewed the source configuration and data isolation. Confirm change.</analytics_source_confirm>
+  <analytics_memberships>Tenant memberships</analytics_memberships>
+  <analytics_tenant_id>Tenant ID</analytics_tenant_id>
+  <analytics_username>WebUI username</analytics_username>
+  <analytics_role>Tenant role</analytics_role>
+  <analytics_role_viewer>Viewer (no export)</analytics_role_viewer>
+  <analytics_role_analyst>Analyst (with export)</analytics_role_analyst>
+  <analytics_role_manager>Manager (with export)</analytics_role_manager>
+  <analytics_role_remove>Remove access</analytics_role_remove>
+  <analytics_member_confirm>Confirm tenant membership change.</analytics_member_confirm>
+  <analytics_loading>Loading data …</analytics_loading>
+  <analytics_no_widgets>All widgets are hidden. Add them through Customize dashboard.</analytics_no_widgets>
+  <analytics_settings>Configure widget</analytics_settings>
+  <analytics_detail>Open details</analytics_detail>
+  <analytics_width>Widget width</analytics_width>
+  <analytics_width_4>One third</analytics_width_4>
+  <analytics_width_6>Half width</analytics_width_6>
+  <analytics_width_12>Full width</analytics_width_12>
+  <analytics_move_up>Move up</analytics_move_up>
+  <analytics_move_down>Move down</analytics_move_down>
+  <analytics_scope_enforced>Tenant access and data filters enforced on the server</analytics_scope_enforced>
+  <analytics_snapshot_notice>Current catalogue snapshot; date range applies to events.</analytics_snapshot_notice>
+  <analytics_multiple_categories>Products can belong to multiple categories; shares may exceed 100% in total.</analytics_multiple_categories>
+  <analytics_approximate>Distributed top ranking may have count errors.</analytics_approximate>
+  <analytics_candidate_sample>Preview of the first 100 low-stock products. Use details / CSV for a complete scan.</analytics_candidate_sample>
+  <analytics_line_items>Revenue and order count refer to the filtered line items.</analytics_line_items>
+  <analytics_detail_order>Details sorted by group key; CSV includes every page.</analytics_detail_order>
+  <analytics_basis_gross>Gross amounts</analytics_basis_gross>
+  <analytics_basis_net>Net amounts</analytics_basis_net>
+  <analytics_total_products>Products in active catalogue</analytics_total_products>
+  <analytics_rows>rows</analytics_rows>
+  <analytics_export_queued>Export queued</analytics_export_queued>
+  <analytics_export_running>Export running</analytics_export_running>
+  <analytics_export_ready>Export complete</analytics_export_ready>
+  <analytics_export_failed>Export failed</analytics_export_failed>
+  <analytics_export_expired>Export expired</analytics_export_expired>
+  <analytics_state_empty>No data</analytics_state_empty>
+  <analytics_state_configuration>Further configuration required</analytics_state_configuration>
+  <analytics_state_partial>Partial result</analytics_state_partial>
+  <analytics_state_ok>Current</analytics_state_ok>
+  <analytics_widget_search_kpis>Searches &amp; conversion</analytics_widget_search_kpis>
+  <analytics_widget_top_search_terms>Top search terms</analytics_widget_top_search_terms>
+  <analytics_widget_zero_result_searches>Zero-result searches</analytics_widget_zero_result_searches>
+  <analytics_widget_order_kpis>Revenue &amp; orders</analytics_widget_order_kpis>
+  <analytics_widget_revenue_trend>Revenue trend</analytics_widget_revenue_trend>
+  <analytics_widget_top_products>Top products</analytics_widget_top_products>
+  <analytics_widget_price_history>Price history</analytics_widget_price_history>
+  <analytics_widget_recent_price_changes>Recent price changes</analytics_widget_recent_price_changes>
+  <analytics_widget_stock_demand_alerts>Stock &amp; demand alerts</analytics_widget_stock_demand_alerts>
+  <analytics_widget_catalog_distribution>Category / manufacturer distribution</analytics_widget_catalog_distribution>
+  <analytics_kpi_search_count>Searches</analytics_kpi_search_count>
+  <analytics_kpi_search_conversion>Search conversion</analytics_kpi_search_conversion>
+  <analytics_kpi_revenue>Total revenue</analytics_kpi_revenue>
+  <analytics_kpi_order_count>Orders</analytics_kpi_order_count>
+  <analytics_kpi_aov>Average order value</analytics_kpi_aov>
+  <analytics_param_chart>Chart type</analytics_param_chart>
+  <analytics_param_index_filter>Restrict index (optional)</analytics_param_index_filter>
+  <analytics_param_limit>Ranking limit</analytics_param_limit>
+  <analytics_param_interval>Interval</analytics_param_interval>
+  <analytics_param_sort>Sort by</analytics_param_sort>
+  <analytics_param_skus>Product numbers (comma separated)</analytics_param_skus>
+  <analytics_param_include_sales>Also show sales quantity</analytics_param_include_sales>
+  <analytics_param_minimum_stock>Stock below</analytics_param_minimum_stock>
+  <analytics_param_minimum_searches>Minimum searches</analytics_param_minimum_searches>
+  <analytics_param_minimum_sales>Minimum units sold</analytics_param_minimum_sales>
+  <analytics_param_group_by>Group by</analytics_param_group_by>
+  <analytics_option_bar>Bar</analytics_option_bar>
+  <analytics_option_line>Line</analytics_option_line>
+  <analytics_option_table>Table</analytics_option_table>
+  <analytics_option_doughnut>Doughnut</analytics_option_doughnut>
+  <analytics_option_day>Day</analytics_option_day>
+  <analytics_option_week>Week</analytics_option_week>
+  <analytics_option_quantity>Quantity</analytics_option_quantity>
+  <analytics_option_revenue>Revenue</analytics_option_revenue>
+  <analytics_option_category>Category</analytics_option_category>
+  <analytics_option_manufacturer>Manufacturer</analytics_option_manufacturer>
+  <analytics_col_term>Search term</analytics_col_term>
+  <analytics_col_count>Count</analytics_col_count>
+  <analytics_col_last_time>Last seen</analytics_col_last_time>
+  <analytics_col_time>Time</analytics_col_time>
+  <analytics_col_revenue>Revenue</analytics_col_revenue>
+  <analytics_col_quantity>Quantity</analytics_col_quantity>
+  <analytics_col_sku>Product number</analytics_col_sku>
+  <analytics_col_name>Name</analytics_col_name>
+  <analytics_col_old_price>Old price</analytics_col_old_price>
+  <analytics_col_new_price>New price</analytics_col_new_price>
+  <analytics_col_difference>Change (%)</analytics_col_difference>
+  <analytics_col_stock>Stock</analytics_col_stock>
+  <analytics_col_searches>Searches</analytics_col_searches>
+  <analytics_col_sales>Units sold</analytics_col_sales>
+  <analytics_col_group>Group ID</analytics_col_group>
+  <analytics_col_share>Share (%)</analytics_col_share>
+  <analytics_col_currency>Currency</analytics_col_currency>
+  <analytics_col_query>Search term</analytics_col_query>
+  <analytics_col_hits>Hits</analytics_col_hits>
+  <analytics_col_converted>Converted</analytics_col_converted>
+  <analytics_col_id>ID</analytics_col_id>
+  <analytics_col_amount>Amount</analytics_col_amount>
+  <analytics_col_state>State</analytics_col_state>
+  <analytics_error_missing_index>No index exists for this dataset yet. Events will appear here after ingestion.</analytics_error_missing_index>
+  <analytics_error_no_data>No records match these filters.</analytics_error_no_data>
+  <analytics_error_mapping_required>Required fields are missing or incompatible across indices. Review source field mappings.</analytics_error_mapping_required>
+  <analytics_error_sku_required>Choose a product number in widget settings or the global filter.</analytics_error_sku_required>
+  <analytics_error_dependency_missing>Search and order events are missing for demand checks. Stock alone cannot establish a demand alert.</analytics_error_dependency_missing>
+  <analytics_error_attribution_missing>An explicit conversion field is missing. The conversion rate is not estimated.</analytics_error_attribution_missing>
+  <analytics_error_partial>OpenSearch returned partial results. Complete export is unavailable.</analytics_error_partial>
+  <analytics_error_provider_forbidden>OpenSearch denied access. Check API permissions.</analytics_error_provider_forbidden>
+  <analytics_error_provider_failed>The source did not respond successfully. Retry or check the connection.</analytics_error_provider_failed>
+  <analytics_error_invalid>Invalid input. Please review the values.</analytics_error_invalid>
+  <analytics_error_forbidden>You do not have permission for this source or action.</analytics_error_forbidden>
+  <analytics_error_disabled>This source is disabled.</analytics_error_disabled>
+  <analytics_error_conflict>The configuration changed. Reload the page.</analytics_error_conflict>
+  <analytics_error_cursor>The detail cursor expired or belongs to different filters. Reopen details.</analytics_error_cursor>
+  <analytics_error_storage>Local storage is unavailable.</analytics_error_storage>
+  <analytics_error_configuration>The source configuration is incomplete or invalid.</analytics_error_configuration>
+  <analytics_error_export_limit>Three exports are already active for this account. Please wait.</analytics_error_export_limit>
+  <analytics_error_export_pending>This export is not ready yet.</analytics_error_export_pending>
+  <analytics_error_export_failed>The export could not be completed.</analytics_error_export_failed>
+  <analytics_error_not_found>The requested record is unavailable.</analytics_error_not_found>
+  <analytics_error_method>This request method is not allowed.</analytics_error_method>
+  <analytics_error_csrf>The session expired. Reload the page.</analytics_error_csrf>
+  <analytics_error_confirmation>Explicitly confirm the change.</analytics_error_confirmation>
+<analytics_col_price>Price</analytics_col_price>
+<analytics_error_sales_unavailable>Sales quantity unavailable: matching order events or mappings are missing.</analytics_error_sales_unavailable>
+<analytics_preview_notice>Archived architecture proposal. The implemented dashboard is available through Analytics; this reference page runs no analytics queries.</analytics_preview_notice>
+<analytics_schema_description>Archived schema proposal. Current SQL schema 3 and its actual columns are described in the operational documentation.</analytics_schema_description>
+<analytics_error_demand_partial>Only one demand source is available; the other signal remains unknown.</analytics_error_demand_partial>
+</translations>

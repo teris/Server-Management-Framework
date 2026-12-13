@@ -6,9 +6,10 @@ namespace Smf\WebUi\Core;
 final class Auth
 {
     private const PERMISSIONS = [
-        'viewer' => ['view'],
-        'operator' => ['view', 'operate'],
-        'admin' => ['view', 'operate', 'raw', 'configure'],
+        'viewer' => ['view', 'analytics'],
+        'operator' => ['view', 'operate', 'analytics'],
+        'admin' => ['view', 'operate', 'raw', 'configure', 'users', 'analytics'],
+        'analytics' => ['analytics'],
     ];
 
     public function __construct(private readonly array $users, private readonly string $stateDirectory) {}
@@ -26,14 +27,38 @@ final class Auth
         $record = $this->users[$user] ?? [];
         $role = $record['role'] ?? '';
         $hash = $record['password_hash'] ?? '';
-        return isset(self::PERMISSIONS[$role]) && is_string($hash)
-            && hash_equals($_SESSION['credential'] ?? '', hash('sha256', $hash))
+        return isset(self::PERMISSIONS[$role]) && is_string($hash) && ($record['enabled'] ?? true) === true
+            && hash_equals($_SESSION['credential'] ?? '', self::credential($record))
             ? $role : null;
     }
 
     public function allows(string $permission): bool
     {
         return in_array($permission, self::PERMISSIONS[$this->role()] ?? [], true);
+    }
+
+    public static function permissions(): array
+    {
+        return self::PERMISSIONS;
+    }
+
+    public function username(): string
+    {
+        return $this->role() === null ? '' : (string) ($_SESSION['user'] ?? '');
+    }
+
+    public static function credential(array $record): string
+    {
+        $value = $record['password_hash'] ?? '';
+        if (isset($record['session_version'])) $value .= "\0" . $record['session_version'];
+        return hash('sha256', $value);
+    }
+
+    public function adoptCredential(array $record): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['credential'] = self::credential($record);
+        unset($_SESSION['resource_draft'], $_SESSION['hosting_cloud_draft'], $_SESSION['connection_draft'], $_SESSION['resource_action'], $_SESSION['management_drafts'], $_SESSION['community_plans'], $_SESSION['query_draft']);
     }
 
     public function login(mixed $username, mixed $password, string $address): bool
@@ -68,13 +93,13 @@ final class Auth
             $hash = $record['password_hash'] ?? null;
             $fallback = '$2y$10$VYieESruTmq5bQzCyzGrtOxKqWNjPs1JHQrj86EyQbgUW3M7kCxvi';
             $matches = password_verify($password, is_string($hash) ? $hash : $fallback);
-            if (!$matches || !is_string($hash) || !isset(self::PERMISSIONS[$record['role'] ?? ''])) {
+            if (!$matches || !is_string($hash) || !isset(self::PERMISSIONS[$record['role'] ?? '']) || ($record['enabled'] ?? true) !== true) {
                 return false;
             }
             session_regenerate_id(true);
             $_SESSION = [
                 'user' => $username,
-                'credential' => hash('sha256', $hash),
+                'credential' => self::credential($record),
                 'last_seen' => time(),
             ];
             return true;

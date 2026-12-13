@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Proxmox VE</module_title>
+  <module_description>Virtuelle Maschinen, Linux-Container und Serverressourcen.</module_description>
+  <workspace_description>Virtuelle Maschinen, Linux-Container und Serverressourcen.</workspace_description>
+  <operation_list_nodes>Nodes anzeigen</operation_list_nodes>
+  <operation_node_status>Node Status</operation_node_status>
+  <operation_list_qemu>Virtuelle Maschinen anzeigen</operation_list_qemu>
+  <operation_create_qemu>Virtuelle Maschinen erstellen</operation_create_qemu>
+  <operation_get_qemu>Virtuelle Maschinen anzeigen</operation_get_qemu>
+  <operation_update_qemu>Virtuelle Maschinen ändern</operation_update_qemu>
+  <operation_delete_qemu>Virtuelle Maschinen löschen</operation_delete_qemu>
+  <operation_start_qemu>Virtuelle Maschinen starten</operation_start_qemu>
+  <operation_stop_qemu>Virtuelle Maschinen stoppen</operation_stop_qemu>
+  <operation_shutdown_qemu>Virtuelle Maschinen herunterfahren</operation_shutdown_qemu>
+  <operation_reboot_qemu>Virtuelle Maschinen neu starten</operation_reboot_qemu>
+  <operation_suspend_qemu>Virtuelle Maschinen anhalten</operation_suspend_qemu>
+  <operation_resume_qemu>Virtuelle Maschinen fortsetzen</operation_resume_qemu>
+  <operation_list_lxc>LXC-Container anzeigen</operation_list_lxc>
+  <operation_create_lxc>LXC-Container erstellen</operation_create_lxc>
+  <operation_get_lxc>LXC-Container anzeigen</operation_get_lxc>
+  <operation_update_lxc>LXC-Container ändern</operation_update_lxc>
+  <operation_delete_lxc>LXC-Container löschen</operation_delete_lxc>
+  <operation_start_lxc>LXC-Container starten</operation_start_lxc>
+  <operation_stop_lxc>LXC-Container stoppen</operation_stop_lxc>
+  <operation_shutdown_lxc>LXC-Container herunterfahren</operation_shutdown_lxc>
+  <operation_reboot_lxc>LXC-Container neu starten</operation_reboot_lxc>
+  <operation_suspend_lxc>LXC-Container anhalten</operation_suspend_lxc>
+  <operation_resume_lxc>LXC-Container fortsetzen</operation_resume_lxc>
+  <operation_list_storage>Speicher anzeigen</operation_list_storage>
+  <operation_get_storage>Speicher anzeigen</operation_get_storage>
+  <operation_create_storage>Speicher erstellen</operation_create_storage>
+  <operation_update_storage>Speicher ändern</operation_update_storage>
+  <operation_delete_storage>Speicher löschen</operation_delete_storage>
+  <operation_list_network>Netzwerk anzeigen</operation_list_network>
+  <operation_get_network>Netzwerk anzeigen</operation_get_network>
+  <operation_create_network>Netzwerk erstellen</operation_create_network>
+  <operation_update_network>Netzwerk ändern</operation_update_network>
+  <operation_delete_network>Netzwerk löschen</operation_delete_network>
+  <operation_list_users>Benutzer anzeigen</operation_list_users>
+  <operation_get_users>Benutzer anzeigen</operation_get_users>
+  <operation_create_users>Benutzer erstellen</operation_create_users>
+  <operation_update_users>Benutzer ändern</operation_update_users>
+  <operation_delete_users>Benutzer löschen</operation_delete_users>
+  <operation_get_token>Token anzeigen</operation_get_token>
+  <operation_create_token>Token erstellen</operation_create_token>
+  <operation_update_token>Token ändern</operation_update_token>
+  <operation_delete_token>Token löschen</operation_delete_token>
+  <operation_list_tokens>Tokens anzeigen</operation_list_tokens>
+  <operation_backup>Backup</operation_backup>
+  <operation_list_backups>Backups anzeigen</operation_list_backups>
+  <operation_list_backup_jobs>Backup Jobs anzeigen</operation_list_backup_jobs>
+  <operation_get_backup_jobs>Backup Jobs anzeigen</operation_get_backup_jobs>
+  <operation_create_backup_jobs>Backup Jobs erstellen</operation_create_backup_jobs>
+  <operation_update_backup_jobs>Backup Jobs ändern</operation_update_backup_jobs>
+  <operation_delete_backup_jobs>Backup Jobs löschen</operation_delete_backup_jobs>
+  <pve_task_invalid>Ungültiger Task oder ungültige Zeilenposition.</pve_task_invalid>
+  <pve_task_running>Task läuft</pve_task_running>
+  <pve_task_completed>Task erfolgreich abgeschlossen</pve_task_completed>
+  <pve_task_failed>Task mit Fehler beendet</pve_task_failed>
+  <pve_task_unknown>Task-Zustand unbekannt</pve_task_unknown>
+  <pve_task_auto>Automatisch aktualisieren</pve_task_auto>
+  <pve_task_refresh>Log aktualisieren</pve_task_refresh>
+  <pve_task_error>Task-Log konnte nicht gelesen werden.</pve_task_error>
+  <pve_task_limit>Es werden bis zu 200 Zeilen pro Abruf nachgeladen; die Anzeige behält höchstens 1 MiB. Zugangsdaten-Zuweisungen werden redigiert.</pve_task_limit>
+  <pve_task_finished>Automatische Abfragen beendet</pve_task_finished>
+  <pve_task_hidden>Im Hintergrund pausiert</pve_task_hidden>
+  <pve_task_paused>Aktualisierung pausiert</pve_task_paused>
+  <pve_task_polling>Aktualisierung alle 5 Sekunden</pve_task_polling>
+  <pve_snapshot_exists>Dieser Snapshot-Name existiert bereits oder ist reserviert.</pve_snapshot_exists>
+  <pve_snapshots_empty>Noch keine Snapshots vorhanden.</pve_snapshots_empty>
+  <pve_bulk_title>Gäste gemeinsam steuern</pve_bulk_title>
+  <pve_bulk_impact>Prüfe alle ausgewählten Gäste. Stoppen schaltet hart aus und kann ungespeicherte Daten verlieren. Es gibt keinen automatischen Rollback.</pve_bulk_impact>
+  <pve_bulk_results>Ergebnis je Gast</pve_bulk_results>
+  <pve_bulk_invalid>Wähle 1–50 sichtbare Gäste und eine gültige Aktion.</pve_bulk_invalid>
+  <pve_bulk_template>Templates können nicht gestartet oder gestoppt werden.</pve_bulk_template>
+  <pve_bulk_start>Ausgewählte Gäste starten</pve_bulk_start>
+  <pve_bulk_stop>Ausgewählte Gäste hart stoppen</pve_bulk_stop>
+  <pve_bulk_execute>Sammelaktion ausführen</pve_bulk_execute>
+  <pve_bulk_accepted>Vom Provider angenommen</pve_bulk_accepted>
+  <pve_bulk_failed>Fehlgeschlagen – Bestand prüfen</pve_bulk_failed>
+  <pve_bulk_skipped>Zustand passt nicht mehr – übersprungen</pve_bulk_skipped>
+  <pve_bulk_select_visible>Sichtbare Gäste auswählen</pve_bulk_select_visible>
+  <pve_bulk_count>{count} sichtbare Gäste ausgewählt</pve_bulk_count>
+  <pve_bulk_help>Nur ausgewählte, aktuell sichtbare Zeilen werden übernommen (maximal 50). Die nächste Seite prüft Ziele und zeigt die gemeinsame Bestätigung.</pve_bulk_help>
+  <pve_bulk_select_guest>Gast {id} auswählen</pve_bulk_select_guest>
+  <pve_retry>Erneut vorbereiten</pve_retry>
+  <pve_retry_failed_only>Nur fehlgeschlagene, abgeschlossene Jobs können erneut vorbereitet werden.</pve_retry_failed_only>
+  <pve_retry_unavailable>Für diesen Job ist keine sichere Wiederholungsvorlage vorhanden. Bereite bei Bedarf eine neue Installation vor.</pve_retry_unavailable>
+  <pve_retry_impact>Der fehlgeschlagene Lauf kann bereits Ressourcen verändert haben. Prüfe den Bestand und gegebenenfalls eine neue Container-ID. Skript und Parameter werden erneut geprüft; Zugangsdaten und Fingerabdruck sind neu einzugeben.</pve_retry_impact>
+  <pve_retry_prepare>Neuen Review öffnen</pve_retry_prepare>
+</translations>

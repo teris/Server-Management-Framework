@@ -1,0 +1,174 @@
+{
+  "status": "proposal_only",
+  "target_schema_version": 3,
+  "current_schema_version": 2,
+  "storage": "Existing DatabaseManager / PortablePDO; JSON stored as TEXT; timestamps as BIGINT Unix UTC; MySQL utf8mb4_bin",
+  "tables": {
+    "webui_analytics_tenants": {
+      "columns": {
+        "id": "VARCHAR(64)",
+        "name": "VARCHAR(120)",
+        "enabled": "INTEGER (0 or 1)",
+        "revision": "INTEGER",
+        "created_at": "BIGINT",
+        "updated_at": "BIGINT"
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "webui_analytics_memberships": {
+      "columns": {
+        "tenant_id": "VARCHAR(64)",
+        "username": "VARCHAR(128)",
+        "role": "VARCHAR(24): viewer | analyst | manager",
+        "revision": "INTEGER",
+        "created_at": "BIGINT"
+      },
+      "primary_key": [
+        "tenant_id",
+        "username"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id"
+          ],
+          "references": "webui_analytics_tenants(id)"
+        }
+      ]
+    },
+    "webui_analytics_sources": {
+      "columns": {
+        "tenant_id": "VARCHAR(64)",
+        "id": "VARCHAR(64)",
+        "name": "VARCHAR(120)",
+        "system_type": "VARCHAR(64)",
+        "provider_id": "VARCHAR(32): opensearch",
+        "enabled": "INTEGER (0 or 1)",
+        "revision": "INTEGER",
+        "config_json": "TEXT",
+        "validation_json": "TEXT",
+        "updated_at": "BIGINT"
+      },
+      "primary_key": [
+        "tenant_id",
+        "id"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id"
+          ],
+          "references": "webui_analytics_tenants(id)"
+        }
+      ]
+    },
+    "webui_analytics_dashboards": {
+      "columns": {
+        "tenant_id": "VARCHAR(64)",
+        "source_id": "VARCHAR(64)",
+        "username": "VARCHAR(128)",
+        "revision": "INTEGER",
+        "layout_json": "TEXT",
+        "filters_json": "TEXT",
+        "updated_at": "BIGINT"
+      },
+      "primary_key": [
+        "tenant_id",
+        "source_id",
+        "username"
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "source_id"
+          ],
+          "references": "webui_analytics_sources(tenant_id,id)"
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "username"
+          ],
+          "references": "webui_analytics_memberships(tenant_id,username)"
+        }
+      ]
+    },
+    "webui_analytics_exports": {
+      "columns": {
+        "id": "VARCHAR(32)",
+        "tenant_id": "VARCHAR(64)",
+        "source_id": "VARCHAR(64)",
+        "username": "VARCHAR(128)",
+        "source_revision": "INTEGER",
+        "widget_id": "VARCHAR(64)",
+        "state": "VARCHAR(24): queued | running | ready | failed | expired",
+        "request_json": "TEXT",
+        "cursor_json": "TEXT",
+        "file_ref": "VARCHAR(64)",
+        "rows_written": "BIGINT",
+        "created_at": "BIGINT",
+        "expires_at": "BIGINT"
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "state",
+          "created_at"
+        ],
+        [
+          "tenant_id",
+          "username",
+          "expires_at"
+        ]
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "tenant_id",
+            "source_id"
+          ],
+          "references": "webui_analytics_sources(tenant_id,id)"
+        },
+        {
+          "columns": [
+            "tenant_id",
+            "username"
+          ],
+          "references": "webui_analytics_memberships(tenant_id,username)"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "No SQL migration applied in this design phase.",
+    "Existing local user JSON remains authoritative; username references require cleanup on account deletion.",
+    "Membership/source/tenant checks precede every query, cache hit, cursor operation and download.",
+    "Cache, cursor and export keys must include tenant, source, owner/permissions, configuration revision, filters and widget parameters."
+  ],
+  "authentication_proposal": {
+    "preserve_roles": [
+      "admin",
+      "operator",
+      "viewer"
+    ],
+    "additional_role": "analytics",
+    "analytics_role_scope": [
+      "authorized analytics sources",
+      "own profile",
+      "own dashboard preferences"
+    ],
+    "tenant_membership_required": true,
+    "existing_auth_components": [
+      "Auth",
+      "UserStore",
+      "create-user.php",
+      "webui-users.schema.json"
+    ],
+    "global_infrastructure_access_for_analytics_role": false
+  }
+}

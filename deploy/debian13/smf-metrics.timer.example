@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect SMF infrastructure metrics every five seconds after collection
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=5s
+AccuracySec=1s
+Unit=smf-metrics.service
+
+[Install]
+WantedBy=timers.target

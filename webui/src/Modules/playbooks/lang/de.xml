@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Playbooks</module_title>
+  <module_description>Einzeln bestätigte Abläufe über aktivierte Dienste.</module_description>
+  <pb_description>Dienste bewusst kombinieren, jeden Schritt prüfen und Fehler nachvollziehen.</pb_description>
+  <pb_new>Neue Vorlage</pb_new>
+  <pb_template>LXC mit DNS und optionaler Zertifikatsprüfung</pb_template>
+  <pb_step>Schritt {step}</pb_step>
+  <pb_dns>DNS-Provider</pb_dns>
+  <pb_zone>Vorhandene DNS-Zone</pb_zone>
+  <pb_domain>Vollständiger DNS-Name</pb_domain>
+  <pb_certificate>Zertifikatsbestand anschließend abfragen</pb_certificate>
+  <pb_certificate_help>Optional: benötigt den aktivierten, verbundenen Let’s-Encrypt-Provider. Es wird nur der Bestand abgefragt – keine Ausstellung und keine Gültigkeitsbewertung.</pb_certificate_help>
+  <pb_choose_help>Wähle zuerst Node und einen DNS-fähigen Provider. Unterstützt sind aktivierte ISPConfig- und OVH-Verbindungen.</pb_choose_help>
+  <pb_missing_providers>Blockiert: Proxmox und mindestens ein DNS-fähiger Provider müssen eingerichtet und aktiviert sein. Vor dem Start werden alle gewählten Dienste lesend geprüft.</pb_missing_providers>
+  <pb_preflight>Verbindungsprüfung</pb_preflight>
+  <pb_disabled>Das Playbooks-Modul ist deaktiviert.</pb_disabled>
+  <pb_choose_dns>Wähle einen aktivierten DNS-Provider.</pb_choose_dns>
+  <pb_dependencies_failed>Start bzw. nächster Schritt blockiert: Nicht alle benötigten Provider sind aktiviert und erfolgreich verbunden.</pb_dependencies_failed>
+  <pb_provider_failed>Der Provider-Aufruf wurde nicht erfolgreich bestätigt.</pb_provider_failed>
+  <pb_zone_invalid>Die Zone ist nicht verfügbar, wurde geändert oder passt nicht zum DNS-Namen.</pb_zone_invalid>
+  <pb_invalid>Prüfe die Eingaben für dieses Playbook.</pb_invalid>
+  <pb_static_ip>Für den DNS-Eintrag ist eine statische IPv4-Adresse mit Präfix am LXC erforderlich.</pb_static_ip>
+  <pb_dns_exists>Ein passender A-Eintrag existiert bereits. Er wird nicht automatisch überschrieben.</pb_dns_exists>
+  <pb_not_found>Dieses Playbook ist nicht verfügbar oder gehört nicht zu diesem Konto.</pb_not_found>
+  <pb_conflict>Der Lauf oder die Konfiguration wurde geändert. Lade die Seite neu und prüfe den aktuellen Schritt.</pb_conflict>
+  <pb_task_unknown>Die LXC-Anfrage wurde angenommen, aber kein verifizierbarer Task geliefert. Prüfe den Bestand.</pb_task_unknown>
+  <pb_step_failed>Der Schritt ist fehlgeschlagen oder sein Ergebnis ist unklar. Prüfe die bereits angelegten Ressourcen; es wird nicht automatisch wiederholt.</pb_step_failed>
+  <pb_state_ready>Bereit zur Bestätigung</pb_state_ready>
+  <pb_state_waiting>Wartet auf Proxmox-Task</pb_state_waiting>
+  <pb_state_running>Anfrage läuft / Ergebnis noch unklar</pb_state_running>
+  <pb_state_failed>Angehalten nach Fehler</pb_state_failed>
+  <pb_state_completed>Abgeschlossen</pb_state_completed>
+  <pb_step_0>LXC erstellen (nicht automatisch starten)</pb_step_0>
+  <pb_step_1>DNS-A-Eintrag anlegen</pb_step_1>
+  <pb_step_2>Zertifikatsbestand abfragen</pb_step_2>
+  <pb_step_impact>Nur dieser Schritt wird ausgeführt. Vorhandene Ressourcen werden nicht automatisch zurückgerollt.</pb_step_impact>
+  <pb_ovh_impact>Der A-Eintrag wird angelegt und die OVH-Zone veröffentlicht. Dabei können auch andere ausstehende Änderungen dieser Zone veröffentlicht werden.</pb_ovh_impact>
+  <pb_execute_step>Diesen Schritt ausführen</pb_execute_step>
+  <pb_waiting_help>DNS bleibt gesperrt, bis der Proxmox-Erstellungstask erfolgreich abgeschlossen ist.</pb_waiting_help>
+  <pb_poll>Task-Status prüfen</pb_poll>
+  <pb_failure_help>Kein automatischer Retry oder Rollback. Prüfe Provider und Ressourcen, bevor du einen neuen Lauf mit passenden IDs vorbereitest.</pb_failure_help>
+  <pb_complete>Die bestätigten Schritte sind abgeschlossen. DNS-Verteilung und Dienst-Erreichbarkeit werden nicht automatisch bestätigt.</pb_complete>
+  <pb_review_help>Dieser Review startet zunächst nur den lokalen Lauf. Jeder API-Schreibschritt benötigt danach eine eigene Bestätigung.</pb_review_help>
+  <pb_no_rollback>Neue Ressourcen werden bei späteren Fehlern nicht automatisch gelöscht.</pb_no_rollback>
+  <pb_start>Geprüften Lauf starten</pb_start>
+  <pb_runs>Eigene Läufe (24 Stunden)</pb_runs>
+  <pb_no_zones>Keine auswählbare DNS-Zone. Richte eine Zone im gewählten Provider ein und prüfe die API-Leserechte.</pb_no_zones>
+  <pb_public_key_supplied>Öffentlicher Schlüssel hinterlegt</pb_public_key_supplied>
+  <pb_rootfs>Systemlaufwerk</pb_rootfs>
+  <pb_network>Netzwerkkonfiguration</pb_network>
+</translations>

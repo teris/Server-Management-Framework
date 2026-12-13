@@ -16,7 +16,10 @@ final class ProviderController
         if ($submitted) {
             try {
                 $selected = View::text('operation');
-                $operation = $operations[$selected] ?? throw new \InvalidArgumentException('Operation nicht verfügbar.');
+                $operation = $operations[$selected] ?? throw new \RuntimeException('operation_unavailable');
+                if ($operation['method'] !== 'GET' && !($operation['read_only'] ?? false)) {
+                    ActionPolicy::write($auth);
+                }
                 $payload = ($operation['body'] ?? false) ? View::object('payload') : [];
                 if ($operation['method'] === 'RPC') {
                     $response = $provider->rpc($operation['path'], $payload);
@@ -25,7 +28,7 @@ final class ProviderController
                     $path = preg_replace_callback('/\{([a-z_]+)\}/', static function (array $match) use ($params): string {
                         $value = $params[$match[1]] ?? null;
                         if ((!is_string($value) && !is_int($value)) || in_array((string) $value, ['', '.', '..'], true)) {
-                            throw new \InvalidArgumentException('Pfadparameter fehlt oder ist ungültig: ' . $match[1]);
+                            throw new \RuntimeException('resource_validation');
                         }
                         return rawurlencode((string) $value);
                     }, $operation['path']);
@@ -33,10 +36,12 @@ final class ProviderController
                     $response = $provider->request($operation['method'], $path,
                         ($operation['body'] ?? false) ? $payload : null, $query + ($operation['query'] ?? []));
                 }
-            } catch (\InvalidArgumentException | \JsonException $exception) {
-                $error = $exception->getMessage();
+                ReadCache::clear();
+            } catch (\InvalidArgumentException | \JsonException | \RuntimeException $exception) {
+                $error = View::error($exception);
+                http_response_code(400);
             }
         }
-        require $route['directory'] . '/view.php';
+        require dirname(__DIR__) . '/Modules/provider-view.php';
     }
 }

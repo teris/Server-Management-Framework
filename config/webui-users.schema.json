@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SMF local WebUI accounts",
+  "type": "object",
+  "propertyNames": {
+    "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+  },
+  "additionalProperties": {
+    "type": "object",
+    "required": [
+      "role",
+      "password_hash"
+    ],
+    "properties": {
+      "role": {
+        "enum": [
+          "admin",
+          "operator",
+          "viewer",
+          "analytics"
+        ]
+      },
+      "password_hash": {
+        "type": "string",
+        "description": "Server-side hash only; new passwords follow SMF_WEBUI_PASSWORD_MIN_LENGTH (default 12, range 12–72 bytes). Never store plaintext passwords here.",
+        "minLength": 20,
+        "maxLength": 255
+      },
+      "enabled": {
+        "type": "boolean",
+        "default": true
+      },
+      "session_version": {
+        "type": "string",
+        "description": "Rotated on password/role/status changes and profile session revocation. Optional for legacy accounts; revoking other sessions keeps the initiating session authenticated.",
+        "pattern": "^[a-f0-9]{32}$"
+      },
+      "display_name": {
+        "type": "string",
+        "maxLength": 120
+      },
+      "email": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          {
+            "const": ""
+          }
+        ]
+      },
+      "timezone": {
+        "type": "string",
+        "default": "Europe/Berlin"
+      }
+    },
+    "additionalProperties": true
+  }
+}

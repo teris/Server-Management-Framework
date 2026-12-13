@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Portainer</module_title>
+  <module_description>Umgebungen, Container und Compose-Stacks.</module_description>
+  <workspace_description>Umgebungen, Container und Compose-Stacks.</workspace_description>
+  <operation_list_containers>Container anzeigen</operation_list_containers>
+  <operation_get_containers>Container anzeigen</operation_get_containers>
+  <operation_create_containers>Container erstellen</operation_create_containers>
+  <operation_update_containers>Container ändern</operation_update_containers>
+  <operation_delete_containers>Container löschen</operation_delete_containers>
+  <operation_list_images>Images anzeigen</operation_list_images>
+  <operation_get_images>Images anzeigen</operation_get_images>
+  <operation_create_images>Images erstellen</operation_create_images>
+  <operation_delete_images>Images löschen</operation_delete_images>
+  <operation_list_volumes>Volumes anzeigen</operation_list_volumes>
+  <operation_get_volumes>Volumes anzeigen</operation_get_volumes>
+  <operation_create_volumes>Volumes erstellen</operation_create_volumes>
+  <operation_update_volumes>Volumes ändern</operation_update_volumes>
+  <operation_delete_volumes>Volumes löschen</operation_delete_volumes>
+  <operation_list_networks>Netzwerke anzeigen</operation_list_networks>
+  <operation_get_networks>Netzwerke anzeigen</operation_get_networks>
+  <operation_create_networks>Netzwerke erstellen</operation_create_networks>
+  <operation_delete_networks>Netzwerke löschen</operation_delete_networks>
+  <operation_start_container>Container starten</operation_start_container>
+  <operation_stop_container>Container stoppen</operation_stop_container>
+  <operation_restart_container>Container neu starten</operation_restart_container>
+  <operation_kill_container>Kill Container</operation_kill_container>
+  <operation_pause_container>Container pausieren</operation_pause_container>
+  <operation_unpause_container>Container fortsetzen</operation_unpause_container>
+  <operation_container_logs>Container Logs</operation_container_logs>
+  <operation_pull_image>Image herunterladen</operation_pull_image>
+  <operation_connect_network>Netzwerk verbinden</operation_connect_network>
+  <operation_disconnect_network>Netzwerk trennen</operation_disconnect_network>
+  <operation_version>Version</operation_version>
+  <operation_list_environments>Umgebungen anzeigen</operation_list_environments>
+  <operation_get_environments>Umgebungen anzeigen</operation_get_environments>
+  <operation_create_environments>Umgebungen erstellen</operation_create_environments>
+  <operation_update_environments>Umgebungen ändern</operation_update_environments>
+  <operation_delete_environments>Umgebungen löschen</operation_delete_environments>
+  <operation_list_stacks>Stacks anzeigen</operation_list_stacks>
+  <operation_get_stacks>Stacks anzeigen</operation_get_stacks>
+  <operation_create_stacks>Stacks erstellen</operation_create_stacks>
+  <operation_update_stacks>Stacks ändern</operation_update_stacks>
+  <operation_delete_stacks>Stacks löschen</operation_delete_stacks>
+  <operation_redeploy_stack>Stack neu bereitstellen</operation_redeploy_stack>
+  <operation_stack_file>Stack File</operation_stack_file>
+  <operation_tag_image>Image markieren</operation_tag_image>
+</translations>

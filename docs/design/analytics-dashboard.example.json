@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "revision": 1,
+  "filters": {
+    "period": "last_7_days",
+    "category": null,
+    "manufacturer": null,
+    "sku": null
+  },
+  "widgets": [
+    {
+      "instance_id": "widget-01",
+      "type": "top_search_terms",
+      "enabled": true,
+      "width": 4,
+      "position": 0,
+      "params": {
+        "limit": 10,
+        "chart": "bar",
+        "dataset": "searches"
+      }
+    },
+    {
+      "instance_id": "widget-02",
+      "type": "stock_demand_alerts",
+      "enabled": true,
+      "width": 6,
+      "position": 1,
+      "params": {
+        "minimum_stock": 5,
+        "minimum_searches": 20,
+        "minimum_sales": 10,
+        "demand_mode": "either"
+      }
+    }
+  ]
+}

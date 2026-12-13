@@ -1,5 +1,7 @@
 # WebUI
 
+Die gemeinsame Verwaltungsoberfläche bietet Infrastrukturübersicht, Proxmox-/Portainer-Bestandslisten und geführte Ressourcenabläufe sowie ISPConfig-/Nextcloud-Arbeitsbereiche. Die vollständige Anleitung und Core-Referenz stehen auf [Deutsch](de/workspace.html) und [Englisch](en/workspace.html); Hosting-/Cloud-Assistenten unter [DE](de/hosting-cloud.html) / [EN](en/hosting-cloud.html).
+
 Der Dokumentenstamm ist `webui/public/`. Die Anwendung verwendet eine PHP-Session, CSRF-Tokens und drei Rollen. Der mitgelieferte Entwicklungsserver eignet sich für den lokalen Start aus dem Repository-Root. In einer dauerhaft betriebenen Installation liefert der Webserver das Verzeichnis über HTTPS aus. Hinter einem TLS-Reverse-Proxy setzt man `SMF_WEBUI_SECURE_COOKIE=1`.
 
 | Rolle | Provider lesen | Provider-Aktionen schreiben | Raw-API, Einrichtung und Konfiguration |
@@ -14,20 +16,34 @@ Der Dokumentenstamm ist `webui/public/`. Die Anwendung verwendet eine PHP-Sessio
 | --- | --- |
 | `SMF_WEBUI_USERS_FILE` | `config/webui-users.json` |
 | `SMF_PROVIDERS_CONFIG` | `config/providers.json` |
-| `SMF_WEBUI_STATE_DIR` | `var/webui` für die Anmeldebegrenzung |
+| `SMF_WEBUI_STATE_DIR` | `var/webui` für Anmeldebegrenzung und standardmäßige SQLite-Datei |
 | `SMF_WEBUI_SECURE_COOKIE` | Secure-Cookie bei direkt erkanntem HTTPS |
+| `SMF_WEBUI_LANGUAGE` | `de`, alternativ `en`; XML für Core und Module |
+| `SMF_WEBUI_CACHE_TTL` | `30`, auf 1–300 Sekunden begrenzt; Aktualisieren umgeht den Lesecache |
+| `SMF_WEBUI_READ_ONLY` | `1`; ausschließlich `0` erlaubt bestätigte Provider-Änderungen |
+| `SMF_WEBUI_DB_DSN` | `sqlite:STATE/webui.sqlite3`, alternativ `mysql:` oder `pgsql:` |
+| `SMF_WEBUI_DB_USER` / `SMF_WEBUI_DB_PASSWORD` | optionale private SQL-Zugangsdaten |
 
-Der Einrichtungsassistent bearbeitet pro Provider Status, Basis-URL, Authentifizierung und TLS. Der Konfigurationseditor bearbeitet die vollständige JSON-Datei. Beide prüfen beim Speichern die Konfiguration und verhindern, dass ein paralleler Schreibvorgang still überschrieben wird. Ein Provider erscheint nach erfolgreicher lokaler Konfigurationsprüfung. Seine Erreichbarkeit und Rechte lassen sich über die jeweiligen Statusoperationen prüfen.
+Der Einrichtungsassistent führt durch Dienstwahl, Adresse und Zugangsdaten, lesenden Verbindungstest und bestätigtes Speichern. Neue Passwörter werden nicht in die Vorschau übernommen; leere Zugangsfelder behalten vorhandene Werte. Der Konfigurationseditor bearbeitet die vollständige JSON-Datei nach Bestätigung. Beide verhindern das stille Überschreiben paralleler Änderungen. Deaktivierte Provider werden nicht geladen oder geroutet. Proxmox-Listen können trotz erfolgreicher Anmeldung durch fehlende Audit-Rechte leer sein; die Oberfläche prüft bei leeren Listen optional die sichtbaren Berechtigungen und erklärt Einschränkungen. Fehlende Pflichtoptionen sperren den nächsten Entwurfsschritt.
+
+PortablePDO/PortableStatement speichern lokale Einstellungen und Aktivitätsmetadaten über DatabaseManager. Die Anwendung lädt die SQL-Datei bei fehlender oder geänderter schema_signature; unveränderte Anfragen wiederholen kein DDL. Zur Erstinstallation/Schemaaktualisierung benötigt die Verbindung CREATE-Rechte, im laufenden Betrieb DML-Rechte. Benutzer- und Provider-Geheimnisse bleiben in den privaten JSON-Dateien. Im Lesemodus sind Entwürfe und Vorschauen möglich; Provider-Änderungen bleiben serverseitig gesperrt. Schreibende Abläufe prüfen Rolle, CSRF, Bestätigung und zeitlich begrenzte, einmalig verwendbare Entwürfe. Anfragen an bestehende Produktivdienste werden für die Entwicklung ausschließlich lesend geprüft.
 
 Die Raw-API-Konsole verwendet die konfigurierten Zugangsdaten und erreicht die konfigurierte Basis-URL. `RPC` wird mit einem Methodennamen wie `client_get` oder `server/list` statt mit einem URL-Pfad verwendet. Für HTTP können Query und Header als JSON-Objekt eingegeben werden. Das Payload-Feld akzeptiert JSON mit der Kodierung des Providers oder bereits serialisierten Text. Administratoren sind vertrauenswürdige Infrastrukturverwalter, weil sie die Zielsysteme und Zugangsdaten festlegen und beliebige Provider-Operationen ausführen können.
 
 ## Module entwickeln
 
-Die Module liegen in `webui/src/Modules/` und sind über `webui/modules` auch am alternativen Modulpfad erreichbar. Jedes Modul enthält `module.json`, `routes.php`, `controller.php` und `view.php`.
+Die Module liegen in `webui/src/Modules/` und sind über `webui/modules` auch am alternativen Modulpfad erreichbar. Jedes Modul enthält `module.json`, `routes.php`, `controller.php`, `view.php` und `lang/de.xml` / `lang/en.xml`.
 
 1. Setze im Manifest eine eindeutige `id`, `label`, `permission` und beim Provider-Modul die SDK-`provider`-ID.
 2. Gib aus `routes.php` den lokalen Controller des Moduls zurück. Der Loader lädt die Route nur bei passender Rolle und einer vorhandenen Providerinstanz.
-3. Verwende im Controller die injizierte `provider_instance` und den gemeinsamen Katalog. Die Provider-Menüs filtern Operationen anhand der Rolle sowie der konfigurierten Protokolle und optionalen Zugangsdaten.
-4. Escapiere Providerwerte mit `View::escape()`. Formulare für Provideraufrufe und Zustandsänderungen verwenden `POST` und `Csrf::field()`. Der Einstiegspunkt prüft das Token vor der Controller-Ausführung.
+3. Übersetze alle sichtbaren Texte mit `t()` / `View::t()` und Modul-XML. Verwende im Controller die injizierte `provider_instance` und den gemeinsamen Katalog. Die Provider-Menüs filtern Operationen anhand der Rolle sowie der konfigurierten Protokolle und optionalen Zugangsdaten.
+4. Escapiere Providerwerte mit `View::escape()`. Formulare für Provideraufrufe und Zustandsänderungen verwenden `POST` und `Csrf::field()`. Der Einstiegspunkt prüft das Token vor der Controller-Ausführung. Schreibpfade müssen zusätzlich `ActionPolicy::write()` und einen passenden einmaligen Bestätigungsentwurf verwenden.
 
 Ergänze bei neuen Fachmethoden den [Operationskatalog](../sdk/spec/operations.json) und die Implementierungen und Tests der SDKs.
+
+
+## Benutzer, Profil und Performance
+
+Administratoren verwalten lokale WebUI-Benutzer in der Navigation. Alle Benutzer bearbeiten unter Mein Profil ihren Anzeigenamen, Kontaktadresse, Sprache, Zeitzone und ihr Passwort. Gesperrte Konten und geänderte Rollen/Passwörter widerrufen bestehende Sitzungen; eigene Passwortänderungen erhalten die aktuelle Sitzung. Die private Benutzerdatei bleibt kompatibel und wird atomar mit Revisionsprüfung geschrieben. Details und Kontoschema: [DE](de/accounts-performance.html) / [EN](en/accounts-performance.html).
+
+Das Dashboard lädt Providerdaten asynchron. Ein privater Lesecache unter SMF_WEBUI_STATE_DIR vermeidet wiederholte API-Aufrufe über Sitzungen hinweg. POST und finale Zielprüfungen umgehen ihn, Provider-Änderungen invalidieren ihn. Provider-Abfragen halten die Sitzungssperre nicht während der Navigation. Schreiben lässt sich mit SMF_WEBUI_READ_ONLY=0 freigeben; Rollen, CSRF und ausdrückliche Bestätigung bleiben erforderlich.

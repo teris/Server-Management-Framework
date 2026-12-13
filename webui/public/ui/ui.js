@@ -1,0 +1,32 @@
+(() => {
+    'use strict';
+    const translations = JSON.parse(document.body.dataset.translations || '{}');
+    const preferences = JSON.parse(document.body.dataset.preferences || '{}');
+    const t = (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll('{' + name + '}', String(value)), translations[key] || key);
+    async function api(route, fields, parameters = {}) {
+        const url = new URL('/', location.origin); url.searchParams.set('route', route);
+        Object.entries(parameters).forEach(([key, value]) => url.searchParams.set(key, value));
+        const response = await fetch(url, fields ? { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf: document.body.dataset.csrf, ...fields }) } : {});
+        if (response.status === 401) { location.assign('/'); throw new Error(t('login_required')); }
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || t('request_failed'));
+        return result.data;
+    }
+    let toastTimer;
+    function toast(message) { const element = document.querySelector('#ui-toast'); element.textContent = message; element.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { element.hidden = true; }, 5000); }
+    async function savePreferences(values) { const result = await api('ui-state', { action: 'preferences', preferences: JSON.stringify(values) }); Object.assign(preferences, result.preferences); return result; }
+    function times(root = document) { root.querySelectorAll('time[data-timestamp]').forEach(element => { const date = new Date(element.dataset.timestamp.replace(' ', 'T') + 'Z'); if (!Number.isNaN(date.getTime())) element.textContent = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short', timeZone: document.documentElement.dataset.timezone || 'Europe/Berlin' }).format(date); }); }
+    function highlight(root = document) {
+        root.querySelectorAll('code[data-highlight]').forEach(code => {
+            if (code.dataset.highlighted) return;
+            const source = code.textContent; code.textContent = '';
+            const pattern = /("(?:\\.|[^"\\])*"\s*:?)|(-?\b\d+(?:\.\d+)?\b)|(\btrue\b|\bfalse\b|\bnull\b)/g;
+            let start = 0;
+            for (const match of source.matchAll(pattern)) { code.append(document.createTextNode(source.slice(start, match.index))); const span = document.createElement('span'); span.className = match[1] ? (match[1].trim().endsWith(':') ? 'syntax-key' : 'syntax-string') : match[2] ? 'syntax-number' : 'syntax-literal'; span.textContent = match[0]; code.append(span); start = match.index + match[0].length; }
+            code.append(document.createTextNode(source.slice(start))); code.dataset.highlighted = '1';
+        });
+    }
+    async function copy(text) { if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text); else { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); document.execCommand('copy'); area.remove(); } toast(t('copied')); }
+    window.Smf = Object.freeze({ api, t, toast, preferences, savePreferences, times, highlight, copy });
+    times(); highlight();
+})();

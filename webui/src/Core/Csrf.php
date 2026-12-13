@@ -7,9 +7,10 @@ final class Csrf
 {
     public static function field(): string
     {
-        $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-        return '<input type="hidden" name="csrf" value="' . $_SESSION['csrf'] . '">';
+        return '<input type="hidden" name="csrf" value="' . self::token() . '">';
     }
+
+    public static function token(): string { return $_SESSION['csrf'] ??= bin2hex(random_bytes(32)); }
 
     public static function valid(mixed $value): bool
     {

@@ -30,9 +30,20 @@
 <a href="#limits">Architecture status</a>
 </li>
 <li>
+<a href="hosting-cloud.html">ISPConfig / Nextcloud</a>
+</li>
+<li>
+<a href="workspace.html">Management and wizards</a>
+</li>
+<li>
+<a href="debian13.html">Install on Debian 13 LXC</a>
+</li>
+<li>
 <a href="../de/index.html" lang="de">Deutsch</a>
 </li>
-</ul>
+<li><a href="accounts-performance.html">Users, profiles and fast inventory views</a></li>
+<li><a href="dashboard-workbench.html">Dashboard and developer workbench – phase 1</a></li>
+<li><a href="ispconfig-details.html">ISPConfig: customer and resource details</a></li><li><a href="opensearch-analytics-design.html">OpenSearch Analytics – dashboard & operation</a></li></ul>
 </div>
 </nav>
 <main class="container">
@@ -62,7 +73,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>Workspace and wizards</td>
 </tr>
 <tr>
 <td>
@@ -71,7 +82,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>Workspace and wizards</td>
 </tr>
 <tr>
 <td>
@@ -80,7 +91,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>API tools</td>
 </tr>
 <tr>
 <td>
@@ -89,7 +100,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>API tools</td>
 </tr>
 <tr>
 <td>
@@ -98,7 +109,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>Analytics + API</td>
 </tr>
 <tr>
 <td>
@@ -107,7 +118,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>Workspace and wizards</td>
 </tr>
 <tr>
 <td>
@@ -116,7 +127,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>API tools</td>
 </tr>
 <tr>
 <td>
@@ -125,7 +136,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>Workspace and wizards</td>
 </tr>
 <tr>
 <td>
@@ -134,7 +145,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>module exists; Core gaps below</td>
+<td>API tools</td>
 </tr>
 </tbody>
 </table>
@@ -2355,11 +2366,11 @@ Rust: let provider = registry.letsencrypt();</code>
 </section>
 <section class="section" id="limits">
 <h2>Architecture status</h2>
-<p>This 4.0.0 snapshot does not yet contain DatabaseManager/PortablePDO, database/schema.json or SQL schemas for SQLite, MySQL/MariaDB or PostgreSQL. WebUI accounts currently use a JSON file. LanguageManager and Core/module XML files for DE/EN are also absent; the WebUI is not yet fully translated. The CI repair does not close these existing architecture gaps. Successful database or XML integration checks cannot be claimed; the removed legacy jobs do not test this new snapshot. WebUI HTTP tests also do not replace Playwright browser acceptance tests.</p>
+<p>DatabaseManager with PortablePDO/PortableStatement and DE/EN XML language support are now integrated into WebUI Core. SQLite, MySQL/MariaDB and PostgreSQL store local settings and activity metadata. Users and provider credentials remain in private JSON files. Proxmox/Portainer and ISPConfig/Nextcloud have task-oriented workspaces and wizards; other providers still use API tools. See the shared management workspace guide.</p><p><a href="workspace.html">Shared management workspace and wizards</a></p>
 <p>Further technical notes: <a href="../providers.md">Providers</a> · <a href="../php.md">PHP</a> · <a href="../python.md">Python</a> · <a href="../rust.md">Rust</a> · <a href="../webui.md">WebUI</a>
 </p>
 </section>
-</main>
+<section class="section"><h2>Proxmox &amp; ISPConfig: interactive management</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interactive management</a></p></section><section class="section"><h2>WebUI 4.0.1</h2><p><a href="shell-dashboard.html">Navigation &amp; dashboard – WebUI 4.0.1</a></p></section><section class="section"><h2>WebUI 4.0.2</h2><p><a href="accounts-performance.html#account-controls">Users, permissions and sessions</a></p></section><section class="section"><h2>WebUI 4.0.3</h2><p><a href="sessions-connections.html">Sessions and connections</a></p></section><section class="section"><h2>WebUI 4.0.4</h2><p><a href="workspace.html#wizard-ux">Consistent wizards and inventory search</a></p></section><section class="section" id="playbooks-405"><h2>WebUI 4.0.5</h2><p><a href="playbooks.html">Playbooks and Proxmox management – WebUI 4.0.5</a></p><p>Optional module disabled by default, with confirmed individual steps. Proxmox snapshots, terminal task logs, filtered bulk actions and fresh review for failed Community jobs. SQL schema 6; SDK unchanged.</p></section><section class="section"><h2>WebUI 4.0.6</h2><p><a href="ispconfig-details.html#ispconfig-406">ISPConfig search, editing and optional DNS</a></p></section><section class="section" id="nextcloud-407"><h2>WebUI 4.0.7</h2><p>Dedicated Overview, Users and Groups tabs; scoped empty/error states, user/group details and dashboard deep links. Existing wizards remain confirmed and SDK based.</p><p><a href="nextcloud-workspace.html">Nextcloud workspace – WebUI 4.0.7</a></p></section></main>
 <script>document.querySelector('.sidebar-toggle').addEventListener('click', function () { const open = document.querySelector('#sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });</script>
 </body>
 </html>

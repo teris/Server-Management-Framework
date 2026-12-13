@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – WebUI and PHP SDK on Debian 13 LXC</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar">
+<div class="sidebar-header">
+<h2>SMF 4.0.0</h2>
+</div>
+<div class="sidebar-nav">
+<ul>
+<li>
+<a href="index.html">Main documentation</a>
+</li>
+<li>
+<a href="#installation">Installation</a>
+</li>
+<li>
+<a href="#configuration">Configuration</a>
+</li>
+<li>
+<a href="#validation">Validation</a>
+</li>
+<li>
+<a href="../de/debian13.html">Deutsch</a>
+</li>
+<li><a href="dashboard-workbench.html">Dashboard and developer workbench – phase 1</a></li>
+</ul>
+</div>
+</nav>
+<main class="container">
+<header class="header">
+<h1>WebUI and PHP SDK on Debian 13 LXC</h1>
+</header>
+<section class="section" id="installation">
+<h2>Installation</h2>
+<p>Deployment was verified in a dedicated Debian 13 LXC running Nginx and PHP 8.4. The local PC with VPN initiates SSH; the LXC itself must also reach the provider APIs. Keep credentials outside the repository.</p>
+<p>Source releases live under /opt/smf-4.0.0/releases/BUILD; current points to the active release. PHP SDK and WebUI belong to the same source release. Writable configuration, users and state live under /var/lib/smf. The web server serves only current/webui/public.</p>
+<pre>
+<code>apt-get update
+apt-get install nginx php-fpm php-cli php-curl php-soap php-mbstring php-xml php-sqlite3 php-mysql php-pgsql php-zip composer ca-certificates
+useradd --system --home-dir /var/lib/smf --shell /usr/sbin/nologin smf
+install -d -m 0750 -o smf -g smf /var/lib/smf /var/lib/smf/config /var/lib/smf/state /var/log/smf
+# After placing a source release and adapting both server templates:
+php-fpm8.4 -t
+nginx -t
+systemctl enable --now php8.4-fpm nginx</code>
+</pre>
+<p>Place the adapted Nginx template at /etc/nginx/sites-available/smf.conf and enable it through sites-enabled. Place the PHP-FPM template at /etc/php/8.4/fpm/pool.d/smf.conf. Preserve existing sites; disable the unused package default for a fresh container as appropriate. Validate both configurations before reloading services.</p>
+<p>Create the administrator with webui/setup/create-user.php USER admin and pass the password on STDIN; set SMF_WEBUI_USERS_FILE to the private user file. Then set both the user file and its .lock file to owner smf:smf and mode 0600. Create providers.json from the template and validate credentials before enabling providers.</p>
+<p>
+<a href="../../deploy/debian13/nginx.conf.example">nginx.conf.example</a> · <a href="../../deploy/debian13/php-fpm.conf.example">php-fpm.conf.example</a>
+</p>
+</section>
+<section class="section" id="configuration">
+<h2>Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>Nginx listen / server_name / root / index</code>
+</td>
+<td>Port 80 on IPv4/IPv6; replace SMF_HOSTNAME with the WebUI hostname and SMF_INSTALL_ROOT with the installation directory. Serve only current/webui/public; index.php is the entry point.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx server_tokens / client_max_body_size</code>
+</td>
+<td>Hide the server version; limit request bodies to 1 MiB.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx access_log / error_log</code>
+</td>
+<td>Separate logs at /var/log/nginx/smf-access.log and smf-error.log.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx location / / try_files</code>
+</td>
+<td>Serve existing files/directories only; unknown paths return 404. WebUI routes use the query string, e.g. /?route=proxmox.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx location = /index.php / include / SCRIPT_FILENAME / fastcgi_pass / fastcgi_read_timeout</code>
+</td>
+<td>Pass only index.php to PHP-FPM. Include fastcgi_params, point SCRIPT_FILENAME at the public entry point, use /run/php/smf.sock and wait at most 120 seconds for the response.</td>
+</tr>
+<tr>
+<td>
+<code>Nginx PHP-/Dotfile-Regeln</code>
+</td>
+<td>Other PHP files return 404; hidden paths are denied.</td>
+</tr>
+<tr>
+<td>
+<code>FPM [smf] / user / group / listen</code>
+</td>
+<td>Dedicated smf pool, service user/group smf and /run/php/smf.sock socket.</td>
+</tr>
+<tr>
+<td>
+<code>FPM listen.owner / listen.group / listen.mode</code>
+</td>
+<td>www-data:www-data and mode 0660 allow the Nginx worker to access the socket.</td>
+</tr>
+<tr>
+<td>
+<code>FPM pm / pm.max_children / pm.process_idle_timeout / pm.max_requests</code>
+</td>
+<td>ondemand with at most 8 workers, a 10-second idle timeout and recycling after 500 requests.</td>
+</tr>
+<tr>
+<td>
+<code>FPM clear_env / request_terminate_timeout</code>
+</td>
+<td>Clear the inherited environment; terminate requests after 120 seconds. Set required SMF variables explicitly.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_PROVIDERS_CONFIG</code>
+</td>
+<td>Provider file /var/lib/smf/config/providers.json, owner smf:smf, mode 0600.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_WEBUI_USERS_FILE / SMF_WEBUI_STATE_DIR</code>
+</td>
+<td>User file /var/lib/smf/config/webui-users.json with mode 0600; login throttling state under /var/lib/smf/state. Keep directories at 0750 and writable by smf.</td>
+</tr>
+<tr>
+<td>
+<code>SMF_WEBUI_SECURE_COOKIE</code>
+</td>
+<td>Template value 0 is for direct internal HTTP testing. Use 1 behind a TLS reverse proxy; the application also sets Secure for directly detected HTTPS.</td>
+</tr>
+<tr>
+<td>
+<code>FPM display_errors / log_errors / error_log</code>
+</td>
+<td>Disable error display, enable logging to /var/log/smf/php-error.log and keep /var/log/smf writable by smf.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="section" id="validation">
+<h2>Validation and current status</h2>
+<p>Verified: SDK contracts and WebUI HTTP tests as the smf service account; administrator login/logout; desktop and mobile layouts; read-only Proxmox and Portainer requests through the WebUI and PHP SDK; raw GET; CSRF rejection; disabled module routes absent; private and unknown paths return 404; no JavaScript runtime errors. No production resources were modified. An API normally using port 9200/9443 may instead require port 443 behind an HTTPS proxy; certificate verification remains enabled.</p>
+<p>DatabaseManager with PortablePDO/PortableStatement and DE/EN XML language support are now integrated into WebUI Core. SQLite, MySQL/MariaDB and PostgreSQL store local settings and activity metadata. Users and provider credentials remain in private JSON files. Proxmox/Portainer and ISPConfig/Nextcloud have task-oriented workspaces and wizards; other providers still use API tools. See the shared management workspace guide.</p>
+<p>
+<a href="index.html#limits">Architecture status</a>
+</p>
+</section>
+<section class="section"><h2>Shared management workspace and wizards</h2><p><a href="workspace.html">Shared management workspace and wizards</a></p></section><section class="section"><h2>Proxmox &amp; ISPConfig: interactive management</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interactive management</a></p></section></main>
+</body>
+</html>

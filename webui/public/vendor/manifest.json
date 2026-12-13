@@ -1,0 +1,37 @@
+{
+  "chart.min.js": {
+    "package": "chart.js",
+    "version": "4.6.3",
+    "sha256": "aa7281a46b2bee72d57d87f710ff7d4e085b6c44681b0eb79556dd2513c96ea8",
+    "source": "https://registry.npmjs.org/chart.js/-/chart.js-4.6.3.tgz",
+    "license": "MIT"
+  },
+  "chart.LICENSE.md": {
+    "package": "chart.js",
+    "version": "4.6.3",
+    "sha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce",
+    "source": "https://registry.npmjs.org/chart.js/-/chart.js-4.6.3.tgz",
+    "license": "MIT"
+  },
+  "gridstack.min.js": {
+    "package": "gridstack",
+    "version": "14.1.1",
+    "sha256": "83667b6e2baea97c4cd01f365c5858231192eb1a0ba45ee82af6f11d096aac9f",
+    "source": "https://registry.npmjs.org/gridstack/-/gridstack-14.1.1.tgz",
+    "license": "MIT"
+  },
+  "gridstack.min.css": {
+    "package": "gridstack",
+    "version": "14.1.1",
+    "sha256": "74efc82159c5e8d28cb2cebd9f912be9d728bb07fa83896a6b62f4a843207126",
+    "source": "https://registry.npmjs.org/gridstack/-/gridstack-14.1.1.tgz",
+    "license": "MIT"
+  },
+  "gridstack.LICENSE": {
+    "package": "gridstack",
+    "version": "14.1.1",
+    "sha256": "699f41ea8adc362300e41bf712a6f10455dab5d0ed365af8f9fa57a3a1a151f6",
+    "source": "https://registry.npmjs.org/gridstack/-/gridstack-14.1.1.tgz",
+    "license": "MIT"
+  }
+}

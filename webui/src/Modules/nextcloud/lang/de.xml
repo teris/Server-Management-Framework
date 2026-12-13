@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>Nextcloud</module_title>
+  <module_description>Benutzer, Gruppen und Cloud-Dienste.</module_description>
+  <workspace_description>Benutzer, Gruppen und Cloud-Dienste.</workspace_description>
+  <operation_status>Status</operation_status>
+  <operation_server_info>Server Info</operation_server_info>
+  <operation_list_users>Benutzer anzeigen</operation_list_users>
+  <operation_get_users>Benutzer anzeigen</operation_get_users>
+  <operation_create_users>Benutzer erstellen</operation_create_users>
+  <operation_update_users>Benutzer ändern</operation_update_users>
+  <operation_delete_users>Benutzer löschen</operation_delete_users>
+  <operation_list_groups>Gruppen anzeigen</operation_list_groups>
+  <operation_get_groups>Gruppen anzeigen</operation_get_groups>
+  <operation_create_groups>Gruppen erstellen</operation_create_groups>
+  <operation_delete_groups>Gruppen löschen</operation_delete_groups>
+  <operation_add_user_to_group>Benutzer To Gruppe hinzufügen</operation_add_user_to_group>
+  <operation_remove_user_from_group>Benutzer From Gruppe entfernen</operation_remove_user_from_group>
+  <operation_list_apps>Apps anzeigen</operation_list_apps>
+  <operation_enable_app>Enable App</operation_enable_app>
+  <operation_disable_app>Disable App</operation_disable_app>
+  <operation_update_groups>Gruppen ändern</operation_update_groups>
+  <operation_get_app>App anzeigen</operation_get_app>
+  <hc_wizard_description>Daten erfassen, Zusammenfassung prüfen und erst danach ausdrücklich freigeben.</hc_wizard_description>
+  <hc_step_details>Einstellungen</hc_step_details>
+  <hc_step_review>Zusammenfassung</hc_step_review>
+  <hc_review>Entwurf prüfen</hc_review>
+  <hc_commit>Änderung ausführen</hc_commit>
+  <hc_secret_hidden>Übernommen – wird nicht angezeigt</hc_secret_hidden>
+  <hc_permission_notice>Die Provider-Rechte werden vor dem Ausführen erneut geprüft. Im Lesemodus bleibt der Entwurf gesperrt.</hc_permission_notice>
+  <hc_auth_failed>Der API-Login wurde abgelehnt. Prüfe den im WebUI gespeicherten Zugang.</hc_auth_failed>
+  <hc_permission_or_connection>Der Provider ist nicht erreichbar oder erlaubt diese Abfrage nicht.</hc_permission_or_connection>
+  <hc_response_invalid>Die Provider-Antwort hat ein unerwartetes Format.</hc_response_invalid>
+  <hc_limited_permissions>Für einen Teil dieser Übersicht fehlen API-Rechte. Die übrigen Daten bleiben sichtbar.</hc_limited_permissions>
+  <hc_validation>Bitte prüfe die Eingaben, Zielauswahl und erlaubten Werte.</hc_validation>
+  <hc_password_invalid>Das Initialpasswort muss mindestens 12 Zeichen enthalten. Die Richtlinie des Providers kann weitere Vorgaben machen.</hc_password_invalid>
+  <hc_draft_expired>Der Entwurf ist abgelaufen oder bereits verwendet. Starte den Assistenten erneut.</hc_draft_expired>
+  <hc_commit_failed>Die Änderung wurde nicht erfolgreich bestätigt. Prüfe den Bestand vor einem erneuten Versuch.</hc_commit_failed>
+  <hc_kind_invalid>Dieser Assistent ist für den ausgewählten Provider nicht verfügbar.</hc_kind_invalid>
+  <hc_email>E-Mail-Adresse</hc_email>
+  <hc_workspace_description>Benutzer, Gruppen und Speicherlimits ohne manuelle API-Aufrufe verwalten.</hc_workspace_description>
+  <hc_create_user>Benutzer anlegen</hc_create_user>
+  <hc_create_group>Gruppe anlegen</hc_create_group>
+  <hc_create_membership>Benutzer einer Gruppe zuordnen</hc_create_membership>
+  <hc_users>Benutzer</hc_users>
+  <hc_groups>Gruppen</hc_groups>
+  <hc_users_page>Benutzer auf dieser Seite</hc_users_page>
+  <hc_groups_page>Gruppen auf dieser Seite</hc_groups_page>
+  <hc_authenticated_account>Authentifizierter Zugang</hc_authenticated_account>
+  <hc_userid>Benutzerkennung</hc_userid>
+  <hc_existing_userid>Vorhandene Benutzerkennung</hc_existing_userid>
+  <hc_display_name>Anzeigename</hc_display_name>
+  <hc_initial_password>Initialpasswort</hc_initial_password>
+  <hc_quota_gib>Speicherlimit (GiB)</hc_quota_gib>
+  <hc_optional_group>Gruppe (optional)</hc_optional_group>
+  <hc_groupid>Gruppenkennung</hc_groupid>
+  <hc_storage_used>Genutzter Speicher</hc_storage_used>
+  <hc_storage_limit>Speicherlimit</hc_storage_limit>
+  <hc_search>Suchen</hc_search>
+  <hc_next_page>Nächste Seite</hc_next_page>
+  <hc_paging_notice>Jeweils höchstens 25 Benutzer und Gruppen pro Seite. Die Zahlen sind keine Gesamtzahl aller Konten. Gruppenauswahlen in Assistenten zeigen bis zu 100 Gruppen.</hc_paging_notice>
+  <hc_unlimited>Unbegrenzt</hc_unlimited>
+  <nc_workspace_description>Cloud-Status, Benutzer und Gruppen mit getrennten Ansichten verwalten.</nc_workspace_description>
+  <nc_navigation>Nextcloud-Arbeitsbereich</nc_navigation>
+  <nc_tab_overview>Überblick</nc_tab_overview>
+  <nc_tab_users>Benutzer</nc_tab_users>
+  <nc_tab_groups>Gruppen</nc_tab_groups>
+  <nc_scope_help>Die sichtbaren Daten hängen von der Nextcloud-Rolle, delegierten Gruppen und den Freigaben des API-Zugangs ab. Prüfe diese im Zielsystem. Andere Tabs bleiben unabhängig verfügbar.</nc_scope_help>
+  <nc_auth_failed>Nextcloud lehnt die Anmeldung ab. Prüfe Benutzer und App-Passwort unter Verbindungen.</nc_auth_failed>
+  <nc_connection_failed>Nextcloud konnte diese Abfrage nicht erfolgreich beantworten. Prüfe Verbindung, Freigaben und Verfügbarkeit.</nc_connection_failed>
+  <nc_response_invalid>Nextcloud hat für diesen Bereich ein unerwartetes Datenformat geliefert. Dies wird nicht als leerer Bestand gewertet.</nc_response_invalid>
+  <nc_not_found>Der Benutzer oder die Gruppe wurde nicht gefunden oder ist für diesen Zugang nicht sichtbar.</nc_not_found>
+  <nc_users_forbidden>Diesem Nextcloud-Zugang fehlen die Rechte zum Auflisten von Benutzern.</nc_users_forbidden>
+  <nc_groups_forbidden>Diesem Nextcloud-Zugang fehlen die Rechte zum Auflisten von Gruppen.</nc_groups_forbidden>
+  <nc_user_forbidden>Dieser Benutzer ist für den Nextcloud-Zugang nicht zur Detailabfrage freigegeben.</nc_user_forbidden>
+  <nc_group_forbidden>Die Mitglieder dieser Gruppe dürfen mit dem Nextcloud-Zugang nicht gelesen werden.</nc_group_forbidden>
+  <nc_account_forbidden>Nextcloud erlaubt diesem Zugang die Abfrage des eigenen Kontos nicht.</nc_account_forbidden>
+  <nc_status_forbidden>Die Nextcloud-Statusabfrage wird vom Zielsystem verweigert.</nc_status_forbidden>
+  <nc_view_invalid>Diese Nextcloud-Ansicht ist nicht verfügbar.</nc_view_invalid>
+  <nc_id_invalid>Die angegebene Benutzer- oder Gruppenkennung ist ungültig.</nc_id_invalid>
+  <nc_group_members>Mitglieder von {group}</nc_group_members>
+  <nc_back_groups>Zur Gruppenliste</nc_back_groups>
+  <nc_back_users>Zur Benutzerliste</nc_back_users>
+  <nc_members_paging>Die Gruppen-API liefert Mitglieder als Liste. Suche und Seiteneinteilung erfolgen im begrenzten, bereinigten Bestand ohne Einzelabfragen je Benutzer.</nc_members_paging>
+  <nc_list_paging>Bis zu 25 Einträge pro Seite. Suche und Seiteneinteilung erfolgen über die Nextcloud-API; sichtbare Einträge sind keine globale Gesamtzahl.</nc_list_paging>
+  <nc_members_limited>Die Mitgliederanzeige ist auf 5000 Einträge begrenzt. Suche bezieht sich auf diesen geladenen Ausschnitt.</nc_members_limited>
+  <nc_search_empty>Keine Treffer für diese Suche im zugänglichen Bestand.</nc_search_empty>
+  <nc_page_empty>Auf dieser Seite wurden keine Einträge zurückgegeben. Gehe zur vorherigen Seite oder starte eine neue Suche.</nc_page_empty>
+  <nc_users_empty>Für diesen API-Zugang wurden keine Benutzer zurückgegeben.</nc_users_empty>
+  <nc_groups_empty>Für diesen API-Zugang wurden keine Gruppen zurückgegeben.</nc_groups_empty>
+  <nc_group_empty>Für diese Gruppe wurden keine Mitglieder zurückgegeben.</nc_group_empty>
+  <nc_pagination>Nextcloud-Seitennavigation</nc_pagination>
+  <nc_previous>Vorherige Seite</nc_previous>
+  <nc_page>Seite {page}</nc_page>
+  <nc_area_account>Authentifizierter Zugang</nc_area_account>
+  <nc_area_status>Cloud-Systemstatus</nc_area_status>
+  <nc_state_unknown>Nicht verfügbar</nc_state_unknown>
+  <nc_maintenance_on>Wartungsmodus aktiv</nc_maintenance_on>
+  <nc_maintenance_off>Wartungsmodus inaktiv</nc_maintenance_off>
+  <nc_upgrade_needed>Nextcloud meldet eine erforderliche Datenbankaktualisierung.</nc_upgrade_needed>
+  <nc_overview_scope>Status, eigenes Konto, Benutzer und Gruppen werden unabhängig geprüft. Ein fehlgeschlagener Bereich verdeckt die übrigen Daten nicht.</nc_overview_scope>
+  <nc_open_users>Benutzerliste öffnen</nc_open_users>
+  <nc_open_groups>Gruppenliste öffnen</nc_open_groups>
+  <nc_preview_notice>Vorschau mit bis zu fünf sichtbaren Einträgen; keine Gesamtzahl aller Konten oder Gruppen.</nc_preview_notice>
+  <nc_user_groups_empty>Für diesen Benutzer wurden keine Gruppen zurückgegeben.</nc_user_groups_empty>
+  <nc_user_groups_unavailable>Für diesen Benutzer wurden keine Gruppeninformationen bereitgestellt.</nc_user_groups_unavailable>
+</translations>

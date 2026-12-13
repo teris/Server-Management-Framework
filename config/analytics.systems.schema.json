@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SMF analytics system catalogue",
+  "type": "object",
+  "required": [
+    "version",
+    "systems"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "systems": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "title_key",
+          "source_defaults"
+        ],
+        "properties": {
+          "title_key": {
+            "type": "string"
+          },
+          "source_defaults": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "timezone",
+        "currency",
+        "amount_basis",
+        "datasets",
+        "widgets"
+      ],
+      "properties": {
+        "system_type": {
+          "type": "string"
+        },
+        "provider": {
+          "const": "opensearch"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amount_basis": {
+          "enum": [
+            "gross",
+            "net"
+          ]
+        },
+        "amount_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "excluded_order_states": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "string",
+            "maxLength": 190
+          }
+        },
+        "locale": {
+          "enum": [
+            "de",
+            "en"
+          ]
+        },
+        "datasets": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 12,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "index_patterns",
+              "time_mode",
+              "fields",
+              "scope"
+            ],
+            "properties": {
+              "index_patterns": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_.*?-]{0,199}$"
+                }
+              },
+              "preferred_alias": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,199}$"
+              },
+              "time_mode": {
+                "enum": [
+                  "events",
+                  "current_snapshot"
+                ]
+              },
+              "timestamp_field": {
+                "anyOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_@][A-Za-z0-9_@.-]{0,189}$"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 12,
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z_@][A-Za-z0-9_@.-]{0,189}$"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "scope": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "mode"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "const": "dedicated_indices"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "mode",
+                      "field",
+                      "values"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "const": "term"
+                      },
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_@][A-Za-z0-9_@.-]{0,189}$"
+                      },
+                      "values": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "items": {
+                          "type": [
+                            "string",
+                            "number",
+                            "boolean"
+                          ]
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "nested_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z_@][A-Za-z0-9_@.-]{0,189}$"
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 12,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_@][A-Za-z0-9_@.-]{0,189}$"
+                      }
+                    }
+                  ]
+                }
+              },
+              "fixed_currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "converted_value": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "fixed_filters": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field",
+                    "operator"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "operator": {
+                      "enum": [
+                        "eq",
+                        "ne",
+                        "gte",
+                        "lte",
+                        "exists"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "widgets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "dataset",
+              "title_key"
+            ],
+            "properties": {
+              "dataset": {
+                "type": "string"
+              },
+              "title_key": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

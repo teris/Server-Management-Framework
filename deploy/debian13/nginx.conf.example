@@ -1,0 +1,32 @@
+# Replace SMF_HOSTNAME and SMF_INSTALL_ROOT before enabling this site.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name SMF_HOSTNAME;
+    root SMF_INSTALL_ROOT/current/webui/public;
+    index index.php;
+    server_tokens off;
+    client_max_body_size 1m;
+    access_log /var/log/nginx/smf-access.log;
+    error_log /var/log/nginx/smf-error.log;
+
+    # SMF uses query-string routes. Unknown filesystem paths must return 404.
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_pass unix:/run/php/smf.sock;
+        fastcgi_read_timeout 120s;
+    }
+
+    location ~ \.php(?:$|/) {
+        return 404;
+    }
+
+    location ~ /\. {
+        deny all;
+    }
+}

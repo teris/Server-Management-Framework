@@ -12,6 +12,7 @@ license = "Apache-2.0"
 dependencies = ["httpx>=0.28,<1", "defusedxml>=0.7,<1"]
 
 [project.optional-dependencies]
+ssh = ["paramiko>=3.5,<5"]
 dev = ["ruff", "mypy", "types-defusedxml", "build", "jsonschema", "pytest", "PyYAML"]
 
 [tool.setuptools.packages.find]

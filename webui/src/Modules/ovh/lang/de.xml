@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='utf-8'?>
+<translations>
+  <module_title>OVHcloud</module_title>
+  <module_description>Cloud-Dienste, Domains und Netzwerke.</module_description>
+  <workspace_description>Cloud-Dienste, Domains und Netzwerke.</workspace_description>
+  <operation_list_vps>VPS anzeigen</operation_list_vps>
+  <operation_get_vps>VPS anzeigen</operation_get_vps>
+  <operation_reboot_vps>VPS neu starten</operation_reboot_vps>
+  <operation_list_dedicated>Dedicated anzeigen</operation_list_dedicated>
+  <operation_get_dedicated>Dedicated anzeigen</operation_get_dedicated>
+  <operation_reboot_dedicated>Dedicated neu starten</operation_reboot_dedicated>
+  <operation_list_domains>Domains anzeigen</operation_list_domains>
+  <operation_get_domains>Domains anzeigen</operation_get_domains>
+  <operation_list_ips>Ips anzeigen</operation_list_ips>
+  <operation_get_ips>Ips anzeigen</operation_get_ips>
+  <operation_move_failover_ip>Move Failover Ip</operation_move_failover_ip>
+  <operation_list_virtual_macs>Virtual Macs anzeigen</operation_list_virtual_macs>
+  <operation_create_virtual_mac>Virtual MAC erstellen</operation_create_virtual_mac>
+  <operation_delete_virtual_mac>Virtual MAC löschen</operation_delete_virtual_mac>
+  <operation_list_dns_records>DNS Records anzeigen</operation_list_dns_records>
+  <operation_get_dns_records>DNS Records anzeigen</operation_get_dns_records>
+  <operation_create_dns_records>DNS Records erstellen</operation_create_dns_records>
+  <operation_update_dns_records>DNS Records ändern</operation_update_dns_records>
+  <operation_delete_dns_records>DNS Records löschen</operation_delete_dns_records>
+  <operation_refresh_dns>Refresh DNS</operation_refresh_dns>
+</translations>

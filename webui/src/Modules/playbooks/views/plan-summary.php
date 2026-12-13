@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);
+?>
+<dl class="review-list"><dt><?= $t('node') ?></dt><dd><?= $escape($summary['node'].' / '.$summary['lxc']['vmid']) ?></dd><dt><?= $t('name') ?></dt><dd><?= $escape($summary['lxc']['hostname']) ?></dd><dt><?= $t('cores') ?></dt><dd><?= $escape($summary['lxc']['cores']) ?></dd><dt><?= $t('memory_mib') ?></dt><dd><?= $escape($summary['lxc']['memory']) ?></dd><dt><?= $t('pb_rootfs') ?></dt><dd><?= $escape($summary['lxc']['rootfs']) ?></dd><dt><?= $t('pb_network') ?></dt><dd><?= $escape($summary['lxc']['net0']) ?></dd><dt><?= $t('template') ?></dt><dd><?= $escape($summary['lxc']['ostemplate']) ?></dd><dt><?= $t('ssh_public_key') ?></dt><dd><?= $t('pb_public_key_supplied') ?></dd><dt><?= $t('pb_domain') ?></dt><dd><?= $escape($summary['dns']['domain'].' â†’ '.$summary['dns']['ip']) ?></dd><dt><?= $t('pb_dns') ?></dt><dd><?= $escape($summary['dns']['provider'].' / '.$summary['dns']['origin']) ?></dd></dl>
