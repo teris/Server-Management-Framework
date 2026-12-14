@@ -29,17 +29,25 @@ final class WizardExperience
     public static function consume(string $route, Auth $auth, ProviderRegistry $registry, Inventory $inventory): ?array
     {
         $receipt = $_SESSION['wizard_success'] ?? null;
-        if (!is_array($receipt) || ($receipt['provider']??'') !== $route) return null;
+        if (!is_array($receipt) || ($receipt['provider'] ?? '') !== $route) {
+            return null;
+        }
+        if (!$auth->allows('view') || ($receipt['actor'] ?? '') !== $auth->username()
+            || ($receipt['scope'] ?? '') !== hash('sha256', $_SESSION['credential'] ?? '')
+            || time() - ($receipt['created'] ?? 0) > 600
+            || ($receipt['revision'] ?? '') !== $inventory->configurationRevision()
+            || !$registry->get($route)) {
+            return null;
+        }
+        // Consume only after the receipt is valid so a failed check cannot drop a good draft.
         unset($_SESSION['wizard_success']);
-        if (!$auth->allows('view') || ($receipt['actor']??'')!==$auth->username()
-            || ($receipt['scope']??'')!==hash('sha256',$_SESSION['credential']??'')
-            || time()-($receipt['created']??0)>600 || ($receipt['revision']??'')!==$inventory->configurationRevision()
-            || !$registry->get($route)) return null;
         // The accepted SDK mutation proves the source connection for this receipt.
         // An explicitly failed cached read suppresses follow-ups without probing.
-        $snapshot = ReadCache::peek('snapshot:'.$route);
-        $links = $snapshot !== null && ($snapshot['ok']??false)!==true ? [] : self::links($route,$receipt['kind'],$receipt['context'],$auth);
-        return ['links'=>$links];
+        $snapshot = ReadCache::peek('snapshot:' . $route);
+        $links = $snapshot !== null && ($snapshot['ok'] ?? false) !== true
+            ? []
+            : self::links($route, $receipt['kind'], $receipt['context'], $auth);
+        return ['links' => $links];
     }
 
     private static function links(string $provider, string $kind, array $context, Auth $auth): array

@@ -29,7 +29,17 @@ class GuestOverviewTests(unittest.TestCase):
             self.assertIn("guest-live-primary", page)
             self.assertIn('data-guest-progress="cpu"', page)
             self.assertIn('data-guest-progress="mem"', page)
-            for key in ["status", "cpu", "mem", "maxmem", "disk", "maxdisk", "netin", "netout", "uptime"]:
+            for key in [
+                "status",
+                "cpu",
+                "mem",
+                "maxmem",
+                "disk",
+                "maxdisk",
+                "netin",
+                "netout",
+                "uptime",
+            ]:
                 self.assertIn(f'data-guest-metric="{key}"', page)
             self.assertIn("Zeitreihen", page)
             self.assertIn("MetricStore", page)

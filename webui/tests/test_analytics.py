@@ -333,7 +333,10 @@ class AnalyticsTests(unittest.TestCase):
         with closing(sqlite3.connect(self.app.directory / "webui.sqlite3")) as db, db:
             db.execute(
                 "UPDATE webui_analytics_exports SET state='failed',cursor_json=? WHERE id=?",
-                [json.dumps({"error": "/var/lib/smf/secret-path", "trace": "x"}), job["data"]["id"]],
+                [
+                    json.dumps({"error": "/var/lib/smf/secret-path", "trace": "x"}),
+                    job["data"]["id"],
+                ],
             )
         status, result = self.api("export_status", id=job["data"]["id"])
         self.assertEqual(status, 200, result)

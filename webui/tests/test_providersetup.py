@@ -39,7 +39,10 @@ class ProviderSetupTests(unittest.TestCase):
             _, bind_page = admin.request(
                 "route=providersetup&provider=proxmox&path=bind"
             )
-            self.assertIn("route=setup", bind_page + admin.request("route=setup&provider=proxmox")[1])
+            self.assertIn(
+                "route=setup",
+                bind_page + admin.request("route=setup&provider=proxmox")[1],
+            )
 
         with Harness() as app:
             app.config["providers"]["proxmox"]["enabled"] = False

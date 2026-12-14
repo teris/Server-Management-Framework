@@ -218,7 +218,7 @@ class ManagementDetailsTests(unittest.TestCase):
                     self.assertIn('data-pve-key="memory"', page)
                     self.assertRegex(
                         page,
-                        r'data-pve-live="status"[^>]*>.*?<dd[^>]*>Unbekannt / nicht geliefert</dd>',
+                        r'data-pve-live="status"[^>]*>\s*Unbekannt / nicht geliefert',
                     )
                     self.assertNotIn("12,5%", page)
                 self.assertEqual(app.writes(), [])

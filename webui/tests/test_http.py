@@ -137,7 +137,10 @@ class WebUiTest(unittest.TestCase):
         status, dashboard = admin.login("admin")
         self.assertEqual(status, 200)
         self.assertNotIn("route=docker", dashboard)
-        self.assertEqual(admin.request("route=docker")[0], 404)
+        status, disabled = admin.request("route=docker")
+        self.assertEqual(status, 200)
+        self.assertIn("Provider nicht aktiviert", disabled)
+        self.assertIn("route=connections", disabled)
 
         setup_route = "route=setup&provider=docker"
         _, setup = admin.request(setup_route)
@@ -210,37 +213,26 @@ class WebUiTest(unittest.TestCase):
         self.assertEqual(viewer.request("route=raw")[0], 404)
         self.assertEqual(viewer.request("route=config")[0], 404)
         _, view = viewer.request("route=docker")
-        self.assertIn('value="list_containers"', view)
-        self.assertNotIn('value="start_container"', view)
-        self.assertIn(
-            "nicht verfügbar",
-            viewer.request(
-                "route=docker",
-                {
-                    "csrf": csrf(view),
-                    "operation": "start_container",
-                    "path_parameters": '{"id":"fixture"}',
-                    "confirm": "1",
-                },
-            )[1],
+        self.assertIn("container-table", view)
+        self.assertNotIn("view=action&amp;action=start", view)
+        status, denied = viewer.request(
+            "route=docker&view=action&action=start&id=fixture",
+            {"csrf": csrf(view), "confirm": "1"},
         )
+        self.assertEqual(status, 400)
+        self.assertIn("Deine Rolle", denied)
 
         operator = Browser(base)
         self.assertEqual(operator.login("operator")[0], 200)
         _, module = operator.request("route=docker")
-        self.assertIn('value="start_container"', module)
-        self.assertIn(
-            "provider-response",
-            operator.request(
-                "route=docker",
-                {
-                    "csrf": csrf(module),
-                    "operation": "start_container",
-                    "path_parameters": '{"id":"fixture"}',
-                    "confirm": "1",
-                },
-            )[1],
+        self.assertIn("container-table", module)
+        # Operate-Rolle kommt an der Aktionsroute vorbei; fehlende Fixture-ID → Zielfehler, kein Rollenblock.
+        status, action = operator.request(
+            "route=docker&view=action&action=start&id=fixture"
         )
+        self.assertEqual(status, 400, action)
+        self.assertNotIn("Deine Rolle", action)
+        self.assertIn("nicht mehr verfügbar", action)
 
         _, setup = admin.request(setup_route)
         setup_form["revision"] = re.search(r'name="revision" value="([^"]+)"', setup)[1]
@@ -259,7 +251,9 @@ class WebUiTest(unittest.TestCase):
                 },
             )[1],
         )
-        self.assertEqual(admin.request("route=docker")[0], 404)
+        status, disabled_again = admin.request("route=docker")
+        self.assertEqual(status, 200)
+        self.assertIn("Provider nicht aktiviert", disabled_again)
 
         _, editor = admin.request("route=config")
         edit_form = {

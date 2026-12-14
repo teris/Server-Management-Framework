@@ -116,7 +116,9 @@ class WorkspaceTests(unittest.TestCase):
             self.assertIn("<progress", page)
             self.assertNotIn("<thead>", page.split('id="guest-table"', 1)[1][:2000])
             self.assertIn("VM oder LXC erstellen", page)
-            self.assertRegex(page, r'heading-actions[\s\S]{0,400}?view=create(?!&amp;kind=)')
+            self.assertRegex(
+                page, r"heading-actions[\s\S]{0,400}?view=create(?!&amp;kind=)"
+            )
             self.assertEqual(app.writes(), [])
 
     def test_proxmox_create_chooses_kind_after_node(self):

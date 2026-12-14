@@ -33,7 +33,8 @@ class GuestOverviewBrowserTests(unittest.TestCase):
             )
             overview = page.locator("[data-guest-overview]")
             expect(overview).to_be_visible()
-            expect(page.locator("[data-guest-card]")).to_have_count(6)
+            # primary + disk/network/uptime secondary cards
+            expect(page.locator("[data-guest-card]")).to_have_count(4)
             expect(page.locator('[data-guest-metric="cpu"]')).to_contain_text("12,5%")
             expect(page.locator("[data-guest-history-empty]")).to_be_visible()
             page.locator("[data-guest-refresh]").click()

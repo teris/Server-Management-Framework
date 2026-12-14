@@ -21,8 +21,8 @@
   <login>Anmelden</login>
   <logout>Abmelden</logout>
   <navigation>Hauptnavigation</navigation>
-  <language>Sprache  <metric_threshold_alert>{provider}: {metric} liegt mit {value} % über dem Schwellwert von {threshold} %.</metric_threshold_alert>
-  </language>
+  <language>Sprache</language>
+  <metric_threshold_alert>{provider}: {metric} liegt mit {value} % über dem Schwellwert von {threshold} %.</metric_threshold_alert>
   <request_failed>Die Anfrage konnte nicht verarbeitet werden.</request_failed>
   <request_failed_title>Anfrage fehlgeschlagen</request_failed_title>
   <login_failed>Anmeldung fehlgeschlagen.</login_failed>

@@ -297,9 +297,11 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 page.get_by_role("button", name="Löschen", exact=True).is_disabled()
             )
             page.goto(app.base + "/?route=raw", wait_until="networkidle")
-            page.locator('[name="method"]').select_option("DELETE")
+            page.locator("#raw-method").select_option("DELETE")
             self.assertTrue(
-                page.get_by_role("button", name="Anfrage senden").is_disabled()
+                page.locator("#raw-form")
+                .get_by_role("button", name="Anfrage senden")
+                .is_disabled()
             )
             self.assertEqual(app.writes(), [])
             output = os.environ.get("SMF_BROWSER_OUTPUT")

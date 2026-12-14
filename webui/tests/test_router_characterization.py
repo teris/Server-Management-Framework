@@ -44,13 +44,17 @@ class RouterCharacterizationTests(unittest.TestCase):
     def test_front_controller_entrypoint_exists(self):
         index = (Path(ROOT) / "webui/public/index.php").read_text(encoding="utf-8")
         self.assertTrue(
-            "FrontController::run" in index or "route=health" in index or "WebUiHealth" in index,
+            "FrontController::run" in index
+            or "route=health" in index
+            or "WebUiHealth" in index,
             "entrypoint must keep health routing via FrontController or index",
         )
         if "FrontController::run" in index:
             self.assertIn("bootstrap.php", index)
             self.assertLess(len(index.splitlines()), 20)
-            controller = (Path(ROOT) / "webui/src/Core/FrontController.php").read_text(encoding="utf-8")
+            controller = (Path(ROOT) / "webui/src/Core/FrontController.php").read_text(
+                encoding="utf-8"
+            )
             self.assertIn("routeId === 'health'", controller)
             self.assertIn("routeId === 'inventory'", controller)
 

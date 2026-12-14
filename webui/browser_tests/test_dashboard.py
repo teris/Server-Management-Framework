@@ -148,9 +148,9 @@ class DashboardBrowserTests(unittest.TestCase):
                 page.get_by_role("link", name="Browser runbook").is_visible()
             )
             page.goto(app.base + "/?route=raw", wait_until="networkidle")
-            page.locator('[name="provider"]').select_option("proxmox")
-            page.locator('[name="method"]').select_option("GET")
-            page.locator('[name="endpoint"]').fill("/nodes")
+            page.locator("#raw-provider").select_option("proxmox")
+            page.locator("#raw-method").select_option("GET")
+            page.locator("#raw-endpoint").fill("/nodes")
             with page.expect_navigation(wait_until="networkidle"):
                 page.get_by_role("button", name="Anfrage senden").click()
             self.assertIn("ProviderRegistry::fromFile", page.content())

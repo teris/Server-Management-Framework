@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Smf\WebUi\Core;
 
+use RuntimeException;
+use Throwable;
 use function Smf\WebUi\Core\t;
 
 /**

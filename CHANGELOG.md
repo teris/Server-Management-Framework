@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.2.1] - 2026-12-14
+
+- CI-Fixes: `use RuntimeException`/`Throwable` im FrontController (400 statt Uncaught-500); korruptes `metric_threshold_alert` in de/en.xml; Ruff-Format; Disabled-Provider 200 + Tests; Raw-Browser `#raw-*`; Guest-Card-Count; Wizard-Receipt erst nach Validierung konsumieren.
+- Synchronized language XML and HTTP/browser contracts.
+
 ## [WebUI 4.2.0] - 2026-12-14
 
 - Provider-Einrichtungsassistent (`providersetup`): Katalog für alle 9 Provider mit Anbinden / manuell / Auto-LXC-VM (nur bei aktivem Proxmox); JSON-Inhaltsmodell unter `catalog/`; LetsEncrypt sentry vs. certbot; Docker-Multi-Endpoint-Hinweise; Connection-Wizard + Duplicate-Draft; Read-only blockiert Provisionierung.

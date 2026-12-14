@@ -21,8 +21,8 @@
   <login>Sign in</login>
   <logout>Sign out</logout>
   <navigation>Main navigation</navigation>
-  <language>Language  <metric_threshold_alert>{provider}: {metric} is {value} %, above the threshold of {threshold} %.</metric_threshold_alert>
-  </language>
+  <language>Language</language>
+  <metric_threshold_alert>{provider}: {metric} is {value} %, above the threshold of {threshold} %.</metric_threshold_alert>
   <request_failed>The request could not be processed.</request_failed>
   <request_failed_title>Request failed</request_failed_title>
   <login_failed>Sign-in failed.</login_failed>

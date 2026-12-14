@@ -1,4 +1,5 @@
 """Syntax and dry-run checks for deploy/php-webui/setup.sh (no root, no apt)."""
+
 from __future__ import annotations
 
 import os
