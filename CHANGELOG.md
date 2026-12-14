@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [CI] - 2026-12-14
+
+- Vorprüfung erfasst fehlende oder nicht von Git aufgenommene WebUI-Testprogramme, PHP-Contracts und lokale Python-Fixtures vor den abhängigen CI-Jobs. Die zuvor fehlenden Tests sind seit dem aktuellen Hauptbranch vollständig enthalten.
+- PHP-HTTP-Matrix mit explizit deaktiviertem CLI-OPcache und Runtime-Diagnose; alle Versionen behalten denselben Testumfang. Regressionsvertrag und HTML-Dokumentation DE/EN ergänzt. Keine Änderung an WebUI-Laufzeitversion, SDK, Konfiguration oder SQL-Schema.
+
 ## [WebUI 4.0.7] - 2026-12-13
 
 - Nextcloud mit getrennten Überblick-/Benutzer-/Gruppenansichten, serverseitiger Listensuche und Pagination, Benutzer-/Gruppendetails und bereinigtem Cache ohne N+1-Abfragen. Leere Ergebnisse, fehlende Scopes, Authentifizierungsfehler und ungültige Antworten klar unterschieden; Teilfehler verdecken andere Bereiche nicht.

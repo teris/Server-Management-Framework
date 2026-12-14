@@ -9,7 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  ci_inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify tracked test runners and fixture dependencies
+        run: python3 tests/check_ci_inputs.py
+
   php:
+    needs: ci_inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -22,6 +31,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: curl, soap, mbstring, simplexml, dom, pdo_sqlite
+          ini-values: opcache.enable_cli=0
           coverage: none
       - name: PHP syntax and Composer metadata
         run: |
@@ -33,9 +43,12 @@ jobs:
           composer --working-dir=sdk/php test
           php webui/tests/run.php
       - name: WebUI HTTP, roles, CSRF and provider toggles
-        run: python3 -m unittest discover -s webui/tests -v
+        run: |
+          php -r 'printf("PHP %s; CLI OPcache=%s\n", PHP_VERSION, ini_get("opcache.enable_cli"));'
+          python3 -m unittest discover -s webui/tests -v
 
   python:
+    needs: ci_inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -75,6 +88,7 @@ jobs:
         run: cargo test --locked --manifest-path sdk/rust/Cargo.toml
 
   webui_browser:
+    needs: ci_inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -95,6 +109,7 @@ jobs:
         run: python -m unittest discover -s webui/browser_tests -v
 
   database_mysql:
+    needs: ci_inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -129,6 +144,7 @@ jobs:
           php webui/tests/dashboard_contract.php
 
   database_postgresql:
+    needs: ci_inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
