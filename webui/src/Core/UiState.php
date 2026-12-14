@@ -18,18 +18,22 @@ final class UiState
 
     public static function preferences(DatabaseManager $database, string $username): array
     {
-        return array_replace(['theme'=>'dark','poll_interval'=>5,'timeframe'=>'1h','cpu_alert'=>90,'memory_alert'=>90,'storage_alert'=>90,'sidebar_collapsed'=>false,'auto_refresh'=>true],
+        return array_replace(['theme'=>'dark','poll_interval'=>5,'timeframe'=>'1h','cpu_alert'=>90,'memory_alert'=>90,'storage_alert'=>90,'sidebar_collapsed'=>false,'auto_refresh'=>true,'portainer_environment'=>''],
             $database->setting('preferences:' . $username, []));
     }
 
     public static function savePreferences(DatabaseManager $database, string $username, array $values): array
     {
-        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh'];
+        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment'];
         if (array_diff(array_keys($values), $allowed)) throw new RuntimeException('ui_state_invalid');
         $current = array_replace(self::preferences($database, $username), $values);
         if (!in_array($current['theme'], ['dark','light'], true) || !in_array($current['timeframe'], ['15m','1h','24h','7d'], true)
             || !is_int($current['poll_interval']) || $current['poll_interval'] < 5 || $current['poll_interval'] > 300 || !is_bool($current['sidebar_collapsed']) || !is_bool($current['auto_refresh'])) throw new RuntimeException('ui_state_invalid');
         foreach (['cpu_alert','memory_alert','storage_alert'] as $field) if (!is_int($current[$field]) || $current[$field] < 1 || $current[$field] > 100) throw new RuntimeException('ui_state_invalid');
+        if (!is_string($current['portainer_environment']) || strlen($current['portainer_environment']) > 64
+            || ($current['portainer_environment'] !== '' && !preg_match('/^[A-Za-z0-9._-]+$/', $current['portainer_environment']))) {
+            throw new RuntimeException('ui_state_invalid');
+        }
         $database->saveSetting('preferences:' . $username, $current);
         return $current;
     }

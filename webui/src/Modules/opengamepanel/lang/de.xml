@@ -2,7 +2,17 @@
 <translations>
   <module_title>Open Game Panel</module_title>
   <module_description>Gameserver und Agenten verbinden.</module_description>
-  <workspace_description>Gameserver und Agenten verbinden.</workspace_description>
+  <workspace_description>Agenten-Überblick und geführte Gameserver-Aktionen über das PHP-SDK.</workspace_description>
+  <home_quick_actions>Häufige Aktionen</home_quick_actions>
+  <home_ogp_help>Start, Stopp und Neustart benötigen die OGP-Kennungen (home_id und ggf. ip_id/server_id). Schreibzugriffe verlangen Bestätigung.</home_ogp_help>
+  <home_confirm_help>Prüfen Sie Ziel und Aktion. Schreibzugriffe brauchen Bestätigung und CSRF.</home_confirm_help>
+  <home_home_id>Home-ID</home_home_id>
+  <home_ip_id>IP-ID</home_ip_id>
+  <home_server_id>Server-ID</home_server_id>
+  <home_action_start_game_server>Gameserver starten</home_action_start_game_server>
+  <home_action_stop_game_server>Gameserver stoppen</home_action_stop_game_server>
+  <home_action_restart_game_server>Gameserver neu starten</home_action_restart_game_server>
+  <home_action_game_server_status>Gameserver-Status</home_action_game_server_status>
   <operation_list_agents>Agents anzeigen</operation_list_agents>
   <operation_agent_status>Agent Status</operation_agent_status>
   <operation_list_game_servers>Game Servers anzeigen</operation_list_game_servers>
@@ -10,8 +20,8 @@
   <operation_start_game_server>Game Server starten</operation_start_game_server>
   <operation_stop_game_server>Game Server stoppen</operation_stop_game_server>
   <operation_restart_game_server>Game Server neu starten</operation_restart_game_server>
-  <operation_install_game_server>Install Game Server</operation_install_game_server>
-  <operation_install_addon>Install Addon</operation_install_addon>
+  <operation_install_game_server>Game Server installieren</operation_install_game_server>
+  <operation_install_addon>Addon installieren</operation_install_addon>
   <operation_game_server_status>Game Server Status</operation_game_server_status>
   <operation_update_game_server>Game Server ändern</operation_update_game_server>
   <operation_delete_game_server>Game Server löschen</operation_delete_game_server>

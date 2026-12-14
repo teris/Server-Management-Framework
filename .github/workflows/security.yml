@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 jobs:
+  # WebUI/SDK must stay green on 8.3–8.5; add 8.6 when setup-php images are stable.
   php:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -57,6 +58,13 @@ jobs:
           mypy --python-version 3.11 sdk/python/smf_sdk
       - name: SDK contracts, configuration and CI entry points
         run: python -m pytest -q sdk/python/tests tests
+      - name: PHP WebUI setup script syntax and dry-run
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          bash -n deploy/php-webui/setup.sh
+          shellcheck -x deploy/php-webui/setup.sh
+          python -m pytest -q tests/test_php_webui_setup.py
 
   rust:
     runs-on: ubuntu-24.04

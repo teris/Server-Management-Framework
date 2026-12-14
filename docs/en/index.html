@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -41,6 +41,8 @@
 <li>
 <a href="../de/index.html" lang="de">Deutsch</a>
 </li>
+<li><a href="php-webui-setup.html">PHP WebUI base setup</a></li>
+<li><a href="setup-guide.html">Set up services</a></li>
 <li><a href="accounts-performance.html">Users, profiles and fast inventory views</a></li>
 <li><a href="dashboard-workbench.html">Dashboard and developer workbench – phase 1</a></li>
 <li><a href="ispconfig-details.html">ISPConfig: customer and resource details</a></li><li><a href="opensearch-analytics-design.html">OpenSearch Analytics – dashboard & operation</a></li></ul>
@@ -63,6 +65,7 @@
 <th>Python</th>
 <th>Rust</th>
 <th>WebUI</th>
+<th>Setup</th>
 </tr>
 </thead>
 <tbody>
@@ -74,6 +77,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>Workspace and wizards</td>
+<td><a href="setup-guide.html#proxmox">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -83,6 +87,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>Workspace and wizards</td>
+<td><a href="setup-guide.html#ispconfig">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -91,7 +96,8 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>API tools</td>
+<td>Home + API tools</td>
+<td><a href="setup-guide.html#opengamepanel">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -100,7 +106,8 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>API tools</td>
+<td>Workspace</td>
+<td><a href="setup-guide.html#ovh">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -110,6 +117,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>Analytics + API</td>
+<td><a href="setup-guide.html#opensearch">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -119,6 +127,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>Workspace and wizards</td>
+<td><a href="setup-guide.html#nextcloud">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -127,7 +136,8 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>API tools</td>
+<td>Workspace</td>
+<td><a href="setup-guide.html#docker">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -137,6 +147,7 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>Workspace and wizards</td>
+<td><a href="setup-guide.html#portainer">Guide</a></td>
 </tr>
 <tr>
 <td>
@@ -145,7 +156,8 @@
 <td>implemented</td>
 <td>implemented</td>
 <td>implemented</td>
-<td>API tools</td>
+<td>Home + API tools</td>
+<td><a href="setup-guide.html#letsencrypt">Guide</a></td>
 </tr>
 </tbody>
 </table>
@@ -1190,6 +1202,22 @@ Rust: let provider = registry.ovh();</code>
 </tr>
 <tr>
 <td>
+<code>getVirtualMac / get_virtual_mac</code>
+</td>
+<td>
+<code>GET /dedicated/server/{service}/virtualMac/{mac}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listVirtualMacAddresses / list_virtual_mac_addresses</code>
+</td>
+<td>
+<code>GET /dedicated/server/{service}/virtualMac/{mac}/virtualAddress</code>
+</td>
+</tr>
+<tr>
+<td>
 <code>createVirtualMac / create_virtual_mac</code>
 </td>
 <td>
@@ -1202,6 +1230,14 @@ Rust: let provider = registry.ovh();</code>
 </td>
 <td>
 <code>DELETE /dedicated/server/{service}/virtualMac/{mac}/virtualAddress/{ip}</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>listDnsZones / list_dns_zones</code>
+</td>
+<td>
+<code>GET /domain/zone</code>
 </td>
 </tr>
 <tr>
@@ -2366,11 +2402,11 @@ Rust: let provider = registry.letsencrypt();</code>
 </section>
 <section class="section" id="limits">
 <h2>Architecture status</h2>
-<p>DatabaseManager with PortablePDO/PortableStatement and DE/EN XML language support are now integrated into WebUI Core. SQLite, MySQL/MariaDB and PostgreSQL store local settings and activity metadata. Users and provider credentials remain in private JSON files. Proxmox/Portainer and ISPConfig/Nextcloud have task-oriented workspaces and wizards; other providers still use API tools. See the shared management workspace guide.</p><p><a href="workspace.html">Shared management workspace and wizards</a></p>
+<p>DatabaseManager with PortablePDO/PortableStatement and DE/EN XML language support are now integrated into WebUI Core. SQLite, MySQL/MariaDB and PostgreSQL store local settings and activity metadata. Users and provider credentials remain in private JSON files. Proxmox/Portainer/Docker, ISPConfig/Nextcloud and OVH have task-oriented workspaces; Open Game Panel and Let&#x27;s Encrypt use slim home views plus API tools. See the shared management workspace guide.</p><p><a href="workspace.html">Shared management workspace and wizards</a></p>
 <p>Further technical notes: <a href="../providers.md">Providers</a> · <a href="../php.md">PHP</a> · <a href="../python.md">Python</a> · <a href="../rust.md">Rust</a> · <a href="../webui.md">WebUI</a>
 </p>
 </section>
-<section class="section"><h2>Proxmox &amp; ISPConfig: interactive management</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interactive management</a></p></section><section class="section"><h2>WebUI 4.0.1</h2><p><a href="shell-dashboard.html">Navigation &amp; dashboard – WebUI 4.0.1</a></p></section><section class="section"><h2>WebUI 4.0.2</h2><p><a href="accounts-performance.html#account-controls">Users, permissions and sessions</a></p></section><section class="section"><h2>WebUI 4.0.3</h2><p><a href="sessions-connections.html">Sessions and connections</a></p></section><section class="section"><h2>WebUI 4.0.4</h2><p><a href="workspace.html#wizard-ux">Consistent wizards and inventory search</a></p></section><section class="section" id="playbooks-405"><h2>WebUI 4.0.5</h2><p><a href="playbooks.html">Playbooks and Proxmox management – WebUI 4.0.5</a></p><p>Optional module disabled by default, with confirmed individual steps. Proxmox snapshots, terminal task logs, filtered bulk actions and fresh review for failed Community jobs. SQL schema 6; SDK unchanged.</p></section><section class="section"><h2>WebUI 4.0.6</h2><p><a href="ispconfig-details.html#ispconfig-406">ISPConfig search, editing and optional DNS</a></p></section><section class="section" id="nextcloud-407"><h2>WebUI 4.0.7</h2><p>Dedicated Overview, Users and Groups tabs; scoped empty/error states, user/group details and dashboard deep links. Existing wizards remain confirmed and SDK based.</p><p><a href="nextcloud-workspace.html">Nextcloud workspace – WebUI 4.0.7</a></p></section></main>
+<section class="section"><h2>Proxmox &amp; ISPConfig: interactive management</h2><p><a href="infrastructure-management.html">Proxmox &amp; ISPConfig: interactive management</a></p></section><section class="section"><h2>WebUI 4.0.1</h2><p><a href="shell-dashboard.html">Navigation &amp; dashboard – WebUI 4.0.1</a></p></section><section class="section"><h2>WebUI 4.0.2</h2><p><a href="accounts-performance.html#account-controls">Users, permissions and sessions</a></p></section><section class="section"><h2>WebUI 4.0.3</h2><p><a href="sessions-connections.html">Sessions and connections</a></p></section><section class="section"><h2>WebUI 4.0.4</h2><p><a href="workspace.html#wizard-ux">Consistent wizards and inventory search</a></p></section><section class="section" id="playbooks-405"><h2>WebUI 4.0.5</h2><p><a href="playbooks.html">Playbooks and Proxmox management – WebUI 4.0.5</a></p><p>Optional module disabled by default, with confirmed individual steps. Proxmox snapshots, terminal task logs, filtered bulk actions and fresh review for failed Community jobs. SQL schema 6; SDK unchanged.</p></section><section class="section"><h2>WebUI 4.0.6</h2><p><a href="ispconfig-details.html#ispconfig-406">ISPConfig search, editing and optional DNS</a></p></section><section class="section" id="nextcloud-407"><h2>WebUI 4.0.7</h2><p>Dedicated Overview, Users and Groups tabs; scoped empty/error states, user/group details and dashboard deep links. Existing wizards remain confirmed and SDK based.</p><p><a href="nextcloud-workspace.html">Nextcloud workspace – WebUI 4.0.7</a></p></section><section class=section id=proxmox-408-index><h2>WebUI 4.0.8</h2><p>Proxmox guest details for QEMU and LXC with grouped identity, CPU/memory, disk, network, feature and startup fields plus sanitized raw data.</p><p><a href=workspace.html#proxmox-408>Proxmox guest details – WebUI 4.0.8</a></p></section><section class=section id=proxmox-409-index><h2>WebUI 4.0.9</h2><p>Guest overview cards with auto-refresh (hidden-tab pause, visible status, interval from UI preferences). Honest empty state when MetricStore has no guest time series.</p><p><a href=workspace.html#proxmox-409>Automatic guest overview – WebUI 4.0.9</a></p></section><section class=section id=proxmox-410-index><h2>WebUI 4.1.0</h2><p>Guest cards with combined status/CPU/memory and sanitized community descriptions.</p><p><a href=workspace.html#proxmox-410>Proxmox guest cards – WebUI 4.1.0</a></p></section><section class="section" id="proxmox-411"><h2>WebUI 4.1.1</h2><p><a href="workspace.html#proxmox-411">Proxmox guest overview and live detail alignment</a></p></section><section class="section" id="proxmox-412"><h2>WebUI 4.1.2</h2><p><a href="workspace.html#proxmox-412">Proxmox config apply classes</a></p></section><section class="section" id="proxmox-413"><h2>WebUI 4.1.3</h2><p><a href="workspace.html#proxmox-413">Proxmox VM/LXC choice after node</a></p></section><section class="section" id="containers-414"><h2>WebUI 4.1.4</h2><p><a href="workspace.html#containers-414">Docker and Portainer workspaces – WebUI 4.1.4</a></p></section></main>
 <script>document.querySelector('.sidebar-toggle').addEventListener('click', function () { const open = document.querySelector('#sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });</script>
 </body>
 </html>

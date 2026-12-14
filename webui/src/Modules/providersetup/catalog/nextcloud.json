@@ -1,0 +1,24 @@
+{
+  "id": "nextcloud",
+  "os_install": true,
+  "automation": {
+    "supported": true,
+    "requires": ["proxmox"],
+    "modes": ["lxc", "vm"],
+    "defaults": {
+      "cores": 2,
+      "memory": 4096,
+      "disk": 40,
+      "hostname_prefix": "nextcloud"
+    }
+  },
+  "prerequisites": ["prereq_linux", "prereq_php_db"],
+  "ports": ["80", "443"],
+  "packages": ["pkg_nextcloud"],
+  "config_steps": ["step_nc_install", "step_nc_app_password", "step_nc_https"],
+  "smf_auth_fields": ["username", "password"],
+  "links": [
+    {"anchor": "nextcloud", "label_key": "doc_section"}
+  ],
+  "notes": []
+}

@@ -2,7 +2,17 @@
 <translations>
   <module_title>Open Game Panel</module_title>
   <module_description>Connect game servers and agents.</module_description>
-  <workspace_description>Connect game servers and agents.</workspace_description>
+  <workspace_description>Agent overview and guided game-server actions via the PHP SDK.</workspace_description>
+  <home_quick_actions>Common actions</home_quick_actions>
+  <home_ogp_help>Start, stop and restart need OGP identifiers (home_id and optionally ip_id/server_id). Writes require confirmation.</home_ogp_help>
+  <home_confirm_help>Review the target and action. Writes require confirmation and CSRF.</home_confirm_help>
+  <home_home_id>Home ID</home_home_id>
+  <home_ip_id>IP ID</home_ip_id>
+  <home_server_id>Server ID</home_server_id>
+  <home_action_start_game_server>Start game server</home_action_start_game_server>
+  <home_action_stop_game_server>Stop game server</home_action_stop_game_server>
+  <home_action_restart_game_server>Restart game server</home_action_restart_game_server>
+  <home_action_game_server_status>Game server status</home_action_game_server_status>
   <operation_list_agents>List agents</operation_list_agents>
   <operation_agent_status>Agent status</operation_agent_status>
   <operation_list_game_servers>List game servers</operation_list_game_servers>

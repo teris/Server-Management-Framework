@@ -1,0 +1,24 @@
+{
+  "id": "ispconfig",
+  "os_install": true,
+  "automation": {
+    "supported": true,
+    "requires": ["proxmox"],
+    "modes": ["lxc", "vm"],
+    "defaults": {
+      "cores": 2,
+      "memory": 4096,
+      "disk": 40,
+      "hostname_prefix": "ispconfig"
+    }
+  },
+  "prerequisites": ["prereq_debian_ubuntu", "prereq_root_ssh", "prereq_dns"],
+  "ports": ["80", "443", "8080", "22"],
+  "packages": ["pkg_ispconfig"],
+  "config_steps": ["step_isp_install", "step_isp_remote_user", "step_isp_json", "step_isp_firewall"],
+  "smf_auth_fields": ["username", "password"],
+  "links": [
+    {"anchor": "ispconfig", "label_key": "doc_section"}
+  ],
+  "notes": []
+}

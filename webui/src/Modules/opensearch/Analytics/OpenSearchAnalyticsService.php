@@ -231,12 +231,29 @@ final class OpenSearchAnalyticsService
 
     private function revenue(array $source,array $meta,array $filters,array $params,bool $detail,?array $cursor,string $search): array
     {
-        $spec=$this->monetary($source,$meta,$filters);$histogram=['field'=>$meta['timestamp'],'calendar_interval'=>$params['interval'],'time_zone'=>$source['config']['timezone'],'min_doc_count'=>0];
+        $spec=$this->monetary($source,$meta,$filters);
+        $rows=$this->revenueRows($source,$meta,$filters,$params,$spec);
+        if($search!=='')$rows=array_values(array_filter($rows,static fn($row)=>str_contains(gmdate('Y-m-d',(int)($row['time']/1000)),$search)));
+        $series=[];
+        if(!empty($params['compare_previous'])&&!$detail){
+            $from=strtotime($filters['from_utc']);$to=strtotime($filters['to_utc']);$delta=max(0,$to-$from);
+            $previous=$filters;$previous['from_utc']=gmdate('c',$from-$delta);$previous['to_utc']=gmdate('c',$from);
+            $prior=$this->revenueRows($source,$meta,$previous,$params,$this->monetary($source,$meta,$previous));
+            $series=[
+                ['name'=>'analytics_series_current','points'=>array_map(static fn($row)=>['x'=>$row['time'],'y'=>$row['revenue']],$rows),'unit'=>'money'],
+                ['name'=>'analytics_series_previous','points'=>array_map(static fn($row)=>['x'=>$row['time']+$delta*1000,'y'=>$row['revenue']],$prior),'unit'=>'money'],
+            ];
+        }
+        return ['rows'=>$rows,'columns'=>self::columns(['time'=>'date','revenue'=>'money','count'=>'integer']),'series'=>$series,'x_key'=>'time','y_keys'=>['revenue'],'meta'=>['amount_scope'=>$spec['nested']?'line_items':'orders','compare_previous'=>!empty($params['compare_previous'])]];
+    }
+
+    private function revenueRows(array $source,array $meta,array $filters,array $params,array $spec): array
+    {
+        $histogram=['field'=>$meta['timestamp'],'calendar_interval'=>$params['interval'],'time_zone'=>$source['config']['timezone'],'min_doc_count'=>0];
         $histogram['extended_bounds']=['min'=>$filters['from_utc'],'max'=>gmdate('c',strtotime($filters['to_utc'])-1)];
         $data=$this->search($source,$meta,['size'=>0,'query'=>$spec['query'],'aggs'=>['rows'=>['date_histogram'=>$histogram,'aggs'=>['money'=>$spec['agg']]]]]);$rows=[];
         foreach($data['aggregations']['rows']['buckets']??[] as $bucket){$money=self::monetaryValues($bucket['money']??[],$spec['nested']);$rows[]=['time'=>$bucket['key'],'revenue'=>$money['amount']*($source['config']['amount_scale']??1),'count'=>$money['count']];}
-        if($search!=='')$rows=array_values(array_filter($rows,static fn($row)=>str_contains(gmdate('Y-m-d',(int)($row['time']/1000)),$search)));
-        return ['rows'=>$rows,'columns'=>self::columns(['time'=>'date','revenue'=>'money','count'=>'integer']),'x_key'=>'time','y_keys'=>['revenue'],'meta'=>['amount_scope'=>$spec['nested']?'line_items':'orders']];
+        return $rows;
     }
 
     private function topProducts(array $source,array $meta,array $filters,array $params,bool $detail,?array $cursor,string $search): array

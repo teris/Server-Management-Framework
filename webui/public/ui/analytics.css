@@ -2,3 +2,11 @@
 @media(max-width:1050px){.analytics-widget,.analytics-widget[data-width="6"]{grid-column:span 6}}@media(max-width:680px){.analytics-widget,.analytics-widget[data-width="6"],.analytics-widget[data-width="12"]{grid-column:span 12}.analytics-modal{padding:16px}.analytics-manager-row{flex-wrap:wrap}.analytics-manager-row label{flex-basis:100%}.analytics-detail-tools{flex-wrap:wrap}.analytics-setting-grid{grid-template-columns:1fr}.analytics-filters label{flex-basis:130px}}
 
 .analytics-chart{overflow:hidden}.analytics-widget{overflow:hidden}.analytics-filters select{max-width:100%}
+.analytics-export-status{margin:12px 0;padding:12px 14px;border:1px solid var(--border,#30343e);border-radius:8px;background:var(--surface-2,#1b1f2a)}
+.analytics-export-status[hidden]{display:none}
+.analytics-export-status p{margin:0}
+.analytics-export-status .analytics-export-error{margin-top:8px;color:#f18a8a;font-size:.86rem}
+.analytics-export-ready{border-color:#2f6f4e}
+.analytics-export-failed,.analytics-export-expired{border-color:#8a3b3b;background:#2a1717}
+body.role-analytics .nav-divider{display:none}
+body.role-analytics .mode-badge{display:none}

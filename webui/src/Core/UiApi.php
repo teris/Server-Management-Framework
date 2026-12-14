@@ -41,7 +41,10 @@ final class UiApi
                 $items=[['title'=>t('my_profile'),'group'=>t('account'),'url'=>'?route=profile'],['title'=>t('settings'),'group'=>t('account'),'url'=>'?route=settings']];
                 if($auth->allows('view'))$items[]=['title'=>t('overview'),'group'=>t('infrastructure'),'url'=>'?'];
                 foreach($registry->all() as $id=>$provider)if($auth->allows('view')||$id==='opensearch')$items[]=['title'=>ConnectionWizard::label($id),'group'=>t('infrastructure'),'url'=>View::url($id)];
-                if($auth->allows('configure'))$items[]=['title'=>t('connections'),'group'=>t('workspace'),'url'=>'?route=connections'];
+                if($auth->allows('configure')){
+                    $items[]=['title'=>t('connections'),'group'=>t('workspace'),'url'=>'?route=connections'];
+                    $items[]=['title'=>t('module_title',module:'providersetup'),'group'=>t('workspace'),'url'=>'?route=providersetup'];
+                }
                 if($auth->allows('view')&&$database->setting('module:playbooks',false)===true)$items[]=['title'=>t('module_title',module:'playbooks'),'group'=>t('workspace'),'url'=>'?route=playbooks'];
                 if($auth->allows('users'))foreach((new UserStore(getenv('SMF_WEBUI_USERS_FILE')?:dirname(__DIR__,3).'/config/webui-users.json'))->all() as $user)$items[]=['title'=>$user['username'],'group'=>t('user_management'),'url'=>View::url('users',['view'=>'edit','user'=>$user['username']])];
                 $items=array_merge($items,InventorySearch::items($registry->all(),$auth));

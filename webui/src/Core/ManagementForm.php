@@ -47,7 +47,8 @@ final class ManagementForm
                     $values=self::values($fields,$draft['values']);$validate($values,$record);
                     $next=$execute($values,$record);ReadCache::clear();
                     $database->record($auth->username(),$provider,'management_'.$operation,(string)($arguments['id']??$values['name']??$values['domain']??$values['username']??$arguments['node']??''),true);
-                    $_SESSION['notice']='mg_saved';header('Location: '.(is_string($next)&&str_starts_with($next,'?route=')?$next:$redirect),true,303);return;
+                    if(!isset($_SESSION['notice']))$_SESSION['notice']='mg_saved';
+                    header('Location: '.(is_string($next)&&str_starts_with($next,'?route=')?$next:$redirect),true,303);return;
                 }
                 if(View::text('action')!=='review')throw new RuntimeException('mg_invalid');
                 if(!hash_equals(View::text('revision'),$revision))throw new RuntimeException('mg_conflict');

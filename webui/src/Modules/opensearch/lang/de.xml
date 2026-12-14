@@ -166,6 +166,10 @@
   <analytics_param_sort>Sortieren nach</analytics_param_sort>
   <analytics_param_skus>Artikelnummern (kommagetrennt)</analytics_param_skus>
   <analytics_param_include_sales>Absatzmenge zusätzlich anzeigen</analytics_param_include_sales>
+  <analytics_param_compare_previous>Vorherigen Zeitraum vergleichen</analytics_param_compare_previous>
+  <analytics_series_current>Aktueller Zeitraum</analytics_series_current>
+  <analytics_series_previous>Vorheriger Zeitraum</analytics_series_previous>
+  <analytics_export_error_prefix>Fehlergrund:</analytics_export_error_prefix>
   <analytics_param_minimum_stock>Bestand unter</analytics_param_minimum_stock>
   <analytics_param_minimum_searches>Mindestens Suchanfragen</analytics_param_minimum_searches>
   <analytics_param_minimum_sales>Mindestens Verkäufe</analytics_param_minimum_sales>
@@ -229,6 +233,6 @@
 <analytics_col_price>Preis</analytics_col_price>
 <analytics_error_sales_unavailable>Absatzmenge nicht verfügbar: passende Bestellereignisse oder Zuordnungen fehlen.</analytics_error_sales_unavailable>
 <analytics_preview_notice>Archivierter Architekturentwurf. Das umgesetzte Dashboard ist über Analytics erreichbar; diese Referenzseite führt keine Auswertungen aus.</analytics_preview_notice>
-<analytics_schema_description>Archivierter Schemaentwurf. Das aktuelle SQL-Schema 3 und die tatsächlichen Spalten sind in der Betriebsdokumentation beschrieben.</analytics_schema_description>
+<analytics_schema_description>Archivierter Schemaentwurf. Das aktuelle SQL-Schema 6 (Analytics-Tabellen seit Schema 3) und die tatsächlichen Spalten sind in der Betriebsdokumentation beschrieben.</analytics_schema_description>
 <analytics_error_demand_partial>Nur eine Nachfragequelle ist verfügbar; das jeweils andere Signal bleibt unbekannt.</analytics_error_demand_partial>
 </translations>

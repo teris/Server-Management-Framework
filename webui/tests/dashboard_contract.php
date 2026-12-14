@@ -4,7 +4,7 @@ declare(strict_types=1);
 use Smf\Sdk\Contracts\TransportInterface;
 use Smf\Sdk\Http\Response;
 use Smf\Sdk\Registry\ProviderRegistry;
-use Smf\WebUi\Core\{CodeGenerator, DashboardOverview, DatabaseManager, Inventory, MetricCollector, MetricStore, QueryPipeline, RequestHistory, UiState};
+use Smf\WebUi\Core\{CodeGenerator, DashboardOverview, DatabaseManager, Inventory, MetricCollector, MetricStore, QueryPipeline, RawCollections, RequestHistory, ResponsePreview, UiState};
 
 require dirname(__DIR__) . '/bootstrap.php';
 
@@ -69,8 +69,17 @@ foreach ($databases as $database) {
     RequestHistory::record($database, $owner, 'proxmox', 'GET', '/nodes?token=never-persist', 200, 1.25);
     assertDashboard(RequestHistory::rows($database, $other) === [], 'History owner isolation');
     assertDashboard(RequestHistory::rows($database, $owner)[0]['endpoint'] === '/nodes', 'History discards query/credentials');
+    $redacted = RequestHistory::redactHeaders(['Authorization' => 'Bearer never-export', 'X-Trace' => 'ok', 'x-api-key' => 'never-export']);
+    assertDashboard($redacted['Authorization'] === '[redacted]' && $redacted['x-api-key'] === '[redacted]' && $redacted['X-Trace'] === 'ok', 'Header redaction masks secrets');
+    assertDashboard(RequestHistory::redact(['nested' => ['password' => 'never-export', 'ok' => 1]])['nested']['password'] === '[redacted]', 'Nested field redaction');
+    assertDashboard(RequestHistory::redact('Bearer never-export') === '[redacted]', 'Bearer string redaction');
+    $collectionId = RawCollections::save($database, $owner, 'Nodes', 'proxmox', 'GET', '/nodes?token=strip');
+    assertDashboard(RawCollections::rows($database, $other) === [], 'Collection owner isolation');
+    assertDashboard(RawCollections::rows($database, $owner)[0]['path'] === '/nodes' && RawCollections::rows($database, $owner)[0]['id'] === $collectionId, 'Collection stores path without query');
+    RawCollections::delete($database, $owner, $collectionId);
+    assertDashboard(RawCollections::rows($database, $owner) === [], 'Collection delete is owner-scoped');
     foreach (['preferences:'.$owner,'dashboard:'.$owner,'metric-counters:'.$owner,'snippet:a_b%:one','snippet:A_B%:two','snippet:axbZ:other'] as $key) $database->deleteSetting($key);
-    foreach (['webui_metrics'=>'provider','webui_history'=>'owner'] as $table=>$field) $database->getConnection()->prepare("DELETE FROM $table WHERE $field IN (?, ?)")->execute([$owner,$other]);
+    foreach (['webui_metrics'=>'provider','webui_history'=>'owner','webui_raw_collections'=>'owner'] as $table=>$field) $database->getConnection()->prepare("DELETE FROM $table WHERE $field IN (?, ?)")->execute([$owner,$other]);
     echo 'Dashboard database contracts passed: ' . $database->getDriverType() . "\n";
 }
 
@@ -104,11 +113,15 @@ rejectDashboard(fn () => $runner->natural('restart all Proxmox VMs'));
 assertDashboard($runner->natural('show Proxmox nodes')['steps'][0]['operation'] === 'list_nodes', 'Natural language node template');
 $code = CodeGenerator::examples('proxmox','POST','/example',['password'=>'never-export','nested'=>['token'=>'never-export']], ['api_key'=>'never-export'], ['Authorization'=>'never-export']);
 assertDashboard(!str_contains(json_encode($code), 'never-export'), 'Code exports redact credentials recursively');
+assertDashboard(isset($code['php'], $code['python'], $code['rust'], $code['curl']), 'Code export covers PHP Python Rust and curl');
+assertDashboard(str_contains($code['python'], 'ProviderRegistry.from_file') && str_contains($code['rust'], 'BlockingRegistry::from_file'), 'Python and Rust snippets use SDK loaders');
 $temporary=tempnam(sys_get_temp_dir(), 'smf-code-');
 file_put_contents($temporary, $code['php']);
 exec(escapeshellarg(PHP_BINARY).' -l '.escapeshellarg($temporary), $output, $status);
 unlink($temporary);
 assertDashboard($status === 0, 'Exported PHP SDK code parses');
+$preview = ResponsePreview::prepare(['success' => true, 'status_code' => 200, 'data' => str_repeat('x', ResponsePreview::LIMIT + 64), 'error' => null, 'raw' => null]);
+assertDashboard($preview['truncated'] && str_ends_with($preview['preview'], '…') && is_string($preview['full']), 'Response preview truncates with expandable full body');
 echo "Dashboard, query and export contracts passed.\n";
 
 final class CloudOverviewFixture implements TransportInterface

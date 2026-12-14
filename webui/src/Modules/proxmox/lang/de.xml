@@ -89,4 +89,173 @@
   <pve_retry_unavailable>Für diesen Job ist keine sichere Wiederholungsvorlage vorhanden. Bereite bei Bedarf eine neue Installation vor.</pve_retry_unavailable>
   <pve_retry_impact>Der fehlgeschlagene Lauf kann bereits Ressourcen verändert haben. Prüfe den Bestand und gegebenenfalls eine neue Container-ID. Skript und Parameter werden erneut geprüft; Zugangsdaten und Fingerabdruck sind neu einzugeben.</pve_retry_impact>
   <pve_retry_prepare>Neuen Review öffnen</pve_retry_prepare>
+  <pve_detail_runtime>Laufzeitwerte</pve_detail_runtime>
+  <pve_detail_runtime_help>Direkt aus status/current. Fehlende Werte bleiben unbekannt; konfigurierte Kapazitäten stehen separat darunter. Netzwerk und Disk-I/O sind kumulierte Byte-Zähler, keine Übertragungsraten.</pve_detail_runtime_help>
+  <pve_detail_qemu_disk_help>QEMU meldet virtuelle Disk-Kapazitäten. Der Disk-Zähler belegt ohne entsprechende Gastdaten weder Dateisystembelegung noch freien Speicher im Gast.</pve_detail_qemu_disk_help>
+  <pve_detail_lxc_disk_help>Disk-Werte stammen aus der Laufzeit-API. Mountpoints werden nicht zu einer erfundenen Gesamtkapazität addiert.</pve_detail_lxc_disk_help>
+  <pve_detail_config_unavailable>Die Gastkonfiguration konnte nicht gelesen werden oder wurde nicht geliefert. Prüfe VM.Audit und die API-Verfügbarkeit. Verfügbare Laufzeitwerte bleiben sichtbar.</pve_detail_config_unavailable>
+  <pve_detail_status_unavailable>Die aktuellen Laufzeitwerte konnten nicht gelesen werden oder wurden nicht geliefert. Prüfe VM.Audit und die API-Verfügbarkeit. Dies wird nicht als gestoppter Gast oder Nullauslastung gewertet.</pve_detail_status_unavailable>
+  <pve_detail_group_identity>Identität &amp; Betriebssystem</pve_detail_group_identity>
+  <pve_detail_group_compute>CPU &amp; Arbeitsspeicher · konfiguriert</pve_detail_group_compute>
+  <pve_detail_group_disks>Disks &amp; Mountpoints</pve_detail_group_disks>
+  <pve_detail_group_network>Netzwerk-Interfaces</pve_detail_group_network>
+  <pve_detail_group_features>Cloud-Init, Firmware &amp; Features</pve_detail_group_features>
+  <pve_detail_group_options>Startverhalten &amp; Optionen</pve_detail_group_options>
+  <pve_detail_group_empty>Die API hat für diese Gruppe keine Einstellungen geliefert.</pve_detail_group_empty>
+  <pve_detail_raw>Bereinigte Roh-Konfiguration &amp; Status aufklappen</pve_detail_raw>
+  <pve_detail_raw_help>Zusätzliche API-Felder bleiben hier prüfbar. Passwörter, Schlüssel, Tokens und freie Startargumente werden redigiert.</pve_detail_raw_help>
+  <pve_detail_source_config>Konfiguration (config)</pve_detail_source_config>
+  <pve_detail_source_status>Laufzeitstatus (status/current)</pve_detail_source_status>
+  <pve_detail_unknown>Unbekannt / nicht geliefert</pve_detail_unknown>
+  <pve_detail_redacted>Vertraulich – ausgeblendet</pve_detail_redacted>
+  <pve_detail_duration>{days} T {hours} Std {minutes} Min {seconds} Sek</pve_detail_duration>
+  <pve_detail_state_running>Läuft</pve_detail_state_running>
+  <pve_detail_state_stopped>Gestoppt</pve_detail_state_stopped>
+  <pve_detail_state_paused>Pausiert</pve_detail_state_paused>
+  <pve_detail_state_suspended>Angehalten</pve_detail_state_suspended>
+  <pve_detail_id>Gast-ID</pve_detail_id>
+  <pve_detail_node>Node</pve_detail_node>
+  <pve_detail_type>Gasttyp</pve_detail_type>
+  <pve_detail_name>Name</pve_detail_name>
+  <pve_detail_hostname>Hostname</pve_detail_hostname>
+  <pve_detail_description>Beschreibung</pve_detail_description>
+  <pve_detail_tags>Tags</pve_detail_tags>
+  <pve_detail_ostype>Betriebssystemtyp</pve_detail_ostype>
+  <pve_detail_arch>Architektur</pve_detail_arch>
+  <pve_detail_template>Vorlage</pve_detail_template>
+  <pve_detail_sockets>CPU-Sockel</pve_detail_sockets>
+  <pve_detail_cores>Kerne je Sockel / LXC-Kerne</pve_detail_cores>
+  <pve_detail_vcpus>Aktivierte virtuelle CPUs</pve_detail_vcpus>
+  <pve_detail_cpu>CPU-Typ &amp; Flags</pve_detail_cpu>
+  <pve_detail_cpulimit>CPU-Limit (Kerne)</pve_detail_cpulimit>
+  <pve_detail_cpuunits>CPU-Gewichtung</pve_detail_cpuunits>
+  <pve_detail_numa>NUMA</pve_detail_numa>
+  <pve_detail_memory>Konfigurierter RAM</pve_detail_memory>
+  <pve_detail_balloon>Ballooning-Minimum (0 = deaktiviert)</pve_detail_balloon>
+  <pve_detail_shares>Speichergewichtung</pve_detail_shares>
+  <pve_detail_swap>Konfigurierter Swap</pve_detail_swap>
+  <pve_detail_features>LXC-Features</pve_detail_features>
+  <pve_detail_unprivileged>Unprivilegierter Container</pve_detail_unprivileged>
+  <pve_detail_agent>QEMU-Gastagent</pve_detail_agent>
+  <pve_detail_bios>BIOS / Firmware</pve_detail_bios>
+  <pve_detail_machine>Maschinentyp</pve_detail_machine>
+  <pve_detail_scsihw>SCSI-Controller</pve_detail_scsihw>
+  <pve_detail_boot>Boot-Reihenfolge</pve_detail_boot>
+  <pve_detail_bootdisk>Boot-Disk</pve_detail_bootdisk>
+  <pve_detail_ciuser>Cloud-Init-Benutzer</pve_detail_ciuser>
+  <pve_detail_citype>Cloud-Init-Format</pve_detail_citype>
+  <pve_detail_ciupgrade>Cloud-Init-Paketaktualisierung</pve_detail_ciupgrade>
+  <pve_detail_nameserver>DNS-Server</pve_detail_nameserver>
+  <pve_detail_searchdomain>DNS-Suchdomäne</pve_detail_searchdomain>
+  <pve_detail_onboot>Beim Node-Start starten</pve_detail_onboot>
+  <pve_detail_startup>Startreihenfolge &amp; Verzögerungen</pve_detail_startup>
+  <pve_detail_protection>Lösch- / Änderungsschutz</pve_detail_protection>
+  <pve_detail_hotplug>Hotplug-Geräte</pve_detail_hotplug>
+  <pve_detail_acpi>ACPI</pve_detail_acpi>
+  <pve_detail_kvm>KVM-Beschleunigung</pve_detail_kvm>
+  <pve_detail_lock>Aktuelle Sperre</pve_detail_lock>
+  <pve_detail_pool>Ressourcenpool</pve_detail_pool>
+  <pve_detail_reboot>Gast-Neustart erlaubt</pve_detail_reboot>
+  <pve_detail_freeze>Eingefroren starten</pve_detail_freeze>
+  <pve_detail_autostart>Automatischer Start</pve_detail_autostart>
+  <pve_detail_hookscript>Hook-Skript</pve_detail_hookscript>
+  <pve_detail_rng0>Zufallszahlengenerator</pve_detail_rng0>
+  <pve_detail_watchdog>Watchdog</pve_detail_watchdog>
+  <pve_detail_keyboard>Tastaturlayout</pve_detail_keyboard>
+  <pve_detail_vga>Grafikgerät</pve_detail_vga>
+  <pve_detail_vmstatestorage>Speicher für VM-Zustand</pve_detail_vmstatestorage>
+  <pve_detail_smbios1>SMBIOS-Identität</pve_detail_smbios1>
+  <pve_detail_vmgenid>VM-Generations-ID</pve_detail_vmgenid>
+  <pve_detail_bwlimit>I/O-Bandbreitenlimit</pve_detail_bwlimit>
+  <pve_detail_timezone>Zeitzone</pve_detail_timezone>
+  <pve_detail_cmode>Konsolenmodus</pve_detail_cmode>
+  <pve_detail_console>Konsole aktiviert</pve_detail_console>
+  <pve_detail_tty>TTY-Anzahl</pve_detail_tty>
+  <pve_detail_dev>Gerätedurchreichung</pve_detail_dev>
+  <pve_detail_lxc>Zusätzliche LXC-Optionen</pve_detail_lxc>
+  <pve_detail_device>Laufwerk / Gerät</pve_detail_device>
+  <pve_detail_interface>Netzwerkkarte</pve_detail_interface>
+  <pve_detail_ipconfig>Cloud-Init-Netzwerk</pve_detail_ipconfig>
+  <pve_detail_live_status>Gastzustand</pve_detail_live_status>
+  <pve_detail_live_qmpstatus>QEMU-Zustand</pve_detail_live_qmpstatus>
+  <pve_detail_live_uptime>Laufzeit</pve_detail_live_uptime>
+  <pve_detail_live_cpu>CPU-Auslastung</pve_detail_live_cpu>
+  <pve_detail_live_cpus>Aktuelle CPU-Anzahl</pve_detail_live_cpus>
+  <pve_detail_live_mem>RAM belegt</pve_detail_live_mem>
+  <pve_detail_live_maxmem>Gemeldetes RAM-Limit</pve_detail_live_maxmem>
+  <pve_detail_live_disk>Gemeldete Disk-Nutzung</pve_detail_live_disk>
+  <pve_detail_live_maxdisk>Gemeldete Disk-Kapazität</pve_detail_live_maxdisk>
+  <pve_detail_live_diskread>Disk gelesen · gesamt</pve_detail_live_diskread>
+  <pve_detail_live_diskwrite>Disk geschrieben · gesamt</pve_detail_live_diskwrite>
+  <pve_detail_live_netin>Netzwerk empfangen · gesamt</pve_detail_live_netin>
+  <pve_detail_live_netout>Netzwerk gesendet · gesamt</pve_detail_live_netout>
+  <pve_detail_live_swap>Swap belegt</pve_detail_live_swap>
+  <pve_detail_live_maxswap>Gemeldetes Swap-Limit</pve_detail_live_maxswap>
+  <pve_detail_live_pid>Prozess-ID</pve_detail_live_pid>
+  <pve_detail_live_ha>HA-Status</pve_detail_live_ha>
+  <pve_detail_property_size>Größe</pve_detail_property_size>
+  <pve_detail_property_mp>Mountpfad</pve_detail_property_mp>
+  <pve_detail_property_ro>Nur lesen</pve_detail_property_ro>
+  <pve_detail_property_backup>Im Backup</pve_detail_property_backup>
+  <pve_detail_property_replicate>Replikation</pve_detail_property_replicate>
+  <pve_detail_property_quota>Quota</pve_detail_property_quota>
+  <pve_detail_property_mountoptions>Mount-Optionen</pve_detail_property_mountoptions>
+  <pve_detail_property_acl>ACL</pve_detail_property_acl>
+  <pve_detail_property_cache>Cache</pve_detail_property_cache>
+  <pve_detail_property_discard>Discard</pve_detail_property_discard>
+  <pve_detail_property_ssd>SSD-Emulation</pve_detail_property_ssd>
+  <pve_detail_property_iothread>I/O-Thread</pve_detail_property_iothread>
+  <pve_detail_property_media>Medium</pve_detail_property_media>
+  <pve_detail_property_efitype>EFI-Typ</pve_detail_property_efitype>
+  <pve_detail_property_pre-enrolled-keys>Vorinstallierte EFI-Schlüssel</pve_detail_property_pre-enrolled-keys>
+  <pve_detail_property_version>Version</pve_detail_property_version>
+  <pve_detail_property_bridge>Bridge</pve_detail_property_bridge>
+  <pve_detail_property_tag>VLAN</pve_detail_property_tag>
+  <pve_detail_property_trunks>VLAN-Trunks</pve_detail_property_trunks>
+  <pve_detail_property_ip>IPv4</pve_detail_property_ip>
+  <pve_detail_property_ip6>IPv6</pve_detail_property_ip6>
+  <pve_detail_property_gw>IPv4-Gateway</pve_detail_property_gw>
+  <pve_detail_property_gw6>IPv6-Gateway</pve_detail_property_gw6>
+  <pve_detail_property_name>Name</pve_detail_property_name>
+  <pve_detail_property_hwaddr>MAC-Adresse</pve_detail_property_hwaddr>
+  <pve_detail_property_firewall>Firewall</pve_detail_property_firewall>
+  <pve_detail_property_rate>Bandbreitenlimit</pve_detail_property_rate>
+  <pve_detail_property_mtu>MTU</pve_detail_property_mtu>
+  <pve_detail_property_order>Reihenfolge</pve_detail_property_order>
+  <pve_detail_property_up>Startverzögerung (s)</pve_detail_property_up>
+  <pve_detail_property_down>Stop-Verzögerung (s)</pve_detail_property_down>
+  <pve_detail_property_nesting>Verschachtelung</pve_detail_property_nesting>
+  <pve_detail_property_keyctl>Keyctl</pve_detail_property_keyctl>
+  <pve_detail_property_fuse>FUSE</pve_detail_property_fuse>
+  <pve_detail_property_mount>Mount-Typen</pve_detail_property_mount>
+  <pve_detail_property_flags>Flags</pve_detail_property_flags>
+  <pve_detail_property_enabled>Aktiviert</pve_detail_property_enabled>
+  <pve_detail_property_type>Typ</pve_detail_property_type>
+  <pve_detail_property_fstrim_cloned_disks>TRIM nach Klonen</pve_detail_property_fstrim_cloned_disks>
+  <pve_detail_property_freeze-fs-on-backup>Dateisystem bei Backup einfrieren</pve_detail_property_freeze-fs-on-backup>
+  <pve_guest_title>Live-Übersicht dieses Gasts</pve_guest_title>
+  <pve_guest_auto_on>Auto-Refresh an</pve_guest_auto_on>
+  <pve_guest_auto_off>Auto-Refresh aus</pve_guest_auto_off>
+  <pve_guest_enable>Automatische Gastaktualisierung einschalten</pve_guest_enable>
+  <pve_guest_disable>Automatische Gastaktualisierung ausschalten</pve_guest_disable>
+  <pve_guest_polling>Automatisch · alle {seconds} s</pve_guest_polling>
+  <pve_guest_paused>Pausiert · Tab im Hintergrund</pve_guest_paused>
+  <pve_guest_off>Automatische Aktualisierung aus</pve_guest_off>
+  <pve_guest_loading>Gaststatus wird aktualisiert …</pve_guest_loading>
+  <pve_guest_retry>Aktualisierung fehlgeschlagen · neuer Versuch in {seconds} s</pve_guest_retry>
+  <pve_guest_refresh_failed>Der Gaststatus konnte nicht aktualisiert werden. Letzte Werte können veraltet sein. Prüfe Verbindung und Leserechte.</pve_guest_refresh_failed>
+  <pve_guest_session_expired>Die Anmeldung ist abgelaufen. Melde dich erneut an, um den Gaststatus zu aktualisieren.</pve_guest_session_expired>
+  <pve_guest_never>Noch kein erfolgreicher Abruf</pve_guest_never>
+  <pve_guest_refresh>Jetzt aktualisieren</pve_guest_refresh>
+  <pve_guest_waiting>Aktualisierung wird vorbereitet</pve_guest_waiting>
+  <pve_guest_last_fetch>Letzter erfolgreicher Abruf:</pve_guest_last_fetch>
+  <pve_guest_card_state>Status</pve_guest_card_state>
+  <pve_guest_card_cpu>CPU</pve_guest_card_cpu>
+  <pve_guest_card_memory>Arbeitsspeicher</pve_guest_card_memory>
+  <pve_guest_card_disk>Disk</pve_guest_card_disk>
+  <pve_guest_card_network>Netzwerk</pve_guest_card_network>
+  <pve_guest_card_uptime>Laufzeit</pve_guest_card_uptime>
+  <pve_guest_more_runtime>Weitere Laufzeitwerte</pve_guest_more_runtime>
+  <pve_guest_history_empty>Für diesen Gast werden derzeit keine Zeitreihen im MetricStore gespeichert. Angezeigt werden die aktuellen API-Werte; eine Verlaufskurve ist noch nicht verfügbar.</pve_guest_history_empty>
+  <pve_guest_refresh_help>Intervall aus deinen UI-Einstellungen (5–300 s). An/Aus gilt für diese geöffnete Gastseite. Im Hintergrund pausiert die Aktualisierung; bei Fehlern werden Abrufe seltener. Konfiguration und Rohdaten zeigen den Stand beim Öffnen der Seite.</pve_guest_refresh_help>
 </translations>

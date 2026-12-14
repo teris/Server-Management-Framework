@@ -1,0 +1,415 @@
+#!/usr/bin/env bash
+# SMF PHP-WebUI production setup for Debian/Ubuntu.
+# Usage: sudo ./deploy/php-webui/setup.sh [options]
+# Never pass passwords as argv; use STDIN or SMF_SETUP_ADMIN_PASSWORD (not logged).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_SOURCE="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+SOURCE="${DEFAULT_SOURCE}"
+INSTALL_ROOT="/opt/smf-4.0.0"
+DATA_ROOT="/var/lib/smf"
+LOG_ROOT="/var/log/smf"
+HOSTNAME_VALUE="$(hostname -f 2>/dev/null || hostname)"
+ADMIN_USER="admin"
+PHP_SERIES=""
+FORCE=0
+DRY_RUN=0
+SKIP_PACKAGES=0
+SKIP_SERVICES=0
+WITH_MYSQL=0
+WITH_PGSQL=0
+DEV_MODE=0
+CREATE_ADMIN=1
+COMPOSER=0
+
+usage() {
+  cat <<'EOF'
+SMF PHP-WebUI setup (Debian/Ubuntu, production-focused)
+
+Options:
+  --source PATH       Framework tree (default: repository Version 4.0.0 root)
+  --install-root PATH Release root (default: /opt/smf-4.0.0)
+  --data-root PATH    Private data (default: /var/lib/smf)
+  --hostname NAME     Nginx server_name (default: system hostname)
+  --admin-user NAME   Initial admin username (default: admin)
+  --php 8.3|8.4|8.5   Prefer this PHP series (default: detect)
+  --with-mysql        Install php-mysql
+  --with-pgsql        Install php-pgsql
+  --composer          Install composer (usually not required)
+  --force             Replace providers.json / overwrite site configs / recreate admin
+  --skip-packages     Do not apt-get install
+  --skip-services     Do not enable/reload nginx and php-fpm
+  --no-admin          Do not create/update an admin user
+  --dev               Print php -S notes; still installs packages unless skipped
+  --dry-run           Print plan only (no changes)
+  -h, --help          Show this help
+
+Admin password: prompt, or pipe STDIN, or set SMF_SETUP_ADMIN_PASSWORD (never argv).
+EOF
+}
+
+log() { printf '%s\n' "$*"; }
+warn() { printf 'WARNING: %s\n' "$*" >&2; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+run() {
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ %s\n' "$*"
+    return 0
+  fi
+  "$@"
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --source) SOURCE="$2"; shift 2 ;;
+    --install-root) INSTALL_ROOT="$2"; shift 2 ;;
+    --data-root) DATA_ROOT="$2"; shift 2 ;;
+    --hostname) HOSTNAME_VALUE="$2"; shift 2 ;;
+    --admin-user) ADMIN_USER="$2"; shift 2 ;;
+    --php) PHP_SERIES="$2"; shift 2 ;;
+    --with-mysql) WITH_MYSQL=1; shift ;;
+    --with-pgsql) WITH_PGSQL=1; shift ;;
+    --composer) COMPOSER=1; shift ;;
+    --force) FORCE=1; shift ;;
+    --skip-packages) SKIP_PACKAGES=1; shift ;;
+    --skip-services) SKIP_SERVICES=1; shift ;;
+    --no-admin) CREATE_ADMIN=0; shift ;;
+    --dev) DEV_MODE=1; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "Unknown option: $1" ;;
+  esac
+done
+
+[[ -d "${SOURCE}/webui/public" && -f "${SOURCE}/config/providers.example.json" ]] \
+  || die "SOURCE must be an SMF tree with webui/public and config/providers.example.json (${SOURCE})"
+
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  [[ "$(id -u)" -eq 0 ]] || die "Run as root (or use --dry-run to preview)."
+fi
+
+detect_php_series() {
+  local candidate
+  for candidate in 8.4 8.5 8.3; do
+    if command -v "php${candidate}" >/dev/null 2>&1 || apt-cache show "php${candidate}-fpm" >/dev/null 2>&1; then
+      printf '%s' "${candidate}"
+      return 0
+    fi
+  done
+  if command -v php >/dev/null 2>&1; then
+    php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;'
+    return 0
+  fi
+  printf '8.4'
+}
+
+if [[ -z "${PHP_SERIES}" ]]; then
+  PHP_SERIES="$(detect_php_series)"
+fi
+case "${PHP_SERIES}" in
+  8.3|8.4|8.5) ;;
+  8.6) warn "PHP 8.6 is prepared in the app but may lack distro packages; continuing with series ${PHP_SERIES}." ;;
+  *) die "Unsupported --php value: ${PHP_SERIES} (use 8.3, 8.4 or 8.5)" ;;
+esac
+
+RELEASE_ID="$(
+  if command -v git >/dev/null 2>&1 && git -C "${SOURCE}" rev-parse --short HEAD >/dev/null 2>&1; then
+    git -C "${SOURCE}" rev-parse --short=12 HEAD
+  else
+    date -u +%Y%m%dT%H%M%SZ
+  fi
+)"
+RELEASE_DIR="${INSTALL_ROOT}/releases/${RELEASE_ID}"
+CURRENT_LINK="${INSTALL_ROOT}/current"
+CONFIG_DIR="${DATA_ROOT}/config"
+STATE_DIR="${DATA_ROOT}/state"
+PROVIDERS_FILE="${CONFIG_DIR}/providers.json"
+USERS_FILE="${CONFIG_DIR}/webui-users.json"
+NGINX_SITE="/etc/nginx/sites-available/smf.conf"
+FPM_POOL="/etc/php/${PHP_SERIES}/fpm/pool.d/smf.conf"
+ENV_FILE="/etc/smf/webui.env"
+
+log "=== SMF PHP-WebUI setup ==="
+log "source:        ${SOURCE}"
+log "install-root:  ${INSTALL_ROOT}"
+log "release:       ${RELEASE_DIR}"
+log "data:          ${DATA_ROOT}"
+log "hostname:      ${HOSTNAME_VALUE}"
+log "php series:    ${PHP_SERIES}"
+log "dry-run:       ${DRY_RUN}"
+log "dev notes:     ${DEV_MODE}"
+
+require_cmd() {
+  command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"
+}
+
+check_prereqs() {
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    log "Prerequisite check (dry-run): root not required; packages will be listed only."
+    return 0
+  fi
+  require_cmd apt-get
+  require_cmd sed
+  require_cmd systemctl
+}
+
+install_packages() {
+  [[ "${SKIP_PACKAGES}" -eq 1 ]] && { log "Skipping package install."; return 0; }
+  local packages=(
+    nginx
+    "php${PHP_SERIES}-fpm"
+    "php${PHP_SERIES}-cli"
+    "php${PHP_SERIES}-curl"
+    "php${PHP_SERIES}-soap"
+    "php${PHP_SERIES}-mbstring"
+    "php${PHP_SERIES}-xml"
+    "php${PHP_SERIES}-sqlite3"
+    ca-certificates
+  )
+  [[ "${WITH_MYSQL}" -eq 1 ]] && packages+=("php${PHP_SERIES}-mysql")
+  [[ "${WITH_PGSQL}" -eq 1 ]] && packages+=("php${PHP_SERIES}-pgsql")
+  [[ "${COMPOSER}" -eq 1 ]] && packages+=(composer)
+  log "Installing packages: ${packages[*]}"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y %s\n' "${packages[*]}"
+    return 0
+  fi
+  apt-get update
+  DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
+}
+
+ensure_user_and_dirs() {
+  log "Ensuring user smf and private directories"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ useradd --system --home-dir %s --shell /usr/sbin/nologin smf (if missing)\n' "${DATA_ROOT}"
+    printf '+ install -d -m 0750 -o smf -g smf %s %s %s %s\n' "${DATA_ROOT}" "${CONFIG_DIR}" "${STATE_DIR}" "${LOG_ROOT}"
+    printf '+ install -d -m 0755 %s/releases\n' "${INSTALL_ROOT}"
+    printf '+ install -d -m 0750 -o root -g root /etc/smf\n'
+    return 0
+  fi
+  if ! id smf >/dev/null 2>&1; then
+    useradd --system --home-dir "${DATA_ROOT}" --shell /usr/sbin/nologin smf
+  fi
+  install -d -m 0755 "${INSTALL_ROOT}/releases"
+  install -d -m 0750 -o smf -g smf "${DATA_ROOT}" "${CONFIG_DIR}" "${STATE_DIR}" "${LOG_ROOT}"
+  install -d -m 0750 -o root -g root /etc/smf
+}
+
+sync_release() {
+  log "Placing release tree at ${RELEASE_DIR}"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ rsync source -> %s\n' "${RELEASE_DIR}"
+    printf '+ ln -sfn %s %s\n' "${RELEASE_DIR}" "${CURRENT_LINK}"
+    return 0
+  fi
+  if [[ -d "${RELEASE_DIR}" && "${FORCE}" -eq 0 ]]; then
+    log "Release directory exists; reusing (${RELEASE_DIR}). Use --force to resync."
+  else
+    mkdir -p "${RELEASE_DIR}"
+    # Copy only what the PHP WebUI needs; keep SDK headless and docs available.
+    rsync -a --delete \
+      --exclude '.git/' \
+      --exclude 'sdk/python/' \
+      --exclude 'sdk/rust/' \
+      --exclude 'Client-Apps/' \
+      --exclude 'var/' \
+      --exclude '**/__pycache__/' \
+      "${SOURCE}/" "${RELEASE_DIR}/"
+  fi
+  ln -sfn "${RELEASE_DIR}" "${CURRENT_LINK}"
+  # Application code readable by smf; private data stays under DATA_ROOT.
+  chown -R root:root "${RELEASE_DIR}"
+  find "${RELEASE_DIR}" -type d -exec chmod 0755 {} +
+  find "${RELEASE_DIR}" -type f -exec chmod 0644 {} +
+}
+
+write_private_config() {
+  log "Private configuration under ${CONFIG_DIR}"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ copy providers.example.json -> %s (unless exists)\n' "${PROVIDERS_FILE}"
+    printf '+ copy webui.env.example -> %s\n' "${ENV_FILE}"
+    return 0
+  fi
+  umask 077
+  if [[ -f "${PROVIDERS_FILE}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${PROVIDERS_FILE}"
+  else
+    install -m 0600 -o smf -g smf \
+      "${CURRENT_LINK}/config/providers.example.json" "${PROVIDERS_FILE}"
+  fi
+  if [[ -f "${ENV_FILE}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${ENV_FILE}"
+  else
+    install -m 0640 -o root -g smf "${CURRENT_LINK}/config/webui.env.example" "${ENV_FILE}"
+    sed -i \
+      -e "s|^SMF_PROVIDERS_CONFIG=.*|SMF_PROVIDERS_CONFIG=${PROVIDERS_FILE}|" \
+      -e "s|^SMF_WEBUI_USERS_FILE=.*|SMF_WEBUI_USERS_FILE=${USERS_FILE}|" \
+      -e "s|^SMF_WEBUI_STATE_DIR=.*|SMF_WEBUI_STATE_DIR=${STATE_DIR}|" \
+      -e "s|^SMF_WEBUI_DB_DSN=.*|SMF_WEBUI_DB_DSN=sqlite:${STATE_DIR}/webui.sqlite3|" \
+      "${ENV_FILE}"
+  fi
+}
+
+write_server_configs() {
+  local tree nginx_src fpm_src
+  tree="${CURRENT_LINK}"
+  [[ -d "${tree}/deploy/debian13" ]] || tree="${SOURCE}"
+  nginx_src="${tree}/deploy/debian13/nginx.conf.example"
+  fpm_src="${tree}/deploy/debian13/php-fpm.conf.example"
+  [[ -f "${nginx_src}" && -f "${fpm_src}" ]] || die "Missing deploy/debian13 templates in ${tree}"
+  log "Writing Nginx/PHP-FPM site configs"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ render %s from %s\n' "${NGINX_SITE}" "${nginx_src}"
+    printf '+ render %s from %s\n' "${FPM_POOL}" "${fpm_src}"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp)"
+  sed -e "s|SMF_HOSTNAME|${HOSTNAME_VALUE}|g" \
+      -e "s|SMF_INSTALL_ROOT|${INSTALL_ROOT}|g" \
+      "${nginx_src}" >"${tmp}"
+  if [[ -f "${NGINX_SITE}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${NGINX_SITE} (diff available as ${NGINX_SITE}.setup-new)"
+    install -m 0644 "${tmp}" "${NGINX_SITE}.setup-new"
+  else
+    install -m 0644 "${tmp}" "${NGINX_SITE}"
+  fi
+  sed \
+    -e "s|/var/lib/smf/config/providers.json|${PROVIDERS_FILE}|g" \
+    -e "s|/var/lib/smf/config/webui-users.json|${USERS_FILE}|g" \
+    -e "s|/var/lib/smf/state|${STATE_DIR}|g" \
+    -e "s|/var/log/smf/php-error.log|${LOG_ROOT}/php-error.log|g" \
+    "${fpm_src}" >"${tmp}"
+  if [[ -f "${FPM_POOL}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${FPM_POOL} (wrote ${FPM_POOL}.setup-new)"
+    install -d -m 0755 "$(dirname "${FPM_POOL}")"
+    install -m 0644 "${tmp}" "${FPM_POOL}.setup-new"
+  else
+    install -d -m 0755 "$(dirname "${FPM_POOL}")"
+    install -m 0644 "${tmp}" "${FPM_POOL}"
+  fi
+  rm -f "${tmp}"
+  if [[ -d /etc/nginx/sites-enabled ]]; then
+    ln -sfn "${NGINX_SITE}" /etc/nginx/sites-enabled/smf.conf
+    if [[ -L /etc/nginx/sites-enabled/default || -f /etc/nginx/sites-enabled/default ]]; then
+      warn "Default Nginx site may still be enabled; disable it if it conflicts."
+    fi
+  fi
+}
+
+create_admin_user() {
+  [[ "${CREATE_ADMIN}" -eq 1 ]] || { log "Skipping admin user creation."; return 0; }
+  if [[ -f "${USERS_FILE}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${USERS_FILE} (use --force to recreate/update via create-user.php)"
+    return 0
+  fi
+  log "Creating admin user '${ADMIN_USER}' via create-user.php (password not logged)"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ SMF_WEBUI_USERS_FILE=%s php webui/setup/create-user.php %s admin <password\n' "${USERS_FILE}" "${ADMIN_USER}"
+    return 0
+  fi
+  local password=""
+  if [[ -n "${SMF_SETUP_ADMIN_PASSWORD:-}" ]]; then
+    password="${SMF_SETUP_ADMIN_PASSWORD}"
+  elif [[ -t 0 ]]; then
+    printf 'Admin password for %s: ' "${ADMIN_USER}" >&2
+    # shellcheck disable=SC2162
+    read -r -s password
+    printf '\n' >&2
+    printf 'Repeat password: ' >&2
+    # shellcheck disable=SC2162
+    read -r -s password2
+    printf '\n' >&2
+    [[ "${password}" == "${password2}" ]] || die "Passwords do not match"
+  else
+    password="$(cat)"
+  fi
+  [[ -n "${password}" ]] || die "Empty admin password"
+  umask 077
+  touch "${USERS_FILE}"
+  chown smf:smf "${USERS_FILE}"
+  chmod 0600 "${USERS_FILE}"
+  if ! printf '%s' "${password}" | env \
+      SMF_WEBUI_USERS_FILE="${USERS_FILE}" \
+      SMF_WEBUI_PASSWORD_MIN_LENGTH="${SMF_WEBUI_PASSWORD_MIN_LENGTH:-12}" \
+      "php${PHP_SERIES}" "${CURRENT_LINK}/webui/setup/create-user.php" "${ADMIN_USER}" admin; then
+    unset password
+    die "create-user.php failed"
+  fi
+  unset password
+  chown smf:smf "${USERS_FILE}" "${USERS_FILE}.lock" 2>/dev/null || chown smf:smf "${USERS_FILE}"
+  chmod 0600 "${USERS_FILE}"
+  [[ -f "${USERS_FILE}.lock" ]] && chmod 0600 "${USERS_FILE}.lock"
+}
+
+smoke_checks() {
+  log "Smoke checks"
+  local php_bin="php${PHP_SERIES}"
+  command -v "${php_bin}" >/dev/null 2>&1 || php_bin="php"
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ %s -l webui/public/index.php and FrontController.php\n' "${php_bin}"
+    printf '+ nginx -t / php-fpm%s -t (if not --skip-services)\n' "${PHP_SERIES}"
+    return 0
+  fi
+  "${php_bin}" -l "${CURRENT_LINK}/webui/public/index.php" >/dev/null
+  "${php_bin}" -l "${CURRENT_LINK}/webui/src/Core/FrontController.php" >/dev/null
+  "${php_bin}" -l "${CURRENT_LINK}/webui/src/Core/WebUiVersion.php" >/dev/null
+  if [[ "${SKIP_SERVICES}" -eq 0 && "${DEV_MODE}" -eq 0 ]]; then
+    "php-fpm${PHP_SERIES}" -t
+    nginx -t
+  fi
+  if [[ "${SKIP_SERVICES}" -eq 0 && "${DEV_MODE}" -eq 0 ]]; then
+    systemctl enable "php${PHP_SERIES}-fpm" nginx
+    systemctl restart "php${PHP_SERIES}-fpm"
+    systemctl reload nginx || systemctl restart nginx
+  fi
+  if command -v curl >/dev/null 2>&1 && [[ "${SKIP_SERVICES}" -eq 0 && "${DEV_MODE}" -eq 0 ]]; then
+    if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1/?route=login" 2>/dev/null \
+      || curl -fsS -o /dev/null --max-time 5 -H "Host: ${HOSTNAME_VALUE}" "http://127.0.0.1/" 2>/dev/null; then
+      log "Local HTTP check: OK"
+    else
+      warn "Local HTTP check did not succeed yet; verify Nginx server_name and DNS."
+    fi
+  fi
+}
+
+print_next_steps() {
+  cat <<EOF
+
+=== Next steps ===
+1) Review ${ENV_FILE} and ${FPM_POOL} (SMF_WEBUI_*).
+2) Edit ${PROVIDERS_FILE} or use WebUI "Dienst einrichten" / Connections.
+3) Keep SMF_WEBUI_READ_ONLY=1 until ready; set to 0 in FPM env for confirmed writes.
+4) Prefer HTTPS behind a reverse proxy; then SMF_WEBUI_SECURE_COOKIE=1.
+5) Docs: docs/de/php-webui-setup.html · docs/en/php-webui-setup.html
+   Provider bind: docs/de/setup-guide.html · ?route=providersetup
+EOF
+  if [[ "${DEV_MODE}" -eq 1 ]]; then
+    cat <<EOF
+
+=== Dev-only (not production) ===
+cd ${CURRENT_LINK}
+export SMF_PROVIDERS_CONFIG=${PROVIDERS_FILE}
+export SMF_WEBUI_USERS_FILE=${USERS_FILE}
+export SMF_WEBUI_STATE_DIR=${STATE_DIR}
+php${PHP_SERIES} -S 127.0.0.1:8080 -t webui/public
+EOF
+  fi
+}
+
+check_prereqs
+install_packages
+ensure_user_and_dirs
+# rsync may be missing before packages; ensure it for sync
+if [[ "${DRY_RUN}" -eq 0 ]]; then
+  command -v rsync >/dev/null 2>&1 || apt-get install -y rsync
+fi
+sync_release
+write_private_config
+write_server_configs
+create_admin_user
+smoke_checks
+print_next_steps
+log "Setup finished."

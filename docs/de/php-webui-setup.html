@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – PHP-WebUI Grundsetup-Skript</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · WebUI</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="debian13.html">Debian 13 LXC</a></li>
+<li><a href="setup-guide.html">Dienste einrichten</a></li>
+<li><a href="../en/php-webui-setup.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>PHP-WebUI Grundsetup-Skript</h1><p>Produktion auf Debian/Ubuntu – nur PHP-Linie</p></header>
+
+<section class="section" id="overview">
+<h2>Zweck</h2>
+<p><code>deploy/php-webui/setup.sh</code> richtet die PHP-WebUI auf einem frischen Host ein: Pakete, Benutzer <code>smf</code>, Release unter <code>/opt/smf-4.0.0</code>, private Config/State unter <code>/var/lib/smf</code>, Nginx + PHP-FPM aus <code>deploy/debian13</code>, optionaler Admin über <code>create-user.php</code>.</p>
+<p>Python- und Rust-Oberflächen gehören nicht dazu. Docker ist ein späterer Release-Strang. Windows nur als Dev-Hinweis (<code>--dev</code> / <code>php -S</code>), kein gleichwertiger Prod-Installer.</p>
+</section>
+
+<section class="section" id="dry-run">
+<h2>Trockenlauf</h2>
+<pre><code>bash -n deploy/php-webui/setup.sh
+./deploy/php-webui/setup.sh --dry-run --hostname webui.example.test
+# optional: shellcheck deploy/php-webui/setup.sh</code></pre>
+<p>Der Trockenlauf benötigt kein root und ändert nichts. Er listet Pakete, Pfade und geplante Befehle.</p>
+</section>
+
+<section class="section" id="usage">
+<h2>Produktion</h2>
+<pre><code>sudo ./deploy/php-webui/setup.sh \
+  --source /path/to/Version-4.0.0-tree \
+  --hostname webui.example.test \
+  --php 8.4</code></pre>
+<p>Admin-Passwort: interaktive Eingabe, STDIN-Pipe oder <code>SMF_SETUP_ADMIN_PASSWORD</code> (nie als argv, wird nicht geloggt). Bestehende <code>providers.json</code> / <code>webui-users.json</code> bleiben ohne <code>--force</code> erhalten.</p>
+<ul>
+<li><code>--with-mysql</code> / <code>--with-pgsql</code> – optionale PDO-Treiber</li>
+<li><code>--skip-packages</code> / <code>--skip-services</code> – Teilschritte auslassen</li>
+<li><code>--dev</code> – druckt <code>php -S</code>-Hinweise; Prod-Default bleibt Nginx/FPM</li>
+<li><code>--composer</code> – Composer nur wenn wirklich nötig (SDK hat Autoload)</li>
+</ul>
+</section>
+
+<section class="section" id="layout">
+<h2>Verzeichnislayout</h2>
+<table>
+<thead><tr><th>Pfad</th><th>Inhalt</th></tr></thead>
+<tbody>
+<tr><td><code>/opt/smf-4.0.0/releases/…</code></td><td>Quellbaum (ohne Python/Rust-SDK-Pfade)</td></tr>
+<tr><td><code>/opt/smf-4.0.0/current</code></td><td>Symlink auf aktives Release; Docroot <code>current/webui/public</code></td></tr>
+<tr><td><code>/var/lib/smf/config</code></td><td><code>providers.json</code>, <code>webui-users.json</code> (0600, smf:smf)</td></tr>
+<tr><td><code>/var/lib/smf/state</code></td><td>SQLite, ReadCache, Sessions (0750)</td></tr>
+<tr><td><code>/var/log/smf</code></td><td>PHP-Error-Log</td></tr>
+<tr><td><code>/etc/smf/webui.env</code></td><td>Vorlage aus <code>config/webui.env.example</code></td></tr>
+</tbody>
+</table>
+<p>Nginx- und FPM-Vorlagen: <a href="../../deploy/debian13/nginx.conf.example">nginx.conf.example</a>, <a href="../../deploy/debian13/php-fpm.conf.example">php-fpm.conf.example</a>. Details auch in <a href="debian13.html">Debian-13-LXC</a>.</p>
+</section>
+
+<section class="section" id="next">
+<h2>Nach dem Setup</h2>
+<ol>
+<li>Provider anbinden: WebUI <code>?route=providersetup</code> oder Connections; Leitfaden <a href="setup-guide.html">Dienste einrichten</a>.</li>
+<li><code>SMF_WEBUI_READ_ONLY</code> erst auf <code>0</code> setzen, wenn Schreibzugriffe gewünscht sind.</li>
+<li>Hinter TLS-Proxy: <code>SMF_WEBUI_SECURE_COOKIE=1</code>.</li>
+<li>PHP-Laufzeitmatrix: 8.3 / 8.4 / 8.5 (8.6 vorbereitet) – siehe CONTRIBUTING.</li>
+</ol>
+</section>
+
+<section class="section" id="extend">
+<h2>Erweiterbarkeit</h2>
+<p>Andere Distros: Paketnamen und PHP-FPM-Pfade anpassen; Layout und ENV-Namen bleiben. CI prüft Syntax (<code>bash -n</code>) und optional ShellCheck auf Ubuntu-Runnern.</p>
+</section>
+</main>
+</body>
+</html>

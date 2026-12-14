@@ -114,7 +114,12 @@ def pve_fixture(app):
                 "key": "cipassword",
                 "value": "never-show-secret",
                 "pending": "another-secret",
-            }
+            },
+            {
+                "key": "cores",
+                "value": "2",
+                "pending": "8",
+            },
         ],
         "/pve/nodes/node-a/qemu/9010/snapshot": [{"name": "before-update"}],
         "/pve/nodes/node-a/network/vmbr1": {
@@ -208,9 +213,17 @@ class ProxmoxManagementTests(unittest.TestCase):
                 before = len(app.writes())
                 review = reviewed(client, base + operation, changes)
                 self.assertNotIn("unique-secret-1234", review)
+                if operation == "config":
+                    self.assertIn('data-apply="shutdown_required"', review)
+                    self.assertIn("data-apply-summary", review)
+                    self.assertIn("Herunterfahren", review)
                 self.assertEqual(len(app.writes()), before)
-                self.assertEqual(commit(client, base + operation, review)[0], 200)
+                code, saved = commit(client, base + operation, review)
+                self.assertEqual(code, 200)
                 self.assertEqual(len(app.writes()), before + 1)
+                if operation == "config":
+                    self.assertIn("herunterfahren", saved.lower())
+                    self.assertNotIn("automatisches herunterfahren ohne", saved.lower())
                 request = app.writes()[-1]
                 self.assertEqual(request["method"], method)
                 self.assertTrue(request["path"].endswith(suffix))
@@ -230,6 +243,10 @@ class ProxmoxManagementTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertNotIn("never-show-secret", details)
             self.assertNotIn("another-secret", details)
+            self.assertIn("Wirksam nach", details)
+            self.assertIn('data-apply="shutdown_required"', details)
+            self.assertIn('data-apply="reboot_ok"', details)
+            self.assertIn("view=action&amp;action=shutdown", details)
             _, network = client.request("route=proxmox&view=node&node=node-a")
             self.assertIn("eno1.20", network)
             self.assertIn("vmbr1", network)

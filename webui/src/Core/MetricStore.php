@@ -8,7 +8,31 @@ use RuntimeException;
 final class MetricStore
 {
     public const WINDOWS = ['15m'=>900,'1h'=>3600,'24h'=>86400,'7d'=>604800];
+    public const RETENTION_SECONDS = 604800;
     public const METRICS = ['cpu_percent','memory_percent','storage_percent','disk_read_bps','disk_write_bps','network_in_bps','network_out_bps','latency_ms'];
+
+    public static function retentionDays(): int
+    {
+        return (int) (self::RETENTION_SECONDS / 86400);
+    }
+
+    /** Live retention facts for Settings; no metric payloads. */
+    public static function retentionStatus(DatabaseManager $database): array
+    {
+        $statement = $database->getConnection()->query('SELECT COUNT(*) AS rows, MIN(sampled_at) AS oldest, MAX(sampled_at) AS newest FROM webui_metrics');
+        $row = $statement->fetch() ?: ['rows' => 0, 'oldest' => null, 'newest' => null];
+        $oldest = $row['oldest'] === null ? null : (int) $row['oldest'];
+        $newest = $row['newest'] === null ? null : (int) $row['newest'];
+        $pruned = $database->setting('metrics_pruned', 0);
+        return [
+            'days' => self::retentionDays(),
+            'seconds' => self::RETENTION_SECONDS,
+            'rows' => (int) $row['rows'],
+            'oldest_age_days' => $oldest === null ? null : max(0, (int) floor((time() - $oldest) / 86400)),
+            'newest_age_seconds' => $newest === null ? null : max(0, time() - $newest),
+            'last_pruned_at' => is_int($pruned) && $pruned > 0 ? $pruned : null,
+        ];
+    }
 
     public static function write(DatabaseManager $database, string $provider, int $timestamp, array $values): void
     {
@@ -20,7 +44,7 @@ final class MetricStore
             $database->getConnection()->prepare($sql)->execute([$id,$provider,$metric,$timestamp,(float)$value]);
         }
         if (time() - $database->setting('metrics_pruned', 0) > 3600) {
-            $database->getConnection()->prepare('DELETE FROM webui_metrics WHERE sampled_at < ?')->execute([time()-604800]);
+            $database->getConnection()->prepare('DELETE FROM webui_metrics WHERE sampled_at < ?')->execute([time() - self::RETENTION_SECONDS]);
             $database->saveSetting('metrics_pruned', time());
         }
     }

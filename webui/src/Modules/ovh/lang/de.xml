@@ -2,7 +2,45 @@
 <translations>
   <module_title>OVHcloud</module_title>
   <module_description>Cloud-Dienste, Domains und Netzwerke.</module_description>
-  <workspace_description>Cloud-Dienste, Domains und Netzwerke.</workspace_description>
+  <workspace_description>VPS, Dedicated Server, Domains/DNS und IPs über typisierte SDK-Methoden verwalten.</workspace_description>
+  <ovh_tab_overview>Überblick</ovh_tab_overview>
+  <ovh_tab_vps>VPS</ovh_tab_vps>
+  <ovh_tab_dedicated>Dedicated</ovh_tab_dedicated>
+  <ovh_tab_domains>Domains / DNS</ovh_tab_domains>
+  <ovh_tab_ips>IPs</ovh_tab_ips>
+  <ovh_quick_actions>Schnellzugriff</ovh_quick_actions>
+  <ovh_zones>DNS-Zonen</ovh_zones>
+  <ovh_zone>Zone</ovh_zone>
+  <ovh_domains_registered>Registrierte Domains</ovh_domains_registered>
+  <ovh_dns_records>DNS-Einträge</ovh_dns_records>
+  <ovh_dns_type>Typ</ovh_dns_type>
+  <ovh_dns_subdomain>Subdomain</ovh_dns_subdomain>
+  <ovh_dns_target>Ziel</ovh_dns_target>
+  <ovh_dns_refresh_hint>Nach Änderungen muss die Zone ausdrücklich aktualisiert werden.</ovh_dns_refresh_hint>
+  <ovh_dns_refresh_impact>Zone aktualisieren veröffentlicht die aktuellen DNS-Einträge bei OVH. Bestehende Resolver-Caches können verzögert reagieren.</ovh_dns_refresh_impact>
+  <ovh_virtual_macs>Virtual MACs</ovh_virtual_macs>
+  <ovh_virtual_address>Virtuelle Adresse</ovh_virtual_address>
+  <ovh_mac_type>MAC-Typ</ovh_mac_type>
+  <ovh_mac>MAC-Adresse</ovh_mac>
+  <ovh_routed_to>Geroutet zu</ovh_routed_to>
+  <ovh_failover_target>Failover-Zielservice</ovh_failover_target>
+  <ovh_ips_help>Blöcke inkl. Failover zeigen Typ, Zielservice sowie Anzahl der Adressen und Virtual MACs. In der Detailansicht erscheinen alle IPv4-Adressen des Blocks mit zugehöriger MAC.</ovh_ips_help>
+  <ovh_ip_description>Beschreibung</ovh_ip_description>
+  <ovh_ip_block>IP-Block</ovh_ip_block>
+  <ovh_ip_address>IP-Adresse</ovh_ip_address>
+  <ovh_ip_addresses>Adressen</ovh_ip_addresses>
+  <ovh_additional_ip>Additional IP</ovh_additional_ip>
+  <ovh_ip_block_not_expanded>Große oder IPv6-Blöcke werden nicht vollständig aufgelöst. Angezeigt sind nur Adressen mit bekannter Virtual MAC am Zielservice.</ovh_ip_block_not_expanded>
+  <ovh_confirm_help>Prüfen Sie Ziel und Aktion. Schreibzugriffe brauchen Bestätigung und CSRF.</ovh_confirm_help>
+  <ovh_action_reboot_vps>VPS neu starten</ovh_action_reboot_vps>
+  <ovh_action_reboot_dedicated>Dedicated neu starten</ovh_action_reboot_dedicated>
+  <ovh_action_dns_create>DNS-Eintrag erstellen</ovh_action_dns_create>
+  <ovh_action_dns_update>DNS-Eintrag ändern</ovh_action_dns_update>
+  <ovh_action_dns_delete>DNS-Eintrag löschen</ovh_action_dns_delete>
+  <ovh_action_dns_refresh>DNS-Zone aktualisieren</ovh_action_dns_refresh>
+  <ovh_action_move_failover>Failover-IP verschieben</ovh_action_move_failover>
+  <ovh_action_create_virtual_mac>Virtual MAC erstellen</ovh_action_create_virtual_mac>
+  <ovh_action_delete_virtual_mac>Virtual MAC löschen</ovh_action_delete_virtual_mac>
   <operation_list_vps>VPS anzeigen</operation_list_vps>
   <operation_get_vps>VPS anzeigen</operation_get_vps>
   <operation_reboot_vps>VPS neu starten</operation_reboot_vps>
@@ -11,16 +49,19 @@
   <operation_reboot_dedicated>Dedicated neu starten</operation_reboot_dedicated>
   <operation_list_domains>Domains anzeigen</operation_list_domains>
   <operation_get_domains>Domains anzeigen</operation_get_domains>
-  <operation_list_ips>Ips anzeigen</operation_list_ips>
-  <operation_get_ips>Ips anzeigen</operation_get_ips>
-  <operation_move_failover_ip>Move Failover Ip</operation_move_failover_ip>
-  <operation_list_virtual_macs>Virtual Macs anzeigen</operation_list_virtual_macs>
+  <operation_list_ips>IPs anzeigen</operation_list_ips>
+  <operation_get_ips>IP anzeigen</operation_get_ips>
+  <operation_move_failover_ip>Failover-IP verschieben</operation_move_failover_ip>
+  <operation_list_virtual_macs>Virtual MACs anzeigen</operation_list_virtual_macs>
+  <operation_get_virtual_mac>Virtual MAC anzeigen</operation_get_virtual_mac>
+  <operation_list_virtual_mac_addresses>Virtual-MAC-Adressen anzeigen</operation_list_virtual_mac_addresses>
   <operation_create_virtual_mac>Virtual MAC erstellen</operation_create_virtual_mac>
   <operation_delete_virtual_mac>Virtual MAC löschen</operation_delete_virtual_mac>
-  <operation_list_dns_records>DNS Records anzeigen</operation_list_dns_records>
-  <operation_get_dns_records>DNS Records anzeigen</operation_get_dns_records>
-  <operation_create_dns_records>DNS Records erstellen</operation_create_dns_records>
-  <operation_update_dns_records>DNS Records ändern</operation_update_dns_records>
-  <operation_delete_dns_records>DNS Records löschen</operation_delete_dns_records>
-  <operation_refresh_dns>Refresh DNS</operation_refresh_dns>
+  <operation_list_dns_zones>DNS-Zonen anzeigen</operation_list_dns_zones>
+  <operation_list_dns_records>DNS-Einträge anzeigen</operation_list_dns_records>
+  <operation_get_dns_records>DNS-Eintrag anzeigen</operation_get_dns_records>
+  <operation_create_dns_records>DNS-Eintrag erstellen</operation_create_dns_records>
+  <operation_update_dns_records>DNS-Eintrag ändern</operation_update_dns_records>
+  <operation_delete_dns_records>DNS-Eintrag löschen</operation_delete_dns_records>
+  <operation_refresh_dns>DNS-Zone aktualisieren</operation_refresh_dns>
 </translations>

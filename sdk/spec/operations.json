@@ -500,6 +500,14 @@
         "method": "GET",
         "path": "/dedicated/server/{service}/virtualMac"
       },
+      "get_virtual_mac": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}/virtualMac/{mac}"
+      },
+      "list_virtual_mac_addresses": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}/virtualMac/{mac}/virtualAddress"
+      },
       "create_virtual_mac": {
         "method": "POST",
         "path": "/dedicated/server/{service}/virtualMac",
@@ -508,6 +516,10 @@
       "delete_virtual_mac": {
         "method": "DELETE",
         "path": "/dedicated/server/{service}/virtualMac/{mac}/virtualAddress/{ip}"
+      },
+      "list_dns_zones": {
+        "method": "GET",
+        "path": "/domain/zone"
       },
       "list_dns_records": {
         "method": "GET",

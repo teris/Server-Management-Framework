@@ -3,7 +3,7 @@ declare(strict_types=1);
 use Smf\WebUi\Core\{ConfigManager, ConnectionWizard, Csrf, View};
 $escape=View::escape(...);$t=View::t(...);
 ?>
-<div class="page-heading"><div><p class="eyebrow"><?= $t('workspace') ?></p><h1><?= $t('connections') ?></h1><p class="muted"><?= $t('connection_description') ?></p></div><div class="heading-actions"><a class="button secondary" href="?route=config"><?= $t('configuration_json') ?></a><a class="button" href="?route=setup">＋ <?= $t('new_connection') ?></a></div></div>
+<div class="page-heading"><div><p class="eyebrow"><?= $t('workspace') ?></p><h1><?= $t('connections') ?></h1><p class="muted"><?= $t('connection_description') ?></p></div><div class="heading-actions"><a class="button secondary" href="?route=config"><?= $t('configuration_json') ?></a><a class="button secondary" href="?route=providersetup"><?= $t('module_title', module: 'providersetup') ?></a><a class="button" href="?route=setup">＋ <?= $t('new_connection') ?></a></div></div>
 <?php if($error):?><p class="alert error" role="alert"><?= $escape($error) ?></p><?php endif ?>
 <details class="panel"><summary><?= $t('connection_export') ?></summary><p class="muted"><?= $t('connection_export_help') ?></p><form method="post" action="?route=config&amp;download=1"><?= Csrf::field() ?><label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label><button class="secondary"><?= $t('connection_export') ?></button></form></details>
 <p class="muted"><?= $t('env_reference_help') ?></p>

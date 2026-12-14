@@ -1,0 +1,19 @@
+{
+  "id": "ovh",
+  "os_install": false,
+  "automation": {
+    "supported": false,
+    "requires": [],
+    "modes": [],
+    "defaults": {}
+  },
+  "prerequisites": ["prereq_ovh_account"],
+  "ports": [],
+  "packages": [],
+  "config_steps": ["step_ovh_app", "step_ovh_keys", "step_ovh_endpoint"],
+  "smf_auth_fields": ["application_key", "application_secret", "consumer_key"],
+  "links": [
+    {"anchor": "ovh", "label_key": "doc_section"}
+  ],
+  "notes": ["note_ovh_no_os"]
+}

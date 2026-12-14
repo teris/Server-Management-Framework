@@ -166,6 +166,10 @@
   <analytics_param_sort>Sort by</analytics_param_sort>
   <analytics_param_skus>Product numbers (comma separated)</analytics_param_skus>
   <analytics_param_include_sales>Also show sales quantity</analytics_param_include_sales>
+  <analytics_param_compare_previous>Compare previous period</analytics_param_compare_previous>
+  <analytics_series_current>Current period</analytics_series_current>
+  <analytics_series_previous>Previous period</analytics_series_previous>
+  <analytics_export_error_prefix>Reason:</analytics_export_error_prefix>
   <analytics_param_minimum_stock>Stock below</analytics_param_minimum_stock>
   <analytics_param_minimum_searches>Minimum searches</analytics_param_minimum_searches>
   <analytics_param_minimum_sales>Minimum units sold</analytics_param_minimum_sales>
@@ -229,6 +233,6 @@
 <analytics_col_price>Price</analytics_col_price>
 <analytics_error_sales_unavailable>Sales quantity unavailable: matching order events or mappings are missing.</analytics_error_sales_unavailable>
 <analytics_preview_notice>Archived architecture proposal. The implemented dashboard is available through Analytics; this reference page runs no analytics queries.</analytics_preview_notice>
-<analytics_schema_description>Archived schema proposal. Current SQL schema 3 and its actual columns are described in the operational documentation.</analytics_schema_description>
+<analytics_schema_description>Archived schema proposal. Current SQL schema 6 (Analytics tables since schema 3) and its actual columns are described in the operational documentation.</analytics_schema_description>
 <analytics_error_demand_partial>Only one demand source is available; the other signal remains unknown.</analytics_error_demand_partial>
 </translations>

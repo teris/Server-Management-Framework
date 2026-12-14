@@ -188,6 +188,29 @@ class FixtureHandler(http.server.BaseHTTPRequestHandler):
                     "Ports": [{"PublicPort": 8080, "PrivatePort": 80, "Type": "tcp"}],
                 }
             ]
+        elif path == "/docker/containers/json":
+            result = [
+                {
+                    "Id": CONTAINER_ID,
+                    "Names": ["/edge-api"],
+                    "Image": "nginx:stable",
+                    "State": "running",
+                    "Ports": [{"PublicPort": 8080, "PrivatePort": 80, "Type": "tcp"}],
+                }
+            ]
+        elif path in (
+            f"/portainer/endpoints/1/docker/containers/{CONTAINER_ID}/logs",
+            f"/docker/containers/{CONTAINER_ID}/logs",
+        ):
+            # Docker multiplexed stdout frame: stream=1, size=11, payload="fixture-log"
+            result = b"\x01\x00\x00\x00\x00\x00\x00\x0bfixture-log"
+            encoded = result
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(encoded)))
+            self.end_headers()
+            self.wfile.write(encoded)
+            return
         elif path == "/portainer/stacks":
             result = [{"Id": 10, "Name": "web-stack", "EndpointId": 1, "Status": 1}]
         else:
@@ -242,6 +265,7 @@ class Harness:
         limited_proxmox=False,
         server_env=None,
         handler=FixtureHandler,
+        with_docker=False,
     ):
         self.temporary = tempfile.TemporaryDirectory()
         self.directory = Path(self.temporary.name)
@@ -268,6 +292,12 @@ class Harness:
                 },
             }
         }
+        if with_docker:
+            self.config["providers"]["docker"] = {
+                "enabled": True,
+                "endpoint": endpoint + "/docker",
+                "auth": {},
+            }
         self.config_path = self.directory / "providers.json"
         self.config_path.write_text(json.dumps(self.config))
         self.env = os.environ | {
@@ -320,13 +350,39 @@ class Harness:
         return self
 
     def __exit__(self, *args):
-        self.server.terminate()
-        self.server.wait(timeout=10)
-        self.log.close()
-        self.fixture.shutdown()
-        self.fixture.server_close()
+        # Terminate the built-in PHP server first so it releases php.log on Windows.
+        try:
+            self.server.terminate()
+            self.server.wait(timeout=10)
+        except Exception:
+            try:
+                self.server.kill()
+                self.server.wait(timeout=5)
+            except Exception:
+                pass
+        try:
+            self.log.flush()
+        except Exception:
+            pass
+        try:
+            self.log.close()
+        except Exception:
+            pass
+        self.log = None
+        try:
+            self.fixture.shutdown()
+            self.fixture.server_close()
+        except Exception:
+            pass
         self.thread.join(timeout=3)
-        self.temporary.cleanup()
+        # Brief pause helps Windows release file handles before TemporaryDirectory cleanup.
+        if os.name == "nt":
+            time.sleep(0.05)
+        try:
+            self.temporary.cleanup()
+        except PermissionError:
+            time.sleep(0.2)
+            self.temporary.cleanup()
 
     def writes(self):
         return [r for r in self.fixture.requests if r["method"] != "GET"]

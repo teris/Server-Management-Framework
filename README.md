@@ -1,8 +1,8 @@
 # Server Management Framework
 
-Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.0.7**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.2.0**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
 
-HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig und Nextcloud mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
+HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig, Nextcloud und OVH mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
 
 Dieses Monorepo bündelt drei eigenständige Headless-SDKs und ein modulares WebUI. PHP, Python und Rust verwenden dieselbe Provider-Konfiguration. Das WebUI ruft alle Provider über das PHP-SDK auf.
 
@@ -37,9 +37,9 @@ Das [Schema](sdk/spec/providers.schema.json) beschreibt die Konfiguration und da
 
 Phase 1 des modernen PHP-Dashboards: anpassbare Widgets, echte Zeitreihen, Verbindungen und Raw-/Query-Workbench ohne Node-Build. Anleitung und Grenzen: [DE](docs/de/dashboard-workbench.html) · [EN](docs/en/dashboard-workbench.html).
 
-## PHP 8.3+
+## PHP 8.3 / 8.4 / 8.5 (WebUI & PHP-SDK)
 
-Benötigt `ext-curl` und für ISPConfig über SOAP zusätzlich `ext-soap`. Standalone genügt die mitgelieferte Autoload-Datei. Composer-Projekte können `sdk/php` als Path-Repository mit dem Paketnamen `teris/smf-sdk` einbinden.
+Pflichtlaufzeiten für WebUI und `sdk/php`: **8.3**, **8.4** und **8.5** (CI-Matrix). **8.6** wird vorbereitet – keine abgekündigten APIs. Benötigt `ext-curl` und für ISPConfig über SOAP zusätzlich `ext-soap`. Standalone genügt die mitgelieferte Autoload-Datei. Composer-Projekte können `sdk/php` als Path-Repository mit dem Paketnamen `teris/smf-sdk` einbinden. Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```php
 <?php
@@ -110,9 +110,11 @@ unset SMF_LOCAL_WEBUI_PASSWORD
 php -S 127.0.0.1:8080 -t webui/public
 ```
 
-Öffne [das lokale WebUI](http://127.0.0.1:8080/) und melde dich an. Unter **Einrichtung** lassen sich Provider einzeln konfigurieren. Administratoren können die JSON-Konfiguration bearbeiten und HTTP- oder RPC-Anfragen in der **Raw-API-Konsole** ausführen.
+Öffne [das lokale WebUI](http://127.0.0.1:8080/) und melde dich an. Unter **Dienst einrichten** (`?route=providersetup`) gibt es Install-/Anbinde-Leitfäden für alle Provider; unter **Verbindungen** die Credential-Wizard. Administratoren können die JSON-Konfiguration bearbeiten und HTTP- oder RPC-Anfragen in der **Raw-API-Konsole** ausführen. Einrichtung: [DE](docs/de/setup-guide.html) / [EN](docs/en/setup-guide.html).
 
 [WebUI-Betrieb und Modulentwicklung](docs/webui.md)
+
+Produktions-Grundsetup (Debian/Ubuntu): [`deploy/php-webui/setup.sh`](deploy/php-webui/setup.sh) – Anleitung [DE](docs/de/php-webui-setup.html) · [EN](docs/en/php-webui-setup.html). Trockenlauf: `./deploy/php-webui/setup.sh --dry-run`.
 
 Für einen eigenständigen Debian-13-LXC mit Nginx und PHP-FPM stehen geprüfte Server-Vorlagen bereit: [Deutsch](docs/de/debian13.html) · [English](docs/en/debian13.html). Nur `webui/public` wird ausgeliefert; Laufzeitdaten liegen außerhalb der Quellversion.
 
@@ -151,4 +153,4 @@ Apache-2.0. Siehe [LICENSE](LICENSE).
 
 Die WebUI bietet lokale Benutzerverwaltung und persönliche Profile (Kontaktdaten, Sprache, Zeitzone, Passwort). Die Startseite lädt Providerdaten im Hintergrund; ein gemeinsamer Lesecache reduziert wiederholte API-Aufrufe. Anleitung: [DE](docs/de/accounts-performance.html) / [EN](docs/en/accounts-performance.html). `SMF_WEBUI_READ_ONLY=0` erlaubt bestätigte Provider-Änderungen.
 
-OpenSearch Analytics: [DE](docs/de/opensearch-analytics-design.html) / [EN](docs/en/opensearch-analytics-design.html) – tenant sources, ten widgets, saved layouts, drilldowns and private CSV export worker (SQL schema 3).
+OpenSearch Analytics: [DE](docs/de/opensearch-analytics-design.html) / [EN](docs/en/opensearch-analytics-design.html) – tenant sources, ten widgets, saved layouts, drilldowns and private CSV export worker (SQL schema 6; Analytics tables since schema 3).

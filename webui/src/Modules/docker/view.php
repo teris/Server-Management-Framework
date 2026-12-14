@@ -1,4 +1,4 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/provider-view.php';
+require dirname(__DIR__) . '/workspace-view.php';

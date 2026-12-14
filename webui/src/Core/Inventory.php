@@ -33,6 +33,7 @@ final class Inventory
                 return match ($id) {
                 'proxmox' => $this->proxmox(),
                 'portainer' => $this->portainer(),
+                'docker' => $this->docker(),
                 'ispconfig', 'nextcloud' => class_exists(HostingCloudWorkspace::class)
                     ? HostingCloudWorkspace::summary($id, $this->registry) : ['ok' => true, 'configured_only' => true],
                 default => ['ok' => true, 'configured_only' => true],
@@ -122,28 +123,26 @@ final class Inventory
             'stopped' => $knownCounts ? array_sum(array_column($environments, 'stopped')) : null];
     }
 
-    public function containers(string $environment): array
+    private function docker(): array
     {
-        return ReadCache::remember('containers:' . $environment, fn () => $this->loadContainers($environment));
+        $containers = $this->containers('', 'docker');
+        $running = count(array_filter($containers, static fn (array $row) => $row['status'] === 'running'));
+        return ['ok' => true, 'containers' => $containers, 'running' => $running, 'stopped' => count($containers) - $running];
     }
 
-    private function loadContainers(string $environment): array
+    public function containers(string $environment = '', string $provider = 'portainer'): array
     {
-        $provider = $this->registry->get('portainer') ?? throw new RuntimeException('provider_not_found');
-        $rows = self::data($provider->listContainers($environment));
-        $result = [];
-        foreach ($rows as $row) {
-            $ports = [];
-            foreach ($row['Ports'] ?? [] as $port) {
-                $ports[] = (isset($port['PublicPort']) ? $port['PublicPort'] . ' → ' : '') . ($port['PrivatePort'] ?? '') . '/' . ($port['Type'] ?? 'tcp');
-            }
-            $result[] = [
-                'id' => (string) ($row['Id'] ?? ''), 'name' => ltrim((string) ($row['Names'][0] ?? $row['Id'] ?? ''), '/'),
-                'image' => (string) ($row['Image'] ?? ''), 'status' => ($row['State'] ?? '') === 'running' ? 'running' : 'stopped',
-                'ports' => implode(', ', $ports),
-            ];
-        }
-        return $result;
+        $key = $provider === 'docker' ? 'containers:docker' : 'containers:' . $environment;
+        return ReadCache::remember($key, fn () => $this->loadContainers($environment, $provider));
+    }
+
+    private function loadContainers(string $environment, string $provider = 'portainer'): array
+    {
+        $instance = $this->registry->get($provider) ?? throw new RuntimeException('provider_not_found');
+        $rows = $provider === 'docker'
+            ? self::data($instance->listContainers())
+            : self::data($instance->listContainers($environment));
+        return ContainerWorkspace::project($rows);
     }
 
     public function stacks(string $environment = ''): array

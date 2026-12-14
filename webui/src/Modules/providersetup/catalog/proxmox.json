@@ -1,0 +1,19 @@
+{
+  "id": "proxmox",
+  "os_install": true,
+  "automation": {
+    "supported": false,
+    "requires": [],
+    "modes": [],
+    "defaults": {}
+  },
+  "prerequisites": ["prereq_pve_cluster", "prereq_api_user"],
+  "ports": ["8006"],
+  "packages": ["pkg_proxmox_ve"],
+  "config_steps": ["step_pve_token", "step_pve_acl", "step_pve_endpoint"],
+  "smf_auth_fields": ["token_id", "token_secret"],
+  "links": [
+    {"anchor": "proxmox", "label_key": "doc_section"}
+  ],
+  "notes": ["note_pve_no_auto"]
+}

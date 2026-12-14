@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<translations>
+  <module_title>Set up a service</module_title>
+  <module_description>Guided installation and binding of every provider to SMF.</module_description>
+  <catalog_description>Pick a service: bind an existing install, follow a manual guide, or—when Proxmox is connected—provision an LXC/VM.</catalog_description>
+  <catalog_docs_hint>Detailed guides:</catalog_docs_hint>
+  <doc_section>Documentation</doc_section>
+  <doc_full_guide>Full setup guide</doc_full_guide>
+  <open_guide>Open guide</open_guide>
+  <back_catalog>Back to catalog</back_catalog>
+  <badge_auto_ready>Auto via Proxmox available</badge_auto_ready>
+  <badge_auto_needs_proxmox>Manual (Proxmox missing)</badge_auto_needs_proxmox>
+  <badge_manual_only>Manual / bind only</badge_manual_only>
+  <provider_path_help>Is the service already installed, or should it be set up now?</provider_path_help>
+  <path_already_installed>Service already running</path_already_installed>
+  <path_bind_help>Only verify credentials and save them to providers.json (connection wizard).</path_bind_help>
+  <path_bind_cta>Bind to SMF</path_bind_cta>
+  <open_connection_wizard>Open connection wizard</open_connection_wizard>
+  <use_duplicate_draft>Duplicate a similar draft under Connections</use_duplicate_draft>
+  <path_need_install>Install new</path_need_install>
+  <path_install_help>Manual checklist or automated guest creation through the Proxmox API.</path_install_help>
+  <path_manual>Manual guide</path_manual>
+  <path_automate>Automate via Proxmox</path_automate>
+  <path_credentials_only>API credentials only</path_credentials_only>
+  <path_credentials_help>No OS install through SMF—create app keys and endpoints, then bind.</path_credentials_help>
+  <auto_blocked_no_proxmox>Automated LXC/VM creation is unavailable: Proxmox is not connected or disabled.</auto_blocked_no_proxmox>
+  <auto_not_supported>SMF does not offer guest provisioning for this provider.</auto_not_supported>
+  <auto_unavailable_title>Automation unavailable</auto_unavailable_title>
+  <auto_unavailable_help>Use the manual checklist, then bind the service.</auto_unavailable_help>
+  <manual_description>Prerequisites, ports, packages and configuration steps—no blind remote root shell.</manual_description>
+  <section_prerequisites>Prerequisites</section_prerequisites>
+  <section_ports>Ports / firewall</section_ports>
+  <section_packages>Packages / components</section_packages>
+  <section_steps>Configuration steps</section_steps>
+  <section_smf_fields>SMF auth fields</section_smf_fields>
+  <section_docs>Documentation</section_docs>
+  <continue_to_bind>Continue to bind</continue_to_bind>
+  <automate_description>Creates an LXC or VM through the already approved Proxmox API. Secrets are not written to activity logs.</automate_description>
+  <automate_review_help>Review resources. Only a confirmed submit calls createQemu/createLxc. Read-only mode blocks execution.</automate_review_help>
+  <step_choose_node>Choose node</step_choose_node>
+  <step_resources>Resources</step_resources>
+  <guest_mode>Guest type</guest_mode>
+  <mode_lxc>LXC</mode_lxc>
+  <mode_vm>VM (QEMU)</mode_vm>
+  <no_proxmox_nodes>No Proxmox nodes in inventory. Check the Proxmox connection.</no_proxmox_nodes>
+  <provision_confirm>Provision guest</provision_confirm>
+  <provision_done_title>Provisioning started</provision_done_title>
+  <provision_done_help>The Proxmox API accepted the request. Install the service in the guest, create tokens, then bind it to SMF.</provision_done_help>
+  <provision_next_token>Next steps (token / API)</provision_next_token>
+  <open_proxmox>Open Proxmox</open_proxmox>
+
+  <prereq_pve_cluster>Reachable Proxmox VE with API (port 8006)</prereq_pve_cluster>
+  <prereq_api_user>API user with token and sufficient ACLs</prereq_api_user>
+  <prereq_debian_ubuntu>Debian/Ubuntu server recommended</prereq_debian_ubuntu>
+  <prereq_root_ssh>Root or sudo access for initial install</prereq_root_ssh>
+  <prereq_dns>DNS records for hostname and panel URL</prereq_dns>
+  <prereq_linux>Linux host with a supported distribution</prereq_linux>
+  <prereq_java17>Java 17+ for OpenSearch</prereq_java17>
+  <prereq_vm_max_map>vm.max_map_count set high enough</prereq_vm_max_map>
+  <prereq_docker_group>User in the docker group (socket access)</prereq_docker_group>
+  <prereq_docker_engine>Docker Engine already installed</prereq_docker_engine>
+  <prereq_php_db>PHP, web server and database for Nextcloud</prereq_php_db>
+  <prereq_ovh_account>OVHcloud account with API rights</prereq_ovh_account>
+  <prereq_mysql>MySQL/MariaDB for Open Game Panel</prereq_mysql>
+  <prereq_dns_control>Control of DNS for certificate domains</prereq_dns_control>
+  <prereq_paths_absolute>Absolute paths for config_dir and archive_dir</prereq_paths_absolute>
+
+  <pkg_proxmox_ve>Proxmox VE</pkg_proxmox_ve>
+  <pkg_ispconfig>ISPConfig 3</pkg_ispconfig>
+  <pkg_opensearch>OpenSearch</pkg_opensearch>
+  <pkg_docker_engine>Docker Engine</pkg_docker_engine>
+  <pkg_portainer>Portainer CE/EE</pkg_portainer>
+  <pkg_nextcloud>Nextcloud</pkg_nextcloud>
+  <pkg_ogp>Open Game Panel</pkg_ogp>
+  <pkg_certbot>Certbot (local) or Sentry remote</pkg_certbot>
+
+  <step_pve_token>Create an API token under Datacenter → Permissions → API Tokens (format user@realm!token).</step_pve_token>
+  <step_pve_acl>Grant the token the required ACLs (do not store root passwords in SMF).</step_pve_acl>
+  <step_pve_endpoint>Set endpoint https://host:8006/api2/json in SMF and test.</step_pve_endpoint>
+  <step_isp_install>Install ISPConfig using the official guide; enable the JSON API.</step_isp_install>
+  <step_isp_remote_user>Create a remote user with password.</step_isp_remote_user>
+  <step_isp_json>Use protocol=json and path /remote/json.php.</step_isp_json>
+  <step_isp_firewall>Allow port 8080 (or panel port) selectively.</step_isp_firewall>
+  <step_os_install>Install OpenSearch and start the cluster.</step_os_install>
+  <step_os_security>Complete initial security setup and set the admin password.</step_os_security>
+  <step_os_user>Create an API user or bearer token.</step_os_user>
+  <step_os_bind>Test the cluster URL and auth in SMF.</step_os_bind>
+  <step_docker_install>Install Docker Engine; enable the service.</step_docker_install>
+  <step_docker_socket>For a local host: set the socket path (Unix).</step_docker_socket>
+  <step_docker_tcp_tls>For remote: TCP/TLS (2376) with ca_bundle/client_cert/client_key.</step_docker_tcp_tls>
+  <step_docker_multi>Each host is its own SMF endpoint—duplicate the draft, re-enter secrets, test.</step_docker_multi>
+  <step_portainer_install>Start Portainer and create the admin.</step_portainer_install>
+  <step_portainer_api_key>Create an API key under user settings.</step_portainer_api_key>
+  <step_portainer_endpoints>Manage environments in Portainer; SMF talks to Portainer, not every Docker daemon.</step_portainer_endpoints>
+  <step_nc_install>Install Nextcloud and create the admin.</step_nc_install>
+  <step_nc_app_password>Create an app password for SMF (not the login password).</step_nc_app_password>
+  <step_nc_https>Use an HTTPS endpoint; respect verify_ssl.</step_nc_https>
+  <step_ovh_app>Create an application in the OVH API console.</step_ovh_app>
+  <step_ovh_keys>Record application key, secret and consumer key.</step_ovh_keys>
+  <step_ovh_endpoint>Set the regional base URL with /1.0 in SMF.</step_ovh_endpoint>
+  <step_ogp_install>Install Open Game Panel and agents.</step_ogp_install>
+  <step_ogp_token>Create an API token in the panel.</step_ogp_token>
+  <step_ogp_bridge>Optional SMF-OGP bridge and bridge_key for bridge actions.</step_ogp_bridge>
+  <step_le_choose_protocol>Choose protocol: sentry (remote) or certbot (local).</step_le_choose_protocol>
+  <step_le_sentry>Sentry: inventory URL and optional control_token for renewals.</step_le_sentry>
+  <step_le_certbot>Certbot: protocol=certbot, absolute config_dir and archive_dir; certbot on PATH.</step_le_certbot>
+  <step_le_archive>Archives store the public chain only (fullchain), not private keys in SMF exports.</step_le_archive>
+
+  <note_pve_no_auto>Proxmox itself is not installed as a guest here—bind an API token.</note_pve_no_auto>
+  <note_docker_multi>Multiple Docker/Portainer hosts: under Connections use “Duplicate as draft”, change endpoint, set new secrets, test.</note_docker_multi>
+  <note_docker_vs_portainer>Docker Engine = direct daemon; Portainer = central API via environments. Both can run in parallel.</note_docker_vs_portainer>
+  <note_ovh_no_os>OVH: no OS install through SMF—API credentials only.</note_ovh_no_os>
+  <note_le_sentry_vs_certbot>Sentry drives remote inventory/renewal; Certbot runs locally in the WebUI process with fixed commands.</note_le_sentry_vs_certbot>
+  <note_le_windows_unix>Unix: typically /etc/letsencrypt. Windows: absolute Certbot paths; socket paths do not apply.</note_le_windows_unix>
+  <note_le_public_chain>Archives keep the public chain only—private keys stay on the Certbot host.</note_le_public_chain>
+</translations>

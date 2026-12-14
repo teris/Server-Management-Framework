@@ -36,6 +36,9 @@ checkAnalytics(strtotime($filter['to_utc'])-strtotime($filter['from_utc'])===23*
 rejectsAnalytics(fn()=>FilterSet::normalize(['period'=>'custom','from'=>'2026-02-30','to'=>'2026-03-01'],$config),'invalid');
 $bad=$config;$bad['datasets']['products']['scope']=['mode'=>'term','field'=>'tenant','values'=>['REPLACE_WITH_TENANT']];rejectsAnalytics(fn()=>SourceRepository::validate($bad),'configuration');
 rejectsAnalytics(fn()=>WidgetRegistry::parameters('revenue_trend',['interval'=>'minute']),'invalid');
+rejectsAnalytics(fn()=>WidgetRegistry::parameters('revenue_trend',['compare_previous'=>'yes']),'invalid');
+checkAnalytics(WidgetRegistry::parameters('revenue_trend',['compare_previous'=>true])['compare_previous']===true,'compare_previous accepted');
+checkAnalytics(ExportService::safeError('forbidden')==='forbidden'&&ExportService::safeError('/tmp/secret')==='export_failed'&&ExportService::safeError(null)===null,'export error allowlist');
 checkAnalytics(ExportService::cell(' =SUM(A1)')==="' =SUM(A1)"&&ExportService::cell(-12)==='-12','CSV formula protection preserves numbers');
 foreach(['de','en'] as $language){LanguageManager::getInstance()->setLanguage($language);$texts=LanguageManager::getInstance()->loadModuleTranslations('opensearch');foreach(WidgetRegistry::definitions() as $definition)checkAnalytics(isset($texts[$definition['title_key']]),'translated widget title');}
 echo "Analytics contracts passed.\n";

@@ -2,4 +2,31 @@
 
 Änderungen an Provider-Pfaden und -Protokollen brauchen passende Methoden in den drei SDKs und einen Eintrag im [Operationskatalog](sdk/spec/operations.json). Konfigurationsänderungen gehören zusätzlich in das Schema, die Vorlage und die [Provider-Dokumentation](docs/providers.md).
 
-Führe vor einem Pull Request die [Prüfungen im README](README.md#prüfung-und-migration) aus. Verwende für Tests lokale Fixtures und getrennte Testzugänge.
+## PHP-Laufzeitmatrix (WebUI)
+
+| Version | Status |
+| --- | --- |
+| **8.3** | Pflicht – lokale Entwicklung und CI |
+| **8.4** | Pflicht – CI und Referenz-Deploy |
+| **8.5** | Pflicht – CI |
+| **8.6** | Vorbereitung – keine abgekündigten APIs nutzen; CI-Job folgt, sobald Images stabil verfügbar sind |
+
+WebUI und `sdk/php` müssen unter 8.3, 8.4 und 8.5 grün laufen. Vermeide Konstrukte, die in 8.5/8.6 warnen oder entfallen (z. B. veraltete String-Interpolation, entfernte Extensions-Annahmen). SOAP bleibt für ISPConfig erforderlich (`ext-soap`).
+
+Die GitHub-Action [`.github/workflows/security.yml`](.github/workflows/security.yml) prüft PHP in der Matrix `8.3` / `8.4` / `8.5`. Browser- und DB-Jobs nutzen aktuell 8.4 als Referenz.
+
+## WebUI-Module
+
+Neue Module:
+
+```sh
+php webui/bin/create-module.php my_module [provider_id] ["Anzeigename"]
+```
+
+Vorlage: `webui/src/Modules/_template/` (vom `ModuleLoader` ignoriert). Jedes Modul braucht `module.json`, `routes.php`, `lang/de.xml` und `lang/en.xml`. Der Einstieg ist `FrontController` (`webui/src/Core/FrontController.php`), aufgerufen aus `webui/public/index.php`.
+
+HTTP-Charaktertests: `webui/tests/test_router_characterization.py`. Manifest-Contract: `webui/tests/modules_manifest_contract.php`.
+
+## Prüfung
+
+Führe vor einem Pull Request die [Prüfungen im README](README.md#prüfung-und-migration) aus. Verwende für Tests lokale Fixtures und getrennte Testzugänge. Playwright-Browser-Tests liegen unter `webui/browser_tests/`.

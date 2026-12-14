@@ -31,6 +31,9 @@ verify(!$language->setLanguage('../de'), 'language traversal rejected');
 verify($language->translate('../Core', 'missing_key') === 'missing_key', 'module traversal rejected');
 foreach (glob($project . '/webui/src/Modules/*/module.json') as $manifest) {
     $module = basename(dirname($manifest));
+    if (str_starts_with($module, '_')) {
+        continue;
+    }
     verify($language->hasLanguageFile($module, 'de') && $language->hasLanguageFile($module, 'en'), 'module language pair: ' . $module);
 }
 

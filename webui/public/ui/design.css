@@ -108,7 +108,55 @@ html[data-theme="light"] { --muted:#596b81; }
 .widget-problem-filter { display:flex; width:fit-content; align-items:center; gap:7px; margin:0 0 12px; }
 .threshold-alert { display:block; }
 .threshold-alert p { margin:0 0 5px; }
+.pve-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.pve-detail-grid>.panel { min-width:0; margin:0; }
+.pve-detail-list { margin:0; }
+.pve-detail-list>div { padding:10px 0; border-top:1px solid var(--border); }
+.pve-detail-list dt { color:var(--muted); font-size:12px; }
+.pve-detail-list dt code { margin-left:6px; font-size:10px; }
+.pve-detail-list dd { margin:5px 0 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.pve-runtime-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:16px; }
+.pve-runtime-grid dt { color:var(--muted); font-size:12px; }
+.pve-runtime-grid dd { margin:6px 0 0; font-size:17px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.pve-detail-raw { margin-top:16px; min-width:0; }
+.pve-detail-raw summary { cursor:pointer; font-weight:600; }
+.pve-detail-raw pre { max-height:36rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.guest-overview-toolbar { flex-wrap:wrap; gap:10px; }
+.guest-overview-status { display:flex; flex-wrap:wrap; gap:8px 20px; color:var(--muted); font-size:11px; }
+.guest-overview-status [data-refresh-state="hidden"],.guest-overview-status [data-refresh-state="error"] { color:var(--warning); }
+.guest-overview-status [data-refresh-state="loading"] { color:var(--accent); }
+.guest-overview-status [data-refresh-state="off"] { color:var(--muted); }
+.guest-overview-toolbar .form-actions { margin-top:0; }
+.overview-guests #pve-bulk-form .form-actions { margin-top:0; margin-bottom:8px; }
+.guest-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin:0; }
+.guest-card { min-width:0; margin:0; display:flex; flex-direction:column; gap:14px; padding:18px 20px; background:var(--surface); border:1px solid var(--border); border-radius:11px; }
+.guest-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:0; }
+.guest-card-title { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+.guest-card-title strong { display:block; font-size:13px; overflow-wrap:anywhere; }
+.guest-card-title strong a { color:inherit; text-decoration:none; }
+.guest-card-title small { display:block; margin-top:4px; color:var(--muted); font-size:10px; }
+.guest-card-metrics { display:grid; gap:2px; }
+.guest-card-metrics small { display:block; color:var(--muted); font-size:10px; }
+.guest-card-metrics strong { display:block; margin:3px 0 0; font-size:12px; }
+.guest-card-metrics progress { margin:8px 0 12px; }
+.guest-card-metrics > div:last-child progress { margin-bottom:0; }
+.guest-card-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:auto; }
+.guest-card[hidden] { display:none !important; }
+[data-pve-key="description"] dd { white-space:pre-wrap; overflow-wrap:anywhere; max-height:8rem; overflow:auto; }
+.guest-live-primary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; align-items:start; padding:18px 0; margin:4px 0 8px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.guest-live-primary small { display:block; color:var(--muted); font-size:10px; margin:0 0 4px; }
+.guest-live-primary strong { display:block; font-size:12px; overflow-wrap:anywhere; }
+.guest-live-primary progress { margin:8px 0 0; }
+.guest-live-status strong { font-size:20px; font-weight:650; }
+.guest-live-secondary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.guest-runtime-extra summary { cursor:pointer; color:var(--muted); font-size:12px; font-weight:600; }
+.pve-guest-overview[data-stale="true"] .guest-live-primary { border-left:2px solid var(--warning); padding-left:12px; }
+@media(max-width:1100px) {
+ .guest-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 @media(max-width:700px) {
+ .guest-grid,.guest-live-primary,.guest-live-secondary { grid-template-columns:minmax(0,1fr); }
+ .pve-detail-grid { grid-template-columns:minmax(0,1fr); }
  .topbar { flex-wrap:wrap; }
  .topbar-title { display:block; flex-basis:100%; order:3; font-size:11px; }
  .mobile-sidebar-close { display:inline-grid; margin-left:auto; }

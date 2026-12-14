@@ -21,8 +21,15 @@ try {
     $overview = new DashboardOverview($registry, $inventory);
     foreach (array_keys($registry->all()) as $id) MetricStore::snapshot($database, $id, $overview->snapshot($id));
     MetricCollector::collect($registry, $inventory, $database, '1h');
+    $retention = MetricStore::retentionStatus($database);
     // No API payloads, endpoints or secrets in unattended service output.
-    fwrite(STDOUT, json_encode(['providers'=>count($registry->all()),'configuration_errors'=>count($errors),'finished_at'=>gmdate('c')], JSON_THROW_ON_ERROR) . "\n");
+    fwrite(STDOUT, json_encode([
+        'providers' => count($registry->all()),
+        'configuration_errors' => count($errors),
+        'metrics_rows' => $retention['rows'],
+        'metrics_retention_days' => $retention['days'],
+        'finished_at' => gmdate('c'),
+    ], JSON_THROW_ON_ERROR) . "\n");
     flock($lock, LOCK_UN);
     fclose($lock);
 } catch (Throwable) {

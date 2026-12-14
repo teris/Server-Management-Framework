@@ -67,6 +67,14 @@
   <quick_actions>Schnellaktionen</quick_actions>
   <new_vm>Virtuelle Maschine erstellen</new_vm>
   <new_lxc>LXC-Container erstellen</new_lxc>
+  <new_guest>VM oder LXC erstellen</new_guest>
+  <resource_kind>Ressourcentyp</resource_kind>
+  <wizard_choose_kind_help>Wähle, ob auf diesem Node eine virtuelle Maschine oder ein LXC-Container angelegt werden soll.</wizard_choose_kind_help>
+  <wizard_kind_vm>Virtuelle Maschine (QEMU/KVM)</wizard_kind_vm>
+  <wizard_kind_vm_help>Vollständige VM mit eigenem Kernel, ISO und optional Cloud-Init.</wizard_kind_vm_help>
+  <wizard_kind_lxc>LXC-Container</wizard_kind_lxc>
+  <wizard_kind_lxc_help>Leichtgewichtiger Container aus einer Vorlage mit SSH-Schlüssel.</wizard_kind_lxc_help>
+  <creation_notice_guest>Zuerst den Proxmox-Node wählen, danach VM oder LXC. Anschließend Ressourcen festlegen und bestätigen.</creation_notice_guest>
   <new_container>Container bereitstellen</new_container>
   <new_stack>Stack bereitstellen</new_stack>
   <view_all>Alle anzeigen</view_all>
@@ -94,6 +102,11 @@
   <actions>Aktionen</actions>
   <node>Node</node>
   <environment>Umgebung</environment>
+  <environment_switcher>Umgebung wechseln</environment_switcher>
+  <container_logs>Container-Protokolle</container_logs>
+  <container_logs_tail>Letzte 200 Zeilen (GET)</container_logs_tail>
+  <container_logs_empty>Keine Protokolleinträge verfügbar.</container_logs_empty>
+  <stack_wizard_hint>Stacks werden über denselben ResourceWizard wie Container bereitgestellt (Zielumgebung → Compose → Review → Bestätigung).</stack_wizard_hint>
   <image>Image</image>
   <network>Netzwerk</network>
   <ports>Ports</ports>
@@ -150,7 +163,7 @@
   <draft_expired>Der Entwurf ist abgelaufen oder wurde bereits verwendet. Starte den Assistenten erneut.</draft_expired>
   <connection_disabled>Verbindung deaktiviert</connection_disabled>
   <resource_wizard>Ressource vorbereiten</resource_wizard>
-  <resource_wizard_description>Wähle die Zielumgebung, lege die Ressourcen fest und prüfe die Zusammenfassung.</resource_wizard_description>
+  <resource_wizard_description>Wähle Node bzw. Umgebung, bei Proxmox anschließend VM oder LXC, lege die Ressourcen fest und prüfe die Zusammenfassung.</resource_wizard_description>
   <resource_basics>Grundlagen und Ziel</resource_basics>
   <resource_review>Zusammenfassung prüfen</resource_review>
   <create_resource>Ressource erstellen</create_resource>
@@ -362,6 +375,7 @@
   <overview_vps>VPS</overview_vps>
   <overview_dedicated>Dedizierte Server</overview_dedicated>
   <overview_domains>Domains</overview_domains>
+  <overview_ips>IPs</overview_ips>
   <overview_game_agents>Spielserver-Agenten</overview_game_agents>
   <overview_certificates>Zertifikate</overview_certificates>
   <overview_node_offline>Mindestens ein Proxmox-Knoten wird als offline gemeldet.</overview_node_offline>
@@ -426,6 +440,22 @@
   <workbench_duration>Antwortzeit</workbench_duration>
   <codegen_placeholder_notice>Anmeldedaten bleiben Platzhalter. Der PHP-SDK-Code verwendet die Provider-Konfiguration und deren Authentifizierung. Sensible Felder werden maskiert.</codegen_placeholder_notice>
   <codegen_rpc_notice>RPC benötigt je nach Provider eine SDK-Sitzung oder einen Provider-Token. Verwende den PHP-SDK-Export für vollständige Authentifizierung.</codegen_rpc_notice>
+  <raw_admin_notice>Nur Administratoren mit der Berechtigung raw. Schreibende Provider-Aufrufe verlangen CSRF und Bestätigung; History speichert keine Bodies, Header oder Zugangsdaten.</raw_admin_notice>
+  <raw_copy_sdk_snippet>Als SDK-Snippet kopieren</raw_copy_sdk_snippet>
+  <raw_collections>Request-Collections</raw_collections>
+  <raw_collections_notice>Persönliche Lesezeichen: Name, Provider, Methode und Pfad. Keine Query-, Header- oder Payload-Daten.</raw_collections_notice>
+  <raw_collections_empty>Noch keine Collections gespeichert.</raw_collections_empty>
+  <raw_collection_name>Name</raw_collection_name>
+  <raw_collection_save>Collection speichern</raw_collection_save>
+  <raw_collection_load>Laden</raw_collection_load>
+  <raw_collection_loaded>Collection in das Formular übernommen.</raw_collection_loaded>
+  <raw_collection_saved>Collection gespeichert.</raw_collection_saved>
+  <raw_collection_deleted>Collection gelöscht.</raw_collection_deleted>
+  <raw_collection_invalid>Ungültige Collection-Angaben.</raw_collection_invalid>
+  <raw_collection_limit>Maximal 50 Collections pro Benutzer.</raw_collection_limit>
+  <raw_response_truncated>Antwort gekürzt ({bytes} Bytes, Grenze {limit}).</raw_response_truncated>
+  <raw_response_expand>Vollständig anzeigen</raw_response_expand>
+  <raw_response_expand_expired>Die vollständige Antwort ist nicht mehr verfügbar. Anfrage erneut ausführen.</raw_response_expand_expired>
   <query_assistant>Query- und Workflow-Assistent</query_assistant>
   <query_description>Dienstübergreifende Leseabfragen planen, prüfen, verknüpfen und als Runbook speichern.</query_description>
   <query_natural>Abfrage beschreiben</query_natural>
@@ -531,9 +561,28 @@
   <pve_tab_logs>Aufgaben &amp; Logs</pve_tab_logs>
   <pve_tab_console>Konsole</pve_tab_console>
   <pve_uptime>Laufzeit</pve_uptime>
-  <pve_hotplug_notice>Laufende Gäste übernehmen nur unterstützte Hotplug-Änderungen sofort. Ausstehende Werte werden nach dem nächsten vollständigen Start wirksam.</pve_hotplug_notice>
+  <pve_hotplug_notice>Nicht jede Config-Änderung wird mit einem Reboot wirksam. Sofort (Hotplug), Reboot ausreichend, Herunterfahren erforderlich und nur gestoppt änderbar werden je Feld gekennzeichnet. Unsichere Fälle sind als Herunterfahren markiert.</pve_hotplug_notice>
   <pve_pending>Ausstehende Änderungen</pve_pending>
   <pve_no_pending>Keine ausstehenden Änderungen.</pve_no_pending>
+  <pve_apply_after>Wirksam nach</pve_apply_after>
+  <pve_apply_hotplug>Sofort wirksam</pve_apply_hotplug>
+  <pve_apply_reboot_ok>Reboot ausreichend</pve_apply_reboot_ok>
+  <pve_apply_shutdown_required>Herunterfahren erforderlich</pve_apply_shutdown_required>
+  <pve_apply_cold_only>Nur gestoppt</pve_apply_cold_only>
+  <pve_apply_help_hotplug>Wird in der Regel sofort übernommen, ohne Neustart.</pve_apply_help_hotplug>
+  <pve_apply_help_reboot_ok>Ein Gast-Reboot (soft restart) reicht typischerweise. Ein bloßer Config-Write startet den Gast nicht neu.</pve_apply_help_reboot_ok>
+  <pve_apply_help_shutdown_required>Reboot allein reicht oft nicht. Gast herunterfahren bis Status „gestoppt“, danach erneut starten. Kein automatisches Herunterfahren.</pve_apply_help_shutdown_required>
+  <pve_apply_help_cold_only>Änderung ist zuverlässig nur im gestoppten Zustand. Laufende Gäste setzen sie oft nur als Pending.</pve_apply_help_cold_only>
+  <pve_apply_summary_hotplug>Diese Änderung erfordert: Sofort wirksam (kein Neustart nötig).</pve_apply_summary_hotplug>
+  <pve_apply_summary_reboot_ok>Diese Änderung erfordert: Reboot ausreichend (weicher Neustart des Gasts).</pve_apply_summary_reboot_ok>
+  <pve_apply_summary_shutdown_required>Diese Änderung erfordert: Herunterfahren (Status gestoppt), danach Start. Reboot allein ist unzureichend.</pve_apply_summary_shutdown_required>
+  <pve_apply_summary_cold_only>Diese Änderung erfordert: Gast bereits gestoppt bzw. herunterfahren, dann Start.</pve_apply_summary_cold_only>
+  <pve_apply_notice_hotplug>Konfiguration gespeichert. Unterstützte Hotplug-Werte sind sofort wirksam; prüfen Sie ggf. ausstehende Änderungen.</pve_apply_notice_hotplug>
+  <pve_apply_notice_reboot>Konfiguration gespeichert. Ein Gast-Reboot reicht für diese Änderung typischerweise. Kein automatischer Reboot.</pve_apply_notice_reboot>
+  <pve_apply_notice_shutdown>Konfiguration gespeichert. Bitte Gast herunterfahren (nicht nur rebooten), bis er gestoppt ist, und danach starten. Kein automatisches Herunterfahren.</pve_apply_notice_shutdown>
+  <pve_apply_notice_cold>Konfiguration gespeichert. Diese Änderung ist nur zuverlässig im gestoppten Zustand. Bei Bedarf jetzt herunterfahren und später starten – ohne Auto-Shutdown.</pve_apply_notice_cold>
+  <pve_pending_shutdown_hint>Ausstehende Werte brauchen ein volles Herunterfahren, nicht nur einen Reboot:</pve_pending_shutdown_hint>
+  <pve_pending_reboot_hint>Ausstehende Werte werden typischerweise nach einem Gast-Reboot wirksam:</pve_pending_reboot_hint>
   <pve_current>Aktueller Wert</pve_current>
   <pve_setting>Einstellung</pve_setting>
   <pve_guest_network>Netzwerkkarten des Gasts</pve_guest_network>
@@ -550,7 +599,7 @@
   <pve_console_open>Proxmox-Konsole öffnen</pve_console_open>
   <pve_optional_unavailable>Für diesen Zusatzbereich fehlen Rechte oder die API ist nicht verfügbar. Die übrigen Bereiche bleiben nutzbar.</pve_optional_unavailable>
   <pve_async_notice>Proxmox führt viele Aktionen als Hintergrundaufgabe aus. Prüfen Sie deren Ergebnis unter „Aufgaben &amp; Logs“.</pve_async_notice>
-  <pve_impact>Diese Konfiguration wird an Proxmox übermittelt. Laufende Gäste können ausstehende Änderungen oder einen Neustart benötigen.</pve_impact>
+  <pve_impact>Diese Konfiguration wird an Proxmox übermittelt. Je Feld sehen Sie, ob sie sofort, nach Reboot oder erst nach Herunterfahren (Status gestoppt) wirksam wird. Reboot ist nicht immer ausreichend.</pve_impact>
   <pve_impact_destructive>Diese Aktion kann den Gast anhalten oder seinen aktuellen Zustand ersetzen. Nicht gespeicherte Daten können verloren gehen.</pve_impact_destructive>
   <pve_network_impact>Diese Änderung betrifft das Node-Netzwerk. Anwenden kann die Verbindung zum Node und zu seinen Gästen unterbrechen. Verwerfen entfernt alle ausstehenden Netzwerkänderungen dieses Nodes.</pve_network_impact>
   <pve_write_failed>Proxmox hat die Änderung abgelehnt. Bitte Rechte und Zielkonfiguration prüfen.</pve_write_failed>
@@ -789,6 +838,9 @@
   <shell_clients>Kunden &amp; Reseller</shell_clients>
   <shell_websites>Websites</shell_websites>
   <shell_domains>Domain-Register</shell_domains>
+  <shell_vps>VPS</shell_vps>
+  <shell_dedicated>Dedicated</shell_dedicated>
+  <shell_ips>IPs</shell_ips>
   <shell_ftp>FTP-Zugänge</shell_ftp>
   <shell_ssh>SSH-Zugänge</shell_ssh>
   <shell_databases>Datenbanken</shell_databases>
@@ -836,6 +888,15 @@
   <metrics_settings_title>Messwerterfassung &amp; Historie</metrics_settings_title>
   <metrics_settings_collection>Das Dashboard lädt beim Aktualisieren verfügbare Messwerte. Für eine durchgehende Historie sammelt der optionale Hintergrunddienst auch bei geschlossener Oberfläche. Das Anzeigeintervall bestimmt nicht das Intervall dieses Dienstes.</metrics_settings_collection>
   <metrics_settings_retention>Messwerte werden bis zu sieben Tage aufbewahrt und für große Zeiträume zusammengefasst. Fehlende Rechte, nicht unterstützte Kennzahlen oder begrenzte Container-Stichproben können Lücken verursachen. Die Bereinigung erfolgt regelmäßig bei neuen Messwerten.</metrics_settings_retention>
+  <metrics_settings_retention_live>Aktuell in der Datenbank: Aufbewahrung {days} Tage, {rows} Messzeilen, älteste Stichprobe vor {oldest} Tagen, letzte Bereinigung {pruned}.</metrics_settings_retention_live>
+  <cache_settings_title>Lesecache (SDK)</cache_settings_title>
+  <cache_settings_help>Leert nur den privaten ReadCache für gelesene Provider-Daten. UI-Einstellungen, Layouts, Snippets und Sitzungen bleiben unverändert. Schreibende Aktionen und CSRF/Bestätigung bleiben erforderlich.</cache_settings_help>
+  <cache_settings_status>Status: {configured}, TTL {ttl} s, {entries} Einträge (ohne Payload-Inhalt).</cache_settings_status>
+  <cache_clear_provider>Cache leeren: {provider}</cache_clear_provider>
+  <cache_clear_all>Gesamten Lesecache leeren</cache_clear_all>
+  <cache_cleared>Lesecache geleert.</cache_cleared>
+  <cache_clear_status>Provider {provider}: {removed} Einträge entfernt, {remaining} verbleiben.</cache_clear_status>
+  <health_local_only>Health-JSON ist nur von localhost erreichbar.</health_local_only>
   <configuration_json_line>JSON-Syntaxfehler nahe Zeile {line}. Nichts wurde gespeichert; der Editor zeigt den gespeicherten Stand.</configuration_json_line>
   <configuration_mask_unknown>Ein maskierter Wert hat an dieser Stelle keinen gespeicherten Ursprung. Gib einen neuen Wert ein oder entferne das Feld.</configuration_mask_unknown>
   <connection_duplicate>Als Entwurf duplizieren</connection_duplicate>

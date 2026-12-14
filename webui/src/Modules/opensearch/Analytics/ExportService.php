@@ -8,11 +8,17 @@ use function Smf\WebUi\Core\t;
 
 final class ExportService
 {
+    private const SAFE_ERRORS=['export_failed','forbidden','conflict','no_data','cursor','storage','disabled','invalid','mapping_required','missing_index','sku_required','dependency_missing','partial','provider_forbidden','provider_failed','configuration','export_limit','not_found','export_pending'];
     private string $directory;
     public function __construct(private readonly SourceRepository $repository,string $state)
     {
         $this->directory=$state.'/analytics-exports';
         if(!is_dir($this->directory)&&!mkdir($this->directory,0700,true)&&!is_dir($this->directory))throw new AnalyticsException('storage',500);
+    }
+
+    public static function safeError(mixed $error): ?string
+    {
+        return is_string($error)&&in_array($error,self::SAFE_ERRORS,true)?$error:($error===null||$error===''?null:'export_failed');
     }
     public function create(Auth $auth,array $source,string $widget,array $filters,array $parameters,string $search,string $language): array
     {
@@ -39,7 +45,8 @@ final class ExportService
         if((int)$source['revision']!==(int)$row['source_revision'])throw new AnalyticsException('conflict',409);
         if((int)$row['expires_at']<time())$row['state']='expired';
         $cursor=json_decode($row['cursor_json'],true,64,JSON_THROW_ON_ERROR);
-        return ['id'=>$id,'state'=>$row['state'],'rows_written'=>(int)$row['rows_written'],'expires_at'=>(int)$row['expires_at'],'error'=>$cursor['error']??null];
+        $error=self::safeError($cursor['error']??null);
+        return ['id'=>$id,'state'=>$row['state'],'rows_written'=>(int)$row['rows_written'],'expires_at'=>(int)$row['expires_at'],'error'=>$error];
     }
     public function download(Auth $auth,string $id): string
     {
@@ -109,7 +116,7 @@ final class ExportService
                 $this->repository->database->getConnection()->prepare('UPDATE webui_analytics_exports SET state=?,cursor_json=?,rows_written=? WHERE id=?')->execute([$complete?'ready':'queued',json_encode($cursor,JSON_THROW_ON_ERROR),$rows,$job['id']]);
                 if($complete)$this->repository->database->record($job['username'],'opensearch','analytics_export_ready',$job['id'],true);
             }catch(\Throwable $error){
-                $reason=$error instanceof AnalyticsException?$error->reason:'export_failed';
+                $reason=self::safeError($error instanceof AnalyticsException?$error->reason:null)??'export_failed';
                 $this->repository->database->getConnection()->prepare("UPDATE webui_analytics_exports SET state='failed',cursor_json=? WHERE id=?")->execute([json_encode(['error'=>$reason],JSON_THROW_ON_ERROR),$job['id']]);
                 $path=$this->directory.'/'.self::id($job['id']).'.csv';if(is_file($path))unlink($path);
             }

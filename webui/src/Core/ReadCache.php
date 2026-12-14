@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Smf\WebUi\Core;
 
-/** Private, revision-scoped cache of SDK read results. Never caches mutations. */
+/** Private, revision-scoped cache of SDK read results. Never caches mutations or UI preferences. */
 final class ReadCache
 {
     private static ?string $directory = null;
@@ -24,7 +24,10 @@ final class ReadCache
         return self::$directory === null ? null : self::$directory . '/' . hash('sha256', $key) . '.json';
     }
 
-    public static function ttl(): int { return self::$ttl; }
+    public static function ttl(): int
+    {
+        return self::$ttl;
+    }
 
     private static function entry(string $key): ?array
     {
@@ -43,29 +46,43 @@ final class ReadCache
     public static function remember(string $key, callable $load, bool $refresh = false, bool $readOnlyOperation = false): array
     {
         // Confirmations and final target validation always use current provider data.
-        if ((($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !$readOnlyOperation) || self::$directory === null) return $load();
+        if ((($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !$readOnlyOperation) || self::$directory === null) {
+            return $load();
+        }
         $refresh = $refresh || ($_GET['refresh'] ?? '') === '1';
         $entry = self::entry($key);
         $lifetime = ($entry['value']['ok'] ?? true) ? self::$ttl : min(5, self::$ttl);
-        if (!$refresh && $entry && time() - $entry['created'] < $lifetime) return $entry['value'];
+        if (!$refresh && $entry && time() - $entry['created'] < $lifetime) {
+            return $entry['value'];
+        }
         $lock = @fopen(self::path($key) . '.lock', 'c');
-        if ($lock === false) return $load();
+        if ($lock === false) {
+            return $load();
+        }
         try {
             if (!flock($lock, LOCK_EX | LOCK_NB)) {
                 // An in-flight refresh must not stall navigation in another tab.
-                if ($entry && time() - $entry['created'] <= 300) return $entry['value'];
+                if ($entry && time() - $entry['created'] <= 300) {
+                    return $entry['value'];
+                }
                 return $load();
             }
             $generation = @file_get_contents(self::$directory . '/generation') ?: '';
             $value = $load();
-            if ($generation !== (@file_get_contents(self::$directory . '/generation') ?: '')) return $value;
-            $json = json_encode(['created' => time(), 'value' => $value], JSON_INVALID_UTF8_SUBSTITUTE);
+            if ($generation !== (@file_get_contents(self::$directory . '/generation') ?: '')) {
+                return $value;
+            }
+            $json = json_encode(['created' => time(), 'key' => $key, 'value' => $value], JSON_INVALID_UTF8_SUBSTITUTE);
             if ($json !== false && strlen($json) <= 2097152) {
                 $temporary = tempnam(self::$directory, '.cache-');
                 if ($temporary !== false) {
                     @chmod($temporary, 0600);
-                    if (file_put_contents($temporary, $json) !== false) @rename($temporary, self::path($key));
-                    if (is_file($temporary)) @unlink($temporary);
+                    if (file_put_contents($temporary, $json) !== false) {
+                        @rename($temporary, self::path($key));
+                    }
+                    if (is_file($temporary)) {
+                        @unlink($temporary);
+                    }
                 }
             }
             // Bound files created by pagination/search; all files here are cache-owned.
@@ -83,10 +100,103 @@ final class ReadCache
         }
     }
 
+    /** Whether a logical cache key belongs to a provider's read-cache namespace. */
+    public static function belongsToProvider(string $key, string $provider): bool
+    {
+        if (!preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $provider)) {
+            return false;
+        }
+        if ($key === 'snapshot:' . $provider || $key === 'overview-v1:' . $provider) {
+            return true;
+        }
+        if (str_starts_with($key, $provider . ':')
+            || str_starts_with($key, 'metadata:' . $provider . ':')
+            || str_starts_with($key, 'hosting:' . $provider . ':')
+            || str_starts_with($key, 'metric-collection:' . $provider . ':')
+            || $key === 'dns:available:' . $provider
+            || str_starts_with($key, 'dns:zones:' . $provider)) {
+            return true;
+        }
+        if ($provider === 'portainer' && (str_starts_with($key, 'containers:') || str_starts_with($key, 'stacks:')) && $key !== 'containers:docker') {
+            return true;
+        }
+        if ($provider === 'docker' && $key === 'containers:docker') {
+            return true;
+        }
+        if ($provider === 'proxmox' && str_starts_with($key, 'pve:')) {
+            return true;
+        }
+        if ($provider === 'opensearch' && str_starts_with($key, 'analytics:')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Drop only provider-scoped SDK read entries. Does not touch UI preferences,
+     * layouts, snippets or other webui_settings / session state.
+     *
+     * @return array{provider:string,removed:int,remaining:int,ttl:int}
+     */
+    public static function clearProvider(string $provider): array
+    {
+        $removed = 0;
+        if (self::$directory !== null && preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $provider)) {
+            foreach (glob(self::$directory . '/*.json') ?: [] as $file) {
+                $text = @file_get_contents($file);
+                $entry = $text === false ? null : json_decode($text, true);
+                $key = is_array($entry) && is_string($entry['key'] ?? null) ? $entry['key'] : null;
+                if ($key === null || !self::belongsToProvider($key, $provider)) {
+                    continue;
+                }
+                @unlink($file);
+                @unlink($file . '.lock');
+                $removed++;
+            }
+        }
+        return ['provider' => $provider, 'removed' => $removed, 'remaining' => self::entryCount(), 'ttl' => self::$ttl];
+    }
+
     public static function clear(): void
     {
-        if (self::$directory === null) return;
+        if (self::$directory === null) {
+            return;
+        }
         file_put_contents(self::$directory . '/generation', bin2hex(random_bytes(16)), LOCK_EX);
-        foreach (glob(self::$directory . '/*.json') ?: [] as $file) @unlink($file);
+        foreach (glob(self::$directory . '/*.json') ?: [] as $file) {
+            @unlink($file);
+            @unlink($file . '.lock');
+        }
+    }
+
+    private static function entryCount(): int
+    {
+        return self::$directory === null ? 0 : count(glob(self::$directory . '/*.json') ?: []);
+    }
+
+    /** Metadata only: no cached payloads, paths that expose secrets, or UI-state keys. */
+    public static function status(): array
+    {
+        $entries = 0;
+        $oldest = null;
+        $newest = null;
+        if (self::$directory !== null) {
+            foreach (glob(self::$directory . '/*.json') ?: [] as $file) {
+                $entries++;
+                $mtime = @filemtime($file);
+                if (!is_int($mtime)) {
+                    continue;
+                }
+                $oldest = $oldest === null ? $mtime : min($oldest, $mtime);
+                $newest = $newest === null ? $mtime : max($newest, $mtime);
+            }
+        }
+        return [
+            'configured' => self::$directory !== null,
+            'ttl' => self::$ttl,
+            'entries' => $entries,
+            'oldest_age_seconds' => $oldest === null ? null : max(0, time() - $oldest),
+            'newest_age_seconds' => $newest === null ? null : max(0, time() - $newest),
+        ];
     }
 }

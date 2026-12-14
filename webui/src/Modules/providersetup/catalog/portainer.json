@@ -1,0 +1,24 @@
+{
+  "id": "portainer",
+  "os_install": true,
+  "automation": {
+    "supported": true,
+    "requires": ["proxmox"],
+    "modes": ["lxc", "vm"],
+    "defaults": {
+      "cores": 1,
+      "memory": 1024,
+      "disk": 16,
+      "hostname_prefix": "portainer"
+    }
+  },
+  "prerequisites": ["prereq_linux", "prereq_docker_engine"],
+  "ports": ["9000", "9443"],
+  "packages": ["pkg_portainer"],
+  "config_steps": ["step_portainer_install", "step_portainer_api_key", "step_portainer_endpoints"],
+  "smf_auth_fields": ["api_key"],
+  "links": [
+    {"anchor": "portainer", "label_key": "doc_section"}
+  ],
+  "notes": ["note_docker_multi", "note_docker_vs_portainer"]
+}

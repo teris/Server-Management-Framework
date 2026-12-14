@@ -10,9 +10,14 @@ use Smf\Sdk\Registry\ProviderRegistry;
 /** Read-only dashboard projection. No totals are inferred from inaccessible data. */
 final class DashboardOverview
 {
-    public static function workspaceUrl(string $id): string
+    public static function workspaceUrl(string $id, string $view = ''): string
     {
-        return View::url($id,$id==='nextcloud'?['view'=>'users']:[]);
+        $params = match ($id) {
+            'nextcloud' => ['view' => $view !== '' ? $view : 'users'],
+            'ovh' => ['view' => in_array($view, ['overview', 'vps', 'dedicated', 'domains', 'ips'], true) ? $view : 'overview'],
+            default => $view !== '' ? ['view' => $view] : [],
+        };
+        return View::url($id, $params);
     }
     public function __construct(private readonly ProviderRegistry $registry, private readonly Inventory $inventory) {}
 
@@ -148,9 +153,13 @@ final class DashboardOverview
                         self::optional($result, function () use ($provider, &$result): void { self::metric($result, 'overview_images', count(self::data($provider->listImages()))); });
                         break;
                     case 'ovh':
-                        foreach (['listVps' => 'overview_vps', 'listDedicated' => 'overview_dedicated', 'listDomains' => 'overview_domains'] as $method => $label) {
-                            self::optional($result, function () use ($provider, $method, $label, &$result): void { self::metric($result, $label, count(self::data($provider->{$method}()))); });
+                        foreach (['listVps' => ['overview_vps', 'vps'], 'listDedicated' => ['overview_dedicated', 'dedicated'], 'listDomains' => ['overview_domains', 'domains'], 'listIps' => ['overview_ips', 'ips']] as $method => $meta) {
+                            self::optional($result, function () use ($provider, $method, $meta, &$result): void {
+                                self::metric($result, $meta[0], count(self::data($provider->{$method}())));
+                                $result['metrics'][array_key_last($result['metrics'])]['url'] = self::workspaceUrl('ovh', $meta[1]);
+                            });
                         }
+                        $result['url'] = self::workspaceUrl('ovh');
                         break;
                     case 'opengamepanel':
                         $agents = self::data($provider->listAgents());

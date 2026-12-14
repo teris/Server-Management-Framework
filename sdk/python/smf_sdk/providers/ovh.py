@@ -58,6 +58,26 @@ class OVH(Provider):
             "GET", f"/dedicated/server/{self.segment(service)}/virtualMac", None, query
         )
 
+    def get_virtual_mac(
+        self, service: str, mac: str, query: dict[str, Any] | None = None
+    ) -> Response:
+        return self.request(
+            "GET",
+            f"/dedicated/server/{self.segment(service)}/virtualMac/{self.segment(mac)}",
+            None,
+            query,
+        )
+
+    def list_virtual_mac_addresses(
+        self, service: str, mac: str, query: dict[str, Any] | None = None
+    ) -> Response:
+        return self.request(
+            "GET",
+            f"/dedicated/server/{self.segment(service)}/virtualMac/{self.segment(mac)}/virtualAddress",
+            None,
+            query,
+        )
+
     def create_virtual_mac(
         self, service: str, payload: dict[str, Any], query: dict[str, Any] | None = None
     ) -> Response:

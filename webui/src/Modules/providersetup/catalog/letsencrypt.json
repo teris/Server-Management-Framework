@@ -1,0 +1,19 @@
+{
+  "id": "letsencrypt",
+  "os_install": true,
+  "automation": {
+    "supported": false,
+    "requires": [],
+    "modes": [],
+    "defaults": {}
+  },
+  "prerequisites": ["prereq_dns_control", "prereq_paths_absolute"],
+  "ports": ["80", "443"],
+  "packages": ["pkg_certbot"],
+  "config_steps": ["step_le_choose_protocol", "step_le_sentry", "step_le_certbot", "step_le_archive"],
+  "smf_auth_fields": ["control_token"],
+  "links": [
+    {"anchor": "letsencrypt", "label_key": "doc_section"}
+  ],
+  "notes": ["note_le_sentry_vs_certbot", "note_le_windows_unix", "note_le_public_chain"]
+}

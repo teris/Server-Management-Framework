@@ -1,0 +1,5 @@
+{
+  "id": "providersetup",
+  "label": "Provider setup",
+  "permission": "configure"
+}

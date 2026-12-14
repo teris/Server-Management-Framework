@@ -31,7 +31,7 @@ final class WidgetRegistry
             elseif($key==='interval'&&!in_array($value,['day','week'],true))throw new AnalyticsException('invalid');
             elseif($key==='sort'&&!in_array($value,['quantity','revenue'],true))throw new AnalyticsException('invalid');
             elseif($key==='group_by'&&!in_array($value,['category','manufacturer'],true))throw new AnalyticsException('invalid');
-            elseif($key==='include_sales'&&!is_bool($value))throw new AnalyticsException('invalid');
+            elseif(in_array($key,['include_sales','compare_previous'],true)&&!is_bool($value))throw new AnalyticsException('invalid');
             elseif(in_array($key,['skus','index_filter'],true)&&(!is_string($value)||mb_strlen($value)>500||preg_match('/[\x00-\x1f\x7f]/',$value)))throw new AnalyticsException('invalid');
         }
         return $values;

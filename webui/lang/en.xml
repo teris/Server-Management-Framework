@@ -67,6 +67,14 @@
   <quick_actions>Quick actions</quick_actions>
   <new_vm>Create virtual machine</new_vm>
   <new_lxc>Create LXC container</new_lxc>
+  <new_guest>Create VM or LXC</new_guest>
+  <resource_kind>Resource type</resource_kind>
+  <wizard_choose_kind_help>Choose whether to create a virtual machine or an LXC container on this node.</wizard_choose_kind_help>
+  <wizard_kind_vm>Virtual machine (QEMU/KVM)</wizard_kind_vm>
+  <wizard_kind_vm_help>Full VM with its own kernel, ISO and optional Cloud-Init.</wizard_kind_vm_help>
+  <wizard_kind_lxc>LXC container</wizard_kind_lxc>
+  <wizard_kind_lxc_help>Lightweight container from a template with an SSH key.</wizard_kind_lxc_help>
+  <creation_notice_guest>Choose the Proxmox node first, then VM or LXC. Afterwards configure resources and confirm.</creation_notice_guest>
   <new_container>Deploy container</new_container>
   <new_stack>Deploy stack</new_stack>
   <view_all>View all</view_all>
@@ -94,6 +102,11 @@
   <actions>Actions</actions>
   <node>Node</node>
   <environment>Environment</environment>
+  <environment_switcher>Switch environment</environment_switcher>
+  <container_logs>Container logs</container_logs>
+  <container_logs_tail>Last 200 lines (GET)</container_logs_tail>
+  <container_logs_empty>No log entries available.</container_logs_empty>
+  <stack_wizard_hint>Stacks use the same ResourceWizard flow as containers (target environment → Compose → review → confirmation).</stack_wizard_hint>
   <image>Image</image>
   <network>Network</network>
   <ports>Ports</ports>
@@ -150,7 +163,7 @@
   <draft_expired>The draft expired or has already been used. Restart the wizard.</draft_expired>
   <connection_disabled>Connection disabled</connection_disabled>
   <resource_wizard>Prepare resource</resource_wizard>
-  <resource_wizard_description>Choose the target environment, configure resources and review the summary.</resource_wizard_description>
+  <resource_wizard_description>Choose the node or environment, then for Proxmox pick VM or LXC, configure resources and review the summary.</resource_wizard_description>
   <resource_basics>Basics and target</resource_basics>
   <resource_review>Review summary</resource_review>
   <create_resource>Create resource</create_resource>
@@ -362,6 +375,7 @@
   <overview_vps>VPS</overview_vps>
   <overview_dedicated>Dedicated servers</overview_dedicated>
   <overview_domains>Domains</overview_domains>
+  <overview_ips>IPs</overview_ips>
   <overview_game_agents>Game server agents</overview_game_agents>
   <overview_certificates>Certificates</overview_certificates>
   <overview_node_offline>At least one Proxmox node is reported offline.</overview_node_offline>
@@ -426,6 +440,22 @@
   <workbench_duration>Response time</workbench_duration>
   <codegen_placeholder_notice>Credentials remain placeholders. PHP SDK code uses the configured provider authentication. Sensitive fields are redacted.</codegen_placeholder_notice>
   <codegen_rpc_notice>RPC requires a provider session or token. Use the PHP SDK export for complete authentication.</codegen_rpc_notice>
+  <raw_admin_notice>Administrators with the raw permission only. Provider writes require CSRF and confirmation; history never stores bodies, headers or credentials.</raw_admin_notice>
+  <raw_copy_sdk_snippet>Copy as SDK snippet</raw_copy_sdk_snippet>
+  <raw_collections>Request collections</raw_collections>
+  <raw_collections_notice>Personal bookmarks: name, provider, method and path. No query, header or payload data.</raw_collections_notice>
+  <raw_collections_empty>No collections saved yet.</raw_collections_empty>
+  <raw_collection_name>Name</raw_collection_name>
+  <raw_collection_save>Save collection</raw_collection_save>
+  <raw_collection_load>Load</raw_collection_load>
+  <raw_collection_loaded>Collection loaded into the form.</raw_collection_loaded>
+  <raw_collection_saved>Collection saved.</raw_collection_saved>
+  <raw_collection_deleted>Collection deleted.</raw_collection_deleted>
+  <raw_collection_invalid>Invalid collection fields.</raw_collection_invalid>
+  <raw_collection_limit>At most 50 collections per user.</raw_collection_limit>
+  <raw_response_truncated>Response truncated ({bytes} bytes, limit {limit}).</raw_response_truncated>
+  <raw_response_expand>Show full response</raw_response_expand>
+  <raw_response_expand_expired>The full response is no longer available. Re-run the request.</raw_response_expand_expired>
   <query_assistant>Query and workflow assistant</query_assistant>
   <query_description>Plan, review and join cross-service read queries and save them as runbooks.</query_description>
   <query_natural>Describe your query</query_natural>
@@ -531,9 +561,28 @@
   <pve_tab_logs>Tasks &amp; logs</pve_tab_logs>
   <pve_tab_console>Console</pve_tab_console>
   <pve_uptime>Uptime</pve_uptime>
-  <pve_hotplug_notice>Running guests apply supported hotplug changes immediately. Pending values take effect after the next full start.</pve_hotplug_notice>
+  <pve_hotplug_notice>Not every config change takes effect with a reboot. Immediate (hotplug), reboot sufficient, shutdown required, and stop-only are labelled per field. Uncertain cases are marked as shutdown required.</pve_hotplug_notice>
   <pve_pending>Pending changes</pve_pending>
   <pve_no_pending>No pending changes.</pve_no_pending>
+  <pve_apply_after>Effective after</pve_apply_after>
+  <pve_apply_hotplug>Effective immediately</pve_apply_hotplug>
+  <pve_apply_reboot_ok>Reboot sufficient</pve_apply_reboot_ok>
+  <pve_apply_shutdown_required>Shutdown required</pve_apply_shutdown_required>
+  <pve_apply_cold_only>Stop only</pve_apply_cold_only>
+  <pve_apply_help_hotplug>Usually applied immediately without a restart.</pve_apply_help_hotplug>
+  <pve_apply_help_reboot_ok>A guest reboot (soft restart) is typically enough. Saving config does not reboot the guest.</pve_apply_help_reboot_ok>
+  <pve_apply_help_shutdown_required>A reboot alone is often not enough. Shut the guest down until it is stopped, then start it again. No automatic shutdown.</pve_apply_help_shutdown_required>
+  <pve_apply_help_cold_only>Reliable only while the guest is already stopped. On a running guest Proxmox often stores this as pending only.</pve_apply_help_cold_only>
+  <pve_apply_summary_hotplug>This change requires: effective immediately (no restart needed).</pve_apply_summary_hotplug>
+  <pve_apply_summary_reboot_ok>This change requires: reboot sufficient (soft guest restart).</pve_apply_summary_reboot_ok>
+  <pve_apply_summary_shutdown_required>This change requires: full shutdown (status stopped), then start. A reboot alone is not enough.</pve_apply_summary_shutdown_required>
+  <pve_apply_summary_cold_only>This change requires: guest already stopped or shut down, then start.</pve_apply_summary_cold_only>
+  <pve_apply_notice_hotplug>Configuration saved. Supported hotplug values take effect immediately; check pending changes if needed.</pve_apply_notice_hotplug>
+  <pve_apply_notice_reboot>Configuration saved. A guest reboot is typically enough for this change. No automatic reboot.</pve_apply_notice_reboot>
+  <pve_apply_notice_shutdown>Configuration saved. Please shut the guest down (not only reboot) until it is stopped, then start it. No automatic shutdown.</pve_apply_notice_shutdown>
+  <pve_apply_notice_cold>Configuration saved. This change is reliable only while stopped. Shut down now if needed and start later — no automatic shutdown.</pve_apply_notice_cold>
+  <pve_pending_shutdown_hint>Pending values need a full shutdown, not just a reboot:</pve_pending_shutdown_hint>
+  <pve_pending_reboot_hint>Pending values typically take effect after a guest reboot:</pve_pending_reboot_hint>
   <pve_current>Current value</pve_current>
   <pve_setting>Setting</pve_setting>
   <pve_guest_network>Guest network interfaces</pve_guest_network>
@@ -550,7 +599,7 @@
   <pve_console_open>Open Proxmox console</pve_console_open>
   <pve_optional_unavailable>Permissions or API access are unavailable for this additional section. Other sections remain usable.</pve_optional_unavailable>
   <pve_async_notice>Proxmox runs many actions as background tasks. Check the result under Tasks &amp; logs.</pve_async_notice>
-  <pve_impact>This configuration will be sent to Proxmox. Running guests may have pending changes or require a restart.</pve_impact>
+  <pve_impact>This configuration will be sent to Proxmox. Each field shows whether it applies immediately, after a reboot, or only after a full shutdown (stopped). A reboot is not always enough.</pve_impact>
   <pve_impact_destructive>This action may stop the guest or replace its current state. Unsaved data may be lost.</pve_impact_destructive>
   <pve_network_impact>This change affects the node network. Applying it can interrupt connectivity to the node and its guests. Discarding removes all pending network changes on this node.</pve_network_impact>
   <pve_write_failed>Proxmox rejected the change. Check permissions and the target configuration.</pve_write_failed>
@@ -789,6 +838,9 @@
   <shell_clients>Clients &amp; resellers</shell_clients>
   <shell_websites>Websites</shell_websites>
   <shell_domains>Domain register</shell_domains>
+  <shell_vps>VPS</shell_vps>
+  <shell_dedicated>Dedicated</shell_dedicated>
+  <shell_ips>IPs</shell_ips>
   <shell_ftp>FTP accounts</shell_ftp>
   <shell_ssh>SSH accounts</shell_ssh>
   <shell_databases>Databases</shell_databases>
@@ -836,6 +888,15 @@
   <metrics_settings_title>Metric collection &amp; history</metrics_settings_title>
   <metrics_settings_collection>The dashboard fetches available measurements when refreshing. The optional background service also collects while the UI is closed, producing continuous history. The display interval does not set the service interval.</metrics_settings_collection>
   <metrics_settings_retention>Measurements are retained for up to seven days and aggregated for long periods. Missing permissions, unsupported metrics or limited container samples can cause gaps. Cleanup runs periodically when new measurements are recorded.</metrics_settings_retention>
+  <metrics_settings_retention_live>Currently in the database: retention {days} days, {rows} metric rows, oldest sample {oldest} days ago, last cleanup {pruned}.</metrics_settings_retention_live>
+  <cache_settings_title>Read cache (SDK)</cache_settings_title>
+  <cache_settings_help>Clears only the private ReadCache for provider read results. UI preferences, layouts, snippets and sessions stay untouched. Mutations still require CSRF and confirmation.</cache_settings_help>
+  <cache_settings_status>Status: {configured}, TTL {ttl} s, {entries} entries (no payload contents).</cache_settings_status>
+  <cache_clear_provider>Clear cache: {provider}</cache_clear_provider>
+  <cache_clear_all>Clear entire read cache</cache_clear_all>
+  <cache_cleared>Read cache cleared.</cache_cleared>
+  <cache_clear_status>Provider {provider}: removed {removed} entries, {remaining} remain.</cache_clear_status>
+  <health_local_only>Health JSON is available from localhost only.</health_local_only>
   <configuration_json_line>JSON syntax error near line {line}. Nothing was saved; the editor shows the saved configuration.</configuration_json_line>
   <configuration_mask_unknown>This masked value has no saved source at this location. Enter a new value or remove the field.</configuration_mask_unknown>
   <connection_duplicate>Duplicate as draft</connection_duplicate>

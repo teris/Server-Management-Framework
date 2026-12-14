@@ -36,9 +36,13 @@ class AnalyticsTests(unittest.TestCase):
         )
         return status, json.loads(response)
 
-    def widget(self, widget, **data):
+    def widget(self, widget, parameters=None, **data):
         status, result = self.api(
-            "widget", widget=widget, filters={}, parameters={}, **data
+            "widget",
+            widget=widget,
+            filters=data.pop("filters", {}),
+            parameters={} if parameters is None else parameters,
+            **data,
         )
         self.assertEqual(status, 200, result)
         return result["data"]
@@ -62,6 +66,11 @@ class AnalyticsTests(unittest.TestCase):
             "catalog_distribution",
         ]:
             self.assertTrue(self.widget(widget)["rows"], widget)
+        compared = self.widget("revenue_trend", parameters={"compare_previous": True})
+        self.assertEqual(len(compared["series"]), 2, compared)
+        self.assertEqual(compared["series"][0]["name"], "analytics_series_current")
+        self.assertEqual(compared["series"][1]["name"], "analytics_series_previous")
+        self.assertTrue(compared["meta"].get("compare_previous"))
         self.assertEqual(self.widget("price_history")["message"], "sku_required")
         self.assertEqual(self.widget("stock_demand_alerts")["rows"], [])
         self.assertEqual(
@@ -143,9 +152,16 @@ class AnalyticsTests(unittest.TestCase):
         _, page = browser.login("tenant")
         csrf = hidden(page, "csrf")
         self.assertIn('id="analytics-app"', page)
+        self.assertIn("role-analytics", page)
+        self.assertNotIn("mode-badge", page)
         self.assertNotIn('href="?route=proxmox"', page)
+        self.assertIn("?route=opensearch", page)
         for route in ["route=opensearch&view=api", "route=metrics"]:
             self.assertEqual(browser.request(route)[0], 403)
+        _, settings = browser.request("route=settings")
+        self.assertNotIn("Messwerterfassung", settings)
+        self.assertNotIn('name="poll_interval" type="number"', settings)
+        self.assertIn('type="hidden" name="poll_interval"', settings)
         _, nav = browser.request("route=navigation")
         self.assertNotIn("proxmox", nav)
         payload = {
@@ -198,6 +214,8 @@ class AnalyticsTests(unittest.TestCase):
         status, result = self.api("export_status", id=job)
         self.assertEqual(result["data"]["state"], "ready", result)
         self.assertEqual(result["data"]["rows_written"], 205)
+        self.assertIsNone(result["data"]["error"])
+        self.assertNotIn("private", json.dumps(result))
         status, csv = self.browser.request(
             "route=opensearch&view=analytics-export&id=" + job
         )
@@ -306,6 +324,23 @@ class AnalyticsTests(unittest.TestCase):
         _, status = self.api("export_status", id=job["data"]["id"])
         self.assertEqual(status["data"]["state"], "ready", status)
         self.assertEqual(status["data"]["rows_written"], 205)
+        self.assertIsNone(status["data"]["error"])
+
+    def test_failed_export_status_exposes_safe_reason_only(self):
+        _, job = self.api(
+            "export_create", widget="catalog_distribution", filters={}, parameters={}
+        )
+        with closing(sqlite3.connect(self.app.directory / "webui.sqlite3")) as db, db:
+            db.execute(
+                "UPDATE webui_analytics_exports SET state='failed',cursor_json=? WHERE id=?",
+                [json.dumps({"error": "/var/lib/smf/secret-path", "trace": "x"}), job["data"]["id"]],
+            )
+        status, result = self.api("export_status", id=job["data"]["id"])
+        self.assertEqual(status, 200, result)
+        self.assertEqual(result["data"]["state"], "failed")
+        self.assertEqual(result["data"]["error"], "export_failed")
+        self.assertNotIn("secret-path", json.dumps(result))
+        self.assertNotIn("trace", json.dumps(result["data"]))
 
 
 class AnalyticsContractTests(unittest.TestCase):

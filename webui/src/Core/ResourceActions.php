@@ -26,6 +26,12 @@ final class ResourceActions
                     return $row;
                 }
             }
+        } elseif ($provider === 'docker') {
+            foreach ($inventory->containers('', 'docker') as $row) {
+                if ($row['id'] === ($parameters['id'] ?? '')) {
+                    return $row;
+                }
+            }
         }
         throw new RuntimeException('resource_target_invalid');
     }
@@ -46,6 +52,12 @@ final class ResourceActions
                 throw new RuntimeException('resource_target_invalid');
             }
             $parameters[$name] = $value;
+        }
+        if ($providerId === 'docker' && $parameters['environment'] !== '') {
+            throw new RuntimeException('resource_target_invalid');
+        }
+        if ($providerId === 'portainer' && $parameters['environment'] === '') {
+            throw new RuntimeException('resource_target_invalid');
         }
         $target = self::find($providerId, $parameters, $inventory, true);
         $running = $target['status'] === 'running';
@@ -80,7 +92,9 @@ final class ResourceActions
                         'start' => 'startContainer', 'shutdown' => 'stopContainer',
                         'reboot' => 'restartContainer', 'delete' => 'deleteContainers',
                     };
-                    $response = $provider->{$method}($parameters['environment'], $target['id']);
+                    $response = $providerId === 'docker'
+                        ? $provider->{$method}($target['id'])
+                        : $provider->{$method}($parameters['environment'], $target['id']);
                 }
                 $success = $response->jsonSerialize()['success'];
                 $database->record($auth->username(), $providerId, $action, $target['name'], $success);
@@ -89,8 +103,11 @@ final class ResourceActions
                 }
                 unset($_SESSION['inventory']);
                 ReadCache::clear();
-                WizardExperience::complete($providerId,'action',$parameters,$auth,$inventory);
-                header('Location: ' . View::url($providerId, $providerId === 'portainer' ? ['environment' => $parameters['environment']] : []), true, 303);
+                WizardExperience::complete($providerId, 'action', $parameters, $auth, $inventory);
+                $redirect = $providerId === 'portainer'
+                    ? ['environment' => $parameters['environment']]
+                    : [];
+                header('Location: ' . View::url($providerId, $redirect), true, 303);
                 return;
             } catch (\Throwable $exception) {
                 $error = View::error($exception);

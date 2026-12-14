@@ -8,19 +8,134 @@ use Smf\Sdk\Registry\ProviderRegistry;
 
 final class ProxmoxManagement
 {
-    public static function read(Provider $provider,string $path,array $query=[]): array
+    public const APPLY_HOTPLUG = 'hotplug';
+    public const APPLY_REBOOT = 'reboot_ok';
+    public const APPLY_SHUTDOWN = 'shutdown_required';
+    public const APPLY_COLD = 'cold_only';
+
+    /** @return list<string> */
+    public static function applyRanks(): array
     {
-        return ReadCache::remember('pve:management:v1:'.$path.':'.json_encode($query),static fn()=>self::safe(Inventory::data($provider->request('GET',$path,query:$query),true)));
+        return [self::APPLY_HOTPLUG, self::APPLY_REBOOT, self::APPLY_SHUTDOWN, self::APPLY_COLD];
+    }
+
+    /**
+     * Conservative Proxmox apply class for a config/pending key.
+     * Uncertain guest keys default to shutdown_required (reboot alone may be insufficient).
+     */
+    public static function applyClass(string $key, string $guestType = 'qemu', array $config = []): string
+    {
+        $key = strtolower($key);
+        $formAlias = match ($key) {
+            'cpu_type' => 'cpu',
+            'ci_user' => 'ciuser',
+            'ci_password' => 'cipassword',
+            'ssh_public_key' => 'sshkeys',
+            'net_model', 'net_name', 'bridge', 'vlan', 'mac', 'firewall', 'ip4', 'gateway4', 'ip6', 'gateway6', 'interface' => 'net0',
+            'disk', 'grow_gib' => 'resize',
+            default => $key,
+        };
+        if (in_array($formAlias, ['name', 'hostname', 'description', 'onboot', 'protection', 'tags', 'notes'], true)) {
+            return self::APPLY_HOTPLUG;
+        }
+        if ($formAlias === 'balloon') {
+            return self::APPLY_HOTPLUG;
+        }
+        if ($formAlias === 'swap' || ($guestType === 'lxc' && in_array($formAlias, ['cores', 'memory'], true))) {
+            return self::APPLY_HOTPLUG;
+        }
+        if ($formAlias === 'resize' || preg_match('/^(?:scsi|virtio|sata|ide|rootfs|mp)\d*$/', $formAlias)) {
+            return self::APPLY_HOTPLUG;
+        }
+        if (in_array($formAlias, ['boot', 'ciuser', 'cipassword', 'sshkeys', 'ipconfig0', 'ipconfig1', 'nameserver', 'searchdomain'], true)
+            || preg_match('/^ipconfig\d+$/', $formAlias)) {
+            return self::APPLY_REBOOT;
+        }
+        if (preg_match('/^net\d+$/', $formAlias)) {
+            return self::APPLY_REBOOT;
+        }
+        if (in_array($formAlias, ['cpu', 'machine', 'bios', 'ostype', 'scsihw', 'vga', 'serial0', 'efidisk0', 'tpmstate0'], true)
+            || ($guestType === 'qemu' && $formAlias === 'sockets')) {
+            return self::APPLY_COLD;
+        }
+        if ($guestType === 'qemu' && in_array($formAlias, ['cores', 'memory', 'numa', 'affinity'], true)) {
+            $hotplug = strtolower((string) ($config['hotplug'] ?? ''));
+            if ($formAlias === 'cores' && (str_contains($hotplug, 'cpu') || $hotplug === '1')) {
+                return self::APPLY_REBOOT;
+            }
+            if ($formAlias === 'memory' && (str_contains($hotplug, 'memory') || $hotplug === '1')) {
+                return self::APPLY_REBOOT;
+            }
+            return self::APPLY_SHUTDOWN;
+        }
+        return self::APPLY_SHUTDOWN;
+    }
+
+    public static function applyWorst(array $classes): string
+    {
+        $rank = array_flip(self::applyRanks());
+        $worst = self::APPLY_HOTPLUG;
+        foreach ($classes as $class) {
+            if (!isset($rank[$class])) {
+                $class = self::APPLY_SHUTDOWN;
+            }
+            if ($rank[$class] >= $rank[$worst]) {
+                $worst = $class;
+            }
+        }
+        return $worst;
+    }
+
+    /** @param array<string,array> $fields */
+    public static function applyChanges(array $fields, array $values): array
+    {
+        $classes = [];
+        foreach ($fields as $key => $field) {
+            if (!isset($field['apply'])) {
+                continue;
+            }
+            $current = (string) ($values[$key] ?? '');
+            $default = (string) ($field['default'] ?? '');
+            if ($current === $default) {
+                continue;
+            }
+            if (($field['type'] ?? '') === 'password' || !empty($field['secret'])) {
+                if ($current === '') {
+                    continue;
+                }
+            }
+            $classes[$key] = (string) $field['apply'];
+        }
+        return $classes;
+    }
+
+    public static function applyNotice(string $class): string
+    {
+        return match ($class) {
+            self::APPLY_HOTPLUG => 'pve_apply_notice_hotplug',
+            self::APPLY_REBOOT => 'pve_apply_notice_reboot',
+            self::APPLY_COLD => 'pve_apply_notice_cold',
+            default => 'pve_apply_notice_shutdown',
+        };
+    }
+
+    public static function read(Provider $provider,string $path,array $query=[],bool $refresh=false): array
+    {
+        return ReadCache::remember('pve:management:v1:'.$path.':'.json_encode($query),static fn()=>self::safe(Inventory::data($provider->request('GET',$path,query:$query),true)),$refresh);
     }
     public static function safe(array $data): array
     {
-        if(isset($data['key'])&&is_string($data['key'])&&preg_match('/password|secret|token|sshkeys|ssh-public|^args$|^cicustom$/i',$data['key'])){
+        if(isset($data['key'])&&is_string($data['key'])&&self::sensitive($data['key'])){
             foreach(['value','pending','old','new'] as $name)if(isset($data[$name]))$data[$name]='[redacted]';
         }
         foreach($data as $key=>&$value){
-            if(is_string($key)&&preg_match('/password|secret|token|sshkeys|ssh-public|^args$|^cicustom$/i',$key)){$value='[redacted]';continue;}
+            if(is_string($key)&&self::sensitive($key)){$value='[redacted]';continue;}
             if(is_array($value))$value=self::safe($value);
         }unset($value);return $data;
+    }
+    private static function sensitive(string $key): bool
+    {
+        return (bool)preg_match('/password|passwd|secret|token|ssh[-_]?keys|ssh-public|private[-_]?key|^args$|^cicustom$/i',$key);
     }
     private static function write(Provider $provider,string $method,string $path,?array $payload=null): void
     {
@@ -31,6 +146,7 @@ final class ProxmoxManagement
     public static function show(array $route,Auth $auth,array $catalog,bool $submitted,array $providers,ProviderRegistry $registry,Inventory $inventory,DatabaseManager $database): void
     {
         $view=$_GET['view']??'';
+        if($view==='guest-api')ProxmoxGuestOverview::dispatch($auth,$registry,$inventory);
         if($view==='bulk'){ProxmoxBulk::show($registry,$inventory,$auth,$database);return;}
         if($view==='task-api'){
             header('Content-Type: application/json; charset=UTF-8');
@@ -57,7 +173,15 @@ final class ProxmoxManagement
         if($view==='manage'){self::manage($provider,$guest,$metadata,$auth,$database,$inventory);return;}
         if($submitted){http_response_code(405);throw new RuntimeException('method_unavailable');}
         $tab=$_GET['tab']??'overview';if(!is_string($tab)||!in_array($tab,['overview','resources','network','snapshots','backups','logs','console'],true))throw new RuntimeException('resource_target_invalid');
-        $config=self::read($provider,$path.'/config');$status=self::read($provider,$path.'/status/current');$extra=[];$warning=null;
+        $warnings=[];$config=[];$status=[];$extra=[];$warning=null;
+        foreach(['config'=>'config','status'=>'status/current'] as $name=>$endpoint){
+            try{
+                $data=self::read($provider,$path.'/'.$endpoint);
+                if(!$data||array_is_list($data))throw new RuntimeException('pve_detail_invalid');
+                if($name==='config')$config=$data;else $status=$data;
+            }catch(\Throwable){$warnings[]='pve_detail_'.$name.'_unavailable';}
+        }
+        $details=ProxmoxGuestDetails::model($guest,$config,$status);
         try{
             if($tab==='resources')$extra=self::read($provider,$path.'/pending');
             elseif($tab==='snapshots')$extra=self::read($provider,$path.'/snapshot');
@@ -117,8 +241,14 @@ final class ProxmoxManagement
             }
             self::recipe($operation,$guest,$config,$values,$args);
         };
-        $execute=static function(array $values,array $config)use($provider,$operation,$guest,$args):void{
+        $execute=static function(array $values,array $config)use($provider,$operation,$guest,$args,$fields):void{
             $recipe=self::recipe($operation,$guest,$config,$values,$args);self::write($provider,$recipe['method'],$recipe['path'],$recipe['payload']);
+            if(in_array($operation,['config','network','resize'],true)){
+                $classes=self::applyChanges($fields($config),$values);
+                if($classes){
+                    $_SESSION['notice']=self::applyNotice(self::applyWorst(array_values($classes)));
+                }
+            }
         };
         $returnTab=match($operation){'config','resize'=>'resources','network'=>'network','snapshot_add','snapshot_rollback','snapshot_delete'=>'snapshots','backup'=>'backups',default=>'overview'};
         ManagementForm::show('proxmox','pve_'.$operation,$args,$auth,$database,$load,$fields,$validate,$execute,View::url('proxmox',self::args($guest,['tab'=>$returnTab])),'pve_action_'.$operation,module:'proxmox',impact:in_array($operation,['template','snapshot_rollback','snapshot_delete','stop'],true)?'pve_impact_destructive':'pve_impact');
@@ -127,25 +257,58 @@ final class ProxmoxManagement
     {
         $f=ProxmoxForms::field(...);$number=static fn(string $key,string $value,int $min=0,int $max=1048576)=>ProxmoxForms::field($key,'number',$value,true,['min'=>$min,'max'=>$max]);
         if($operation==='config'){
-            $fields=['name'=>$f('name','text',(string)($config[$guest['type']==='qemu'?'name':'hostname']??$guest['name']),true),'cores'=>$number('cores',(string)($config['cores']??1),1,128),'memory'=>$number('memory',(string)($config['memory']??512),128), 'onboot'=>$f('onboot','checkbox',(string)($config['onboot']??0)),'description'=>$f('description','textarea',(string)($config['description']??''))];
+            $apply=static fn(string $key,array $field):array=>$field+['apply'=>self::applyClass($key,$guest['type'],$config),'apply_help'=>'pve_apply_help_'.self::applyClass($key,$guest['type'],$config)];
+            $fields=[
+                'name'=>$apply('name',$f('name','text',(string)($config[$guest['type']==='qemu'?'name':'hostname']??$guest['name']),true)),
+                'cores'=>$apply('cores',$number('cores',(string)($config['cores']??1),1,128)),
+                'memory'=>$apply('memory',$number('memory',(string)($config['memory']??512),128)),
+                'onboot'=>$apply('onboot',$f('onboot','checkbox',(string)($config['onboot']??0))),
+                'description'=>$apply('description',$f('description','textarea',(string)($config['description']??''))),
+            ];
             if($guest['type']==='qemu'){
                 $currentCpu=explode(',',$config['cpu']??'')[0];$options=ProxmoxForms::cpuTypes($metadata);if($currentCpu!=='')$options[$currentCpu]=$currentCpu;
-                $fields+=['sockets'=>$number('sockets',(string)($config['sockets']??1),1,16),'cpu_type'=>$f('cpu_type','select',$currentCpu,false,['options'=>$options]),'balloon'=>$number('balloon',(string)($config['balloon']??0)), 'boot'=>$f('boot','text',(string)($config['boot']??'')), 'ci_user'=>$f('ci_user','text',(string)($config['ciuser']??'')),'ci_password'=>$f('ci_password','password'),'ssh_public_key'=>$f('ssh_public_key','textarea')];
-            }else $fields['swap']=$number('swap',(string)($config['swap']??512));return $fields;
+                $fields+=[
+                    'sockets'=>$apply('sockets',$number('sockets',(string)($config['sockets']??1),1,16)),
+                    'cpu_type'=>$apply('cpu_type',$f('cpu_type','select',$currentCpu,false,['options'=>$options])),
+                    'balloon'=>$apply('balloon',$number('balloon',(string)($config['balloon']??0))),
+                    'boot'=>$apply('boot',$f('boot','text',(string)($config['boot']??''))),
+                    'ci_user'=>$apply('ci_user',$f('ci_user','text',(string)($config['ciuser']??''))),
+                    'ci_password'=>$apply('ci_password',$f('ci_password','password')),
+                    'ssh_public_key'=>$apply('ssh_public_key',$f('ssh_public_key','textarea')),
+                ];
+            }else{
+                $fields['swap']=$apply('swap',$number('swap',(string)($config['swap']??512)));
+            }
+            return $fields;
         }
         if($operation==='network'){
             $interface=$args['interface']??'';$old=$interface!==''?self::parseNetwork($config[$interface]??''):[];$options=[];
             for($i=0;$i<32;$i++)if(!isset($config['net'.$i])||'net'.$i===$interface)$options['net'.$i]='net'.$i;
             if($interface!==''&&!preg_match('/^net(?:[0-9]|[12][0-9]|3[01])$/D',$interface))throw new RuntimeException('resource_target_invalid');
-            $bridges=ProxmoxForms::bridges($metadata);$fields=['interface'=>$f('interface','select',$interface?:array_key_first($options),true,['options'=>$options]),'bridge'=>$f('bridge','select',$old['bridge']??array_key_first($bridges)??'',true,['options'=>$bridges]),'vlan'=>$f('vlan','number',$old['tag']??'',false,['min'=>1,'max'=>4094]),'firewall'=>$f('firewall','checkbox',$old['firewall']??'0'),'mac'=>$f('mac','text',$guest['type']==='qemu'?($old['virtio']??$old['e1000']??$old['e1000e']??$old['vmxnet3']??$old['rtl8139']??''):($old['hwaddr']??''))];
+            $apply=static fn(string $key,array $field):array=>$field+['apply'=>self::applyClass($key,$guest['type'],$config),'apply_help'=>'pve_apply_help_'.self::applyClass($key,$guest['type'],$config)];
+            $bridges=ProxmoxForms::bridges($metadata);$fields=[
+                'interface'=>$apply('interface',$f('interface','select',$interface?:array_key_first($options),true,['options'=>$options])),
+                'bridge'=>$apply('bridge',$f('bridge','select',$old['bridge']??array_key_first($bridges)??'',true,['options'=>$bridges])),
+                'vlan'=>$apply('vlan',$f('vlan','number',$old['tag']??'',false,['min'=>1,'max'=>4094])),
+                'firewall'=>$apply('firewall',$f('firewall','checkbox',$old['firewall']??'0')),
+                'mac'=>$apply('mac',$f('mac','text',$guest['type']==='qemu'?($old['virtio']??$old['e1000']??$old['e1000e']??$old['vmxnet3']??$old['rtl8139']??''):($old['hwaddr']??''))),
+            ];
             if($guest['type']==='qemu'){
                 $model='virtio';foreach(['virtio','e1000','e1000e','vmxnet3','rtl8139'] as $candidate)if(isset($old[$candidate]))$model=$candidate;
-                $fields['net_model']=$f('net_model','select',$model,true,['options'=>array_combine(['virtio','e1000','e1000e','vmxnet3','rtl8139'],['VirtIO','E1000','E1000E','VMXNET3','RTL8139'])]);
-            }else $fields+=['net_name'=>$f('net_name','text',$old['name']??'eth'.substr($interface?:'net0',3),true),'ip4'=>$f('ip4','text',$old['ip']??'dhcp'),'gateway4'=>$f('gateway4','text',$old['gw']??''),'ip6'=>$f('ip6','text',$old['ip6']??''),'gateway6'=>$f('gateway6','text',$old['gw6']??'')];return $fields;
+                $fields['net_model']=$apply('net_model',$f('net_model','select',$model,true,['options'=>array_combine(['virtio','e1000','e1000e','vmxnet3','rtl8139'],['VirtIO','E1000','E1000E','VMXNET3','RTL8139'])]));
+            }else $fields+=[
+                'net_name'=>$apply('net_name',$f('net_name','text',$old['name']??'eth'.substr($interface?:'net0',3),true)),
+                'ip4'=>$apply('ip4',$f('ip4','text',$old['ip']??'dhcp')),
+                'gateway4'=>$apply('gateway4',$f('gateway4','text',$old['gw']??'')),
+                'ip6'=>$apply('ip6',$f('ip6','text',$old['ip6']??'')),
+                'gateway6'=>$apply('gateway6',$f('gateway6','text',$old['gw6']??'')),
+            ];
+            return $fields;
         }
         if($operation==='resize'){
             $disks=[];foreach($config as $key=>$value)if(preg_match('/^(?:scsi|virtio|sata|ide|rootfs|mp)[0-9]*$/D',$key)&&is_string($value)&&!str_contains($value,'media=cdrom')&&!str_contains($value,'cloudinit')&&!str_starts_with($value,'none'))$disks[$key]=$key.' · '.$value;
-            return ['disk'=>$f('disk','select',array_key_first($disks)??'',true,['options'=>$disks]),'grow_gib'=>$number('grow_gib','10',1,65536)];
+            $apply=static fn(string $key,array $field):array=>$field+['apply'=>self::applyClass($key,$guest['type'],$config),'apply_help'=>'pve_apply_help_'.self::applyClass($key,$guest['type'],$config)];
+            return ['disk'=>$apply('disk',$f('disk','select',array_key_first($disks)??'',true,['options'=>$disks])),'grow_gib'=>$apply('grow_gib',$number('grow_gib','10',1,65536))];
         }
         if($operation==='snapshot_add')return ['snapname'=>$f('snapname','text','',true,['pattern'=>'/^[A-Za-z][A-Za-z0-9_-]{0,39}$/D']),'description'=>$f('description','textarea')]+($guest['type']==='qemu'?['vmstate'=>$f('vmstate','checkbox','0')]:[]);
         if($operation==='clone'){

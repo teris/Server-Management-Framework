@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <translations>
   <module_title>Docker Engine</module_title>
-  <module_description>Containers, images and networks.</module_description>
-  <workspace_description>Containers, images and networks.</workspace_description>
+  <module_description>Container list, detail with logs, and start/stop/restart via the public SDK API.</module_description>
+  <workspace_description>Containers from the configured Docker endpoint: list, detail with log tail, and confirmed lifecycle actions. No socket escalation beyond the provider configuration.</workspace_description>
   <operation_list_containers>List containers</operation_list_containers>
   <operation_get_containers>Get containers</operation_get_containers>
   <operation_create_containers>Create containers</operation_create_containers>

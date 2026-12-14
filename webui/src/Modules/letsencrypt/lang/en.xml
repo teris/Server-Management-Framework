@@ -1,8 +1,18 @@
 <?xml version='1.0' encoding='utf-8'?>
 <translations>
   <module_title>Let's Encrypt / Certbot</module_title>
-  <module_description>Certificates and renewal requests.</module_description>
-  <workspace_description>Certificates and renewal requests.</workspace_description>
+  <module_description>Certificates and renewal jobs.</module_description>
+  <workspace_description>Certificate inventory and guided renew, archive and delete via the PHP SDK.</workspace_description>
+  <home_quick_actions>Common actions</home_quick_actions>
+  <home_le_help>Renew, archive and delete use typed SDK methods. Writes require confirmation.</home_le_help>
+  <home_confirm_help>Review the target and action. Writes require confirmation and CSRF.</home_confirm_help>
+  <home_renewal_jobs>Renewal jobs</home_renewal_jobs>
+  <home_certificate_id>Certificate ID</home_certificate_id>
+  <home_certificate_name>Certificate name</home_certificate_name>
+  <home_dry_run>Dry run</home_dry_run>
+  <home_action_renew_certificate>Renew certificate</home_action_renew_certificate>
+  <home_action_archive_certificate>Archive certificate</home_action_archive_certificate>
+  <home_action_delete_certificate>Delete certificate</home_action_delete_certificate>
   <operation_list_certificates>List certificates</operation_list_certificates>
   <operation_certificate_status>Certificate status</operation_certificate_status>
   <operation_renewal_jobs>Renewal jobs</operation_renewal_jobs>

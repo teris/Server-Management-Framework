@@ -101,6 +101,48 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(app.writes()[-1]["method"], "DELETE")
             self.assertEqual(app.writes()[-1]["path"], "/pve/nodes/node-a/lxc/9011")
 
+    def test_proxmox_guest_summary_cards(self):
+        with Harness() as app:
+            admin = Browser(app.base)
+            admin.login()
+            status, page = admin.request("route=proxmox")
+            self.assertEqual(status, 200)
+            self.assertIn('id="guest-table"', page)
+            self.assertIn("guest-grid", page)
+            self.assertIn("guest-card", page)
+            self.assertIn("guest-card-metrics", page)
+            self.assertIn("web-vm", page)
+            self.assertIn("database-lxc", page)
+            self.assertIn("<progress", page)
+            self.assertNotIn("<thead>", page.split('id="guest-table"', 1)[1][:2000])
+            self.assertIn("VM oder LXC erstellen", page)
+            self.assertRegex(page, r'heading-actions[\s\S]{0,400}?view=create(?!&amp;kind=)')
+            self.assertEqual(app.writes(), [])
+
+    def test_proxmox_create_chooses_kind_after_node(self):
+        with Harness() as app:
+            admin = Browser(app.base)
+            admin.login()
+            status, start = admin.request("route=proxmox&view=create")
+            self.assertEqual(status, 200)
+            self.assertIn('name="target"', start)
+            self.assertNotIn('name="kind"', start)
+            self.assertIn("Ressourcentyp", start)
+            status, kind = admin.request("route=proxmox&view=create&target=node-a")
+            self.assertEqual(status, 200)
+            self.assertIn('name="kind"', kind)
+            self.assertIn('value="vm"', kind)
+            self.assertIn('value="lxc"', kind)
+            self.assertIn("Virtuelle Maschine (QEMU/KVM)", kind)
+            self.assertIn("LXC-Container", kind)
+            status, basics = admin.request(
+                "route=proxmox&view=create&target=node-a&kind=vm"
+            )
+            self.assertEqual(status, 200)
+            self.assertIn('name="vmid"', basics)
+            self.assertIn('aria-current="step"', basics)
+            self.assertEqual(app.writes(), [])
+
     def test_inventory_language_and_viewer_permissions(self):
         with Harness() as app:
             admin = Browser(app.base)

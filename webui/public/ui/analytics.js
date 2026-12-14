@@ -66,7 +66,7 @@
       if (result.series.length) {
         const timestamps = [...new Set(result.series.flatMap(s => s.points.map(p => p.x)))].sort((a, b) => a - b);
         labels = timestamps.map(x => format(x, 'date'));
-        datasets = result.series.map((s, i) => {const points = new Map(s.points.map(p => [p.x, p.y])); return {label: String(s.name) + ' · ' + t(s.unit === 'quantity' ? 'analytics_col_quantity' : 'analytics_col_price'), data: timestamps.map(x => points.get(x) ?? null), borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length], yAxisID: s.unit === 'quantity' ? 'quantity' : 'y', tension: .2};});
+        datasets = result.series.map((s, i) => {const points = new Map(s.points.map(p => [p.x, p.y])); const label = String(s.name).startsWith('analytics_') ? t(s.name) : (String(s.name) + ' · ' + t(s.unit === 'quantity' ? 'analytics_col_quantity' : 'analytics_col_price')); return {label, data: timestamps.map(x => points.get(x) ?? null), borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length], yAxisID: s.unit === 'quantity' ? 'quantity' : 'y', borderDash: String(s.name).includes('previous') ? [6, 4] : undefined, tension: .2};});
       } else {
         const column = result.columns.find(c => c.key === result.x_key); labels = result.rows.map(row => format(row[result.x_key], column?.type));
         datasets = (result.y_keys || []).map((key, i) => ({label: t('analytics_col_' + key), data: result.rows.map(row => row[key]), borderColor: palette[i % palette.length], backgroundColor: chartType === 'doughnut' ? palette : palette[i % palette.length], tension: .2}));
@@ -175,25 +175,41 @@
       $('[data-export-create]').disabled = !['analyst', 'manager'].includes(source.member_role) || !result.columns.length || ['partial', 'configuration'].includes(result.state);
     } catch (error) {if (version === detailEpoch) $('[data-detail-table]').textContent = error.message;}
   }
-  function openDetail(id) {clearTimeout(exportTimer); detailId = id; detailStack = ['']; detailIndex = 0; $('[data-detail-title]').textContent = t(definitions[id].title_key); $('[data-detail-search]').value = ''; $('[data-export-status]').textContent = ''; $('[data-export-download]').hidden = true; $('#analytics-detail').showModal(); loadDetail();}
+  function resetExportStatus() {
+    const panel = $('[data-export-panel]'), status = $('[data-export-status]'), error = $('[data-export-error]');
+    panel.hidden = true; panel.className = 'analytics-export-status'; status.textContent = ''; error.hidden = true; error.textContent = '';
+    $('[data-export-download]').hidden = true;
+  }
+  function showExportStatus(state, rows, reason) {
+    const panel = $('[data-export-panel]'), status = $('[data-export-status]'), error = $('[data-export-error]');
+    panel.hidden = false;
+    panel.className = 'analytics-export-status analytics-export-' + state;
+    status.textContent = t('analytics_export_' + state) + ' · ' + format(rows, 'integer') + ' ' + t('analytics_rows');
+    if (reason && ['failed', 'expired'].includes(state)) {
+      error.hidden = false;
+      error.textContent = t('analytics_export_error_prefix') + ' ' + t('analytics_error_' + reason);
+    } else {error.hidden = true; error.textContent = '';}
+  }
+  function openDetail(id) {clearTimeout(exportTimer); detailId = id; detailStack = ['']; detailIndex = 0; $('[data-detail-title]').textContent = t(definitions[id].title_key); $('[data-detail-search]').value = ''; resetExportStatus(); $('#analytics-detail').showModal(); loadDetail();}
   $('[data-detail-next]').addEventListener('click', () => {if (detailNext) {detailStack[++detailIndex] = detailNext; loadDetail();}});
   $('[data-detail-prev]').addEventListener('click', () => {if (detailIndex) {detailIndex--; loadDetail();}});
   let searchTimer; $('[data-detail-search]').addEventListener('input', () => {clearTimeout(searchTimer); searchTimer = setTimeout(() => {detailStack = ['']; detailIndex = 0; loadDetail();}, 350);});
   $('#analytics-detail').addEventListener('close', () => {detailEpoch++; clearTimeout(exportTimer);});
   $('[data-export-create]').addEventListener('click', async () => {
-    const button = $('[data-export-create]'); button.disabled = true;
+    const button = $('[data-export-create]'); button.disabled = true; resetExportStatus();
     try {
       const job = await api('export_create', {...sourceFields(), widget: detailId, parameters: state.layout.find(item => item.id === detailId).params, filters: filters(), search: $('[data-detail-search]').value});
       async function poll() {
         try {
-          const status = await api('export_status', {id: job.id}); $('[data-export-status]').textContent = t('analytics_export_' + status.state) + ' · ' + format(status.rows_written, 'integer') + ' ' + t('analytics_rows');
+          const status = await api('export_status', {id: job.id});
+          showExportStatus(status.state, status.rows_written, status.error);
           if (status.state === 'ready') {const link = $('[data-export-download]'); link.href = '?route=opensearch&view=analytics-export&id=' + status.id; link.hidden = false; button.disabled = false;}
-          else if (['queued', 'running'].includes(status.state)) exportTimer = setTimeout(poll, 2000);
-          else {if (status.error) $('[data-export-status]').textContent += ' · ' + t('analytics_error_' + status.error); button.disabled = false;}
-        } catch (error) {$('[data-export-status]').textContent = error.message; button.disabled = false;}
+          else if (['queued', 'running'].includes(status.state)) {$('[data-export-download]').hidden = true; exportTimer = setTimeout(poll, 2000);}
+          else {$('[data-export-download]').hidden = true; button.disabled = false;}
+        } catch (error) {showExportStatus('failed', 0, 'export_failed'); $('[data-export-status]').textContent = error.message; button.disabled = false;}
       }
       poll();
-    } catch (error) {$('[data-export-status]').textContent = error.message; button.disabled = false;}
+    } catch (error) {showExportStatus('failed', 0, 'export_failed'); $('[data-export-status]').textContent = error.message; button.disabled = false;}
   });
   function updateAdmin(data) {
     adminState = data; const select = $('[data-source-editor-select]'); select.replaceChildren(); data.sources.forEach((source, i) => {const option = make('option', source.tenant_id + '/' + source.id); option.value = i; select.append(option);});

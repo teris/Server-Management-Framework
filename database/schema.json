@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -555,6 +555,48 @@
           "references": "webui_host_jobs(id)",
           "on_delete": "cascade"
         }
+      ]
+    },
+    "webui_raw_collections": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "name": {
+          "type": "string",
+          "length": 160
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "method": {
+          "type": "string",
+          "length": 8
+        },
+        "path": {
+          "type": "string",
+          "length": 255
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "owner",
+          "created_at"
+        ]
       ]
     }
   },

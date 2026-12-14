@@ -13,6 +13,7 @@ final class ShellNavigation
         'analytics'=>'shell_analytics', 'design'=>'shell_design', 'api'=>'api_tools',
         'create'=>'shell_create', 'wizard'=>'shell_create', 'manage'=>'shell_edit',
         'action'=>'actions', 'node'=>'node', 'edit'=>'shell_edit', 'delete'=>'delete',
+        'vps'=>'shell_vps', 'dedicated'=>'shell_dedicated', 'domains'=>'shell_domains', 'ips'=>'shell_ips',
     ];
     private const TABS = [
         'overview'=>'overview', 'resources'=>'shell_resources', 'network'=>'shell_network',
@@ -30,6 +31,7 @@ final class ShellNavigation
     private const GLOBALS = [
         ''=>'overview', 'profile'=>'my_profile', 'settings'=>'settings', 'connections'=>'connections',
         'setup'=>'new_connection', 'config'=>'configuration', 'users'=>'user_management', 'raw'=>'developer_tools','playbooks'=>'playbooks_title',
+        'providersetup'=>'module_title',
     ];
 
     private static function value(array $query, string $key): string
@@ -88,16 +90,17 @@ final class ShellNavigation
             if(isset(self::TABS[$tab])){
                 $crumbs[]=['label'=>t(self::TABS[$tab]),'url'=>null];if($safe)$safe['tab']=$tab;
             }
-            if(!in_array($view,['','overview','resources','detail','node','templates','community','analytics','logs','configuration','settings'],true)&&!($route==='nextcloud'&&in_array($view,['users','groups'],true)))$safe=[];
+            if(!in_array($view,['','overview','resources','detail','node','templates','community','analytics','logs','configuration','settings','vps','dedicated','domains','ips'],true)&&!($route==='nextcloud'&&in_array($view,['users','groups'],true)))$safe=[];
             if($view==='resources'&&$route==='ispconfig'&&!isset(self::ENTITIES[$entity]))$safe=[];
             if(self::value($query,'operation')!==''||self::value($query,'action')!=='')$safe=[];
             if($safe&&!array_diff(array_keys($query),array_merge(array_keys($safe),['route','view','tab'])))$recent=View::url($route,array_diff_key($safe,['route'=>true]));
             if(count($crumbs)>2)$title=$providerTitle.' · '.implode(' · ',array_column(array_slice($crumbs,2),'label'));
         }elseif(isset(self::GLOBALS[$route])){
-            $allowed=match($route){'connections','setup','config'=>$auth->allows('configure'),'users'=>$auth->allows('users'),'raw'=>$auth->allows('raw'),''=>$auth->allows('view'),default=>$auth->role()!==null};
+            $allowed=match($route){'connections','setup','config','providersetup'=>$auth->allows('configure'),'users'=>$auth->allows('users'),'raw'=>$auth->allows('raw'),''=>$auth->allows('view'),default=>$auth->role()!==null};
+            if($route==='providersetup')$title=t('module_title',module:'providersetup');
             if($route!=='')$crumbs[]=['label'=>$title,'url'=>View::url($route)];
             if(isset(self::VIEWS[$view])){$title.=' · '.t(self::VIEWS[$view]);$crumbs[]=['label'=>t(self::VIEWS[$view]),'url'=>null];}
-            if($allowed&&in_array($route,['','profile','settings','connections','users','raw'],true)&&$view===''&&!array_diff(array_keys($query),['route']))$recent=View::url($route);
+            if($allowed&&in_array($route,['','profile','settings','connections','users','raw','providersetup'],true)&&$view===''&&!array_diff(array_keys($query),['route','provider','path','mode','target','step','done']))$recent=$route===''?'?':View::url($route);
         }else{
             $label=t('provider_'.$route);$title=$label!==('provider_'.$route)?$label:t('workspace');$recent=null;
         }

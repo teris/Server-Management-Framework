@@ -34,7 +34,7 @@ final class DnsTargets
     {
         if(!in_array($id,self::PROVIDERS,true)||!($provider=$registry->get($id)))throw new RuntimeException('ic_dns_target_invalid');
         return ReadCache::remember('dns:zones:'.$id,static function()use($id,$provider):array{
-            $raw=self::data($id==='ispconfig'?$provider->listDnsZones(['primary_id'=>[]]):$provider->request('GET','/domain/zone'));
+            $raw=self::data($id==='ispconfig'?$provider->listDnsZones(['primary_id'=>[]]):$provider->listDnsZones());
             if(!is_array($raw))throw new RuntimeException('ic_dns_connection_failed');
             if($id==='ispconfig'&&isset($raw['id']))$raw=[$raw];
             $zones=[];

@@ -39,6 +39,10 @@ final class InventorySearch
                 if(preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/D',$container))$add('portainer',self::text($row['name']??null),['view'=>'detail','environment'=>$id,'id'=>$container]);
             }
         }
+        if(isset($providers['docker']))foreach(ReadCache::peek('containers:docker')??[] as $row){
+            if(!is_array($row))continue;$container=self::text($row['id']??null,128);
+            if(preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/D',$container))$add('docker',self::text($row['name']??null),['view'=>'detail','id'=>$container]);
+        }
         return array_values($items);
     }
 }

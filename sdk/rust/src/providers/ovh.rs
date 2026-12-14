@@ -130,6 +130,48 @@ impl Ovh<'_> {
             .await
     }
 
+    pub async fn get_virtual_mac(
+        &self,
+        service: &str,
+        mac: &str,
+        query: Option<&Parameters>,
+    ) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!(
+                    "/dedicated/server/{}/virtualMac/{}",
+                    segment(service),
+                    segment(mac)
+                ),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn list_virtual_mac_addresses(
+        &self,
+        service: &str,
+        mac: &str,
+        query: Option<&Parameters>,
+    ) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!(
+                    "/dedicated/server/{}/virtualMac/{}/virtualAddress",
+                    segment(service),
+                    segment(mac)
+                ),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
     pub async fn create_virtual_mac(
         &self,
         service: &str,

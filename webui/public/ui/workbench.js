@@ -1,5 +1,5 @@
 (() => {
-    'use strict'; const { t, toast, highlight } = window.Smf;
+    'use strict'; const { t, toast, highlight, copy } = window.Smf;
     const form = document.querySelector('#query-builder');
     if (form) {
         const operations = JSON.parse(form.dataset.operations); const container = form.querySelector('[data-query-steps]'); const textarea = form.querySelector('#query-plan');
@@ -45,5 +45,53 @@
     }
     const filter = document.querySelector('[data-query-filter]'); filter?.addEventListener('input',() => { const value = filter.value.toLocaleLowerCase(); document.querySelectorAll('[data-query-results] tr').forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase().includes(value); }); });
     document.querySelector('[data-query-export]')?.addEventListener('click',() => { const data = document.querySelector('#query-result-json').textContent; const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'smf-query-results.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000); });
+
+    document.querySelector('[data-copy-snippet]')?.addEventListener('click', async () => {
+        const language = document.querySelector('[data-snippet-language]')?.value || 'php';
+        const block = document.querySelector('[data-snippet="' + language + '"] code');
+        if (!block) { toast(t('request_failed')); return; }
+        await copy(block.textContent); 
+    });
+
+    document.querySelectorAll('[data-collection-load]').forEach(button => button.addEventListener('click', () => {
+        const row = button.closest('[data-collection-row]');
+        if (!row) return;
+        const provider = document.querySelector('#raw-provider');
+        const method = document.querySelector('#raw-method');
+        const endpoint = document.querySelector('#raw-endpoint');
+        if (provider) provider.value = row.dataset.provider;
+        if (method) { method.value = row.dataset.method; method.dispatchEvent(new Event('change')); }
+        if (endpoint) { endpoint.value = row.dataset.path; endpoint.dispatchEvent(new Event('input')); }
+        toast(t('raw_collection_loaded'));
+    }));
+
+    const preview = document.querySelector('[data-response-preview]');
+    preview?.querySelector('[data-response-expand]')?.addEventListener('click', async () => {
+        const code = preview.querySelector('[data-response-code]');
+        const embedded = preview.querySelector('[data-response-full]');
+        const button = preview.querySelector('[data-response-expand]');
+        try {
+            let body = embedded?.value ?? '';
+            if (!body && preview.dataset.expandToken) {
+                const response = await fetch('?route=raw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                    body: new URLSearchParams({ csrf: document.body.dataset.csrf, action: 'expand_response', expand_token: preview.dataset.expandToken })
+                });
+                const json = await response.json();
+                if (!response.ok || !json.success) throw new Error(json.error || t('raw_response_expand_expired'));
+                body = json.data.body;
+            }
+            if (!body) throw new Error(t('raw_response_expand_expired'));
+            code.textContent = body;
+            delete code.dataset.highlighted;
+            highlight(preview);
+            button.hidden = true;
+            preview.dataset.truncated = '0';
+        } catch (error) {
+            toast(error.message || t('request_failed'));
+        }
+    });
+
     highlight();
 })();

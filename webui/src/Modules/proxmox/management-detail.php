@@ -7,13 +7,31 @@ $manage=static function(string $op,array $extra=[])use($guest,$escape,$t,$auth):
 ?>
 <div class="page-heading"><div><p class="eyebrow"><?= $t($guest['type']==='qemu'?'virtual_machine':'lxc_container') ?> · <?= $escape($guest['id'].' / '.$guest['node']) ?></p><h1><?= $escape($guest['name']) ?></h1></div><a class="button secondary" href="?route=proxmox"><?= $t('overview') ?></a></div>
 <nav class="tabs"><?php foreach(['overview','resources','network','snapshots','backups','logs','console'] as $name): ?><a href="<?= $escape($link(['tab'=>$name])) ?>" class="<?= $tab===$name?'active':'' ?>"><?= $t('pve_tab_'.$name) ?></a><?php endforeach ?></nav>
+<?php foreach($warnings as $message): ?><p class="alert" role="status" data-guest-source-warning="<?= $message==='pve_detail_status_unavailable'?'status':'config' ?>"><?= $t($message) ?></p><?php endforeach ?>
 <?php if($warning): ?><p class="alert"><?= $t($warning) ?></p><?php endif ?>
 <?php if($tab==='overview'): ?>
-<div class="metric-grid"><section class="metric-card"><span><?= $t('state') ?></span><strong><?= $t(($status['status']??'')==='running'?'running':'stopped') ?></strong></section><section class="metric-card"><span><?= $t('cpu') ?></span><strong><?= isset($status['cpu'])?round($status['cpu']*100,1).'%':'—' ?></strong></section><section class="metric-card"><span><?= $t('memory') ?></span><strong><?= $escape(View::bytes(isset($status['mem'])?(int)$status['mem']:null)) ?></strong><small><?= $escape(View::bytes(isset($status['maxmem'])?(int)$status['maxmem']:null)) ?></small></section><section class="metric-card"><span><?= $t('pve_uptime') ?></span><strong><?= $escape($status['uptime']??'—') ?> s</strong></section></div>
 <section class="panel"><h2><?= $t('actions') ?></h2><div class="form-actions"><?php if(!$guest['template']&&$auth->allows('operate')): foreach(['start','shutdown','reboot','delete'] as $action): $running=$guest['status']==='running';$blocked=ActionPolicy::readOnly()||(in_array($action,['start','delete'],true)?$running:!$running); ?><?php if($blocked): ?><button class="secondary" disabled><?= $t($action) ?></button><?php else: ?><a class="button secondary" href="<?= $escape($link(['view'=>'action','action'=>$action])) ?>"><?= $t($action) ?></a><?php endif ?><?php endforeach; if($running)$manage('stop'); endif; $manage('clone'); if(!$guest['template']&&$guest['status']==='stopped')$manage('template'); ?></div><p class="muted"><?= $t('pve_async_notice') ?></p></section>
+<?php require __DIR__.'/management-summary.php'; ?>
 <?php elseif($tab==='resources'): ?>
-<section class="panel"><h2><?= $t('pve_configuration') ?></h2><div class="form-actions"><?php $manage('config');$manage('resize'); ?></div><p class="muted"><?= $t('pve_hotplug_notice') ?></p><dl class="review-list"><?php foreach($config as $key=>$value): if(!is_scalar($value)||$value==='[redacted]')continue; ?><dt><?= $escape($key) ?></dt><dd class="breakable"><?= $escape($value) ?></dd><?php endforeach ?></dl></section>
-<section class="panel"><h2><?= $t('pve_pending') ?></h2><?php if(!$extra): ?><p class="empty-note"><?= $t('pve_no_pending') ?></p><?php else: ?><div class="table-wrap"><table><thead><tr><th><?= $t('pve_setting') ?></th><th><?= $t('pve_current') ?></th><th><?= $t('pve_pending') ?></th></tr></thead><tbody><?php foreach($extra as $item): if(!is_array($item)||!isset($item['key']))continue; ?><tr><td><?= $escape($item['key']) ?></td><td><?= $escape(is_scalar($item['value']??null)?$item['value']:'—') ?></td><td><?= $escape(is_scalar($item['pending']??null)?$item['pending']:'—') ?></td></tr><?php endforeach ?></tbody></table></div><?php endif ?></section>
+<section class="panel"><h2><?= $t('pve_configuration') ?></h2><div class="form-actions"><?php $manage('config');$manage('resize'); ?></div><p class="muted"><?= $t('pve_hotplug_notice') ?></p></section>
+<?php require __DIR__.'/management-summary.php'; ?>
+<section class="panel"><h2><?= $t('pve_pending') ?></h2><?php
+$pendingRows=[];$pendingClasses=[];
+foreach($extra as $item){
+    if(!is_array($item)||!isset($item['key']))continue;
+    $apply=ProxmoxManagement::applyClass((string)$item['key'],(string)$guest['type'],$config);
+    $pendingRows[]=$item+['apply'=>$apply];
+    $pendingClasses[]=$apply;
+}
+$pendingWorst=$pendingClasses?ProxmoxManagement::applyWorst($pendingClasses):'';
+$needsShutdown=in_array($pendingWorst,[ProxmoxManagement::APPLY_SHUTDOWN,ProxmoxManagement::APPLY_COLD],true);
+$running=$guest['status']==='running';
+?><?php if(!$pendingRows): ?><p class="empty-note"><?= $t('pve_no_pending') ?></p><?php else: ?>
+<?php if($pendingWorst): ?><p class="alert apply-summary" data-apply-summary="<?= $escape($pendingWorst) ?>"><?= $t('pve_apply_summary_'.$pendingWorst) ?></p><?php endif ?>
+<?php if($needsShutdown&&$running&&$auth->allows('operate')&&!ActionPolicy::readOnly()): ?><p class="muted"><?= $t('pve_pending_shutdown_hint') ?> <a class="text-link" href="<?= $escape($link(['view'=>'action','action'=>'shutdown'])) ?>"><?= $t('shutdown') ?></a> · <a class="text-link" href="<?= $escape($link(['view'=>'manage','operation'=>'stop'])) ?>"><?= $t('pve_action_stop') ?></a></p>
+<?php elseif($pendingWorst===ProxmoxManagement::APPLY_REBOOT&&$running&&$auth->allows('operate')&&!ActionPolicy::readOnly()): ?><p class="muted"><?= $t('pve_pending_reboot_hint') ?> <a class="text-link" href="<?= $escape($link(['view'=>'action','action'=>'reboot'])) ?>"><?= $t('reboot') ?></a></p>
+<?php endif ?>
+<div class="table-wrap"><table><thead><tr><th><?= $t('pve_setting') ?></th><th><?= $t('pve_current') ?></th><th><?= $t('pve_pending') ?></th><th><?= $t('pve_apply_after') ?></th></tr></thead><tbody><?php foreach($pendingRows as $item): ?><tr data-apply="<?= $escape($item['apply']) ?>"><td><?= $escape($item['key']) ?></td><td><?= $escape(is_scalar($item['value']??null)?$item['value']:'—') ?></td><td><?= $escape(is_scalar($item['pending']??null)?$item['pending']:'—') ?></td><td><span class="badge apply-<?= $escape($item['apply']) ?>"><?= $t('pve_apply_'.$item['apply']) ?></span></td></tr><?php endforeach ?></tbody></table></div><?php endif ?></section>
 <?php elseif($tab==='network'): ?>
 <section class="panel"><div class="section-heading"><h2><?= $t('pve_guest_network') ?></h2><?php $manage('network'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('pve_interface') ?></th><th><?= $t('pve_configuration') ?></th><th><?= $t('actions') ?></th></tr></thead><tbody><?php foreach($config as $key=>$value): if(!preg_match('/^net[0-9]+$/D',$key))continue; ?><tr><td><?= $escape($key) ?></td><td class="breakable"><?= $escape($value) ?></td><td><?php $manage('network',['interface'=>$key]); ?></td></tr><?php endforeach ?></tbody></table></div><a class="text-link" href="<?= $escape(View::url('proxmox',['view'=>'node','node'=>$guest['node']])) ?>"><?= $t('pve_node_network') ?> →</a></section>
 <?php elseif($tab==='snapshots'): ?>

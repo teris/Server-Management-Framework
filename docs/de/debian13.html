@@ -38,7 +38,7 @@
 </header>
 <section class="section" id="installation">
 <h2>Installation</h2>
-<p>Die Installation wurde in einem eigenständigen Debian-13-LXC mit Nginx und PHP 8.4 geprüft. Der lokale PC mit VPN stellt die SSH-Verbindung her; die Provider-APIs muss auch der LXC selbst erreichen können. Zugangsdaten gehören nicht ins Repository.</p>
+<p>Automatisiertes Grundsetup: <a href="php-webui-setup.html"><code>deploy/php-webui/setup.sh</code></a>. Die Installation wurde in einem eigenständigen Debian-13-LXC mit Nginx und PHP 8.4 geprüft. Der lokale PC mit VPN stellt die SSH-Verbindung her; die Provider-APIs muss auch der LXC selbst erreichen können. Zugangsdaten gehören nicht ins Repository.</p>
 <p>Quellversionen liegen unter /opt/smf-4.0.0/releases/BUILD; current ist ein Symlink auf die aktive Version. PHP-SDK und WebUI bleiben Teil derselben Quellversion. Schreibbare Konfiguration, Nutzer und Zustandsdateien liegen unter /var/lib/smf. Der Webserver liefert nur current/webui/public aus.</p>
 <pre>
 <code>apt-get update

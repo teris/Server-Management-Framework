@@ -13,6 +13,10 @@ final class ModuleLoader
     {
         $routes = [];
         foreach (glob($this->directory . '/*/module.json') ?: [] as $file) {
+            // Skip scaffold / private templates (e.g. Modules/_template).
+            if (str_starts_with(basename(dirname($file)), '_')) {
+                continue;
+            }
             $manifest = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
             $id = $manifest['id'];
             if(isset($manifest['activation_key']) && ($database===null || $database->setting($manifest['activation_key'],false)!==true)) continue;

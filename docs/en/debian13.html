@@ -38,7 +38,7 @@
 </header>
 <section class="section" id="installation">
 <h2>Installation</h2>
-<p>Deployment was verified in a dedicated Debian 13 LXC running Nginx and PHP 8.4. The local PC with VPN initiates SSH; the LXC itself must also reach the provider APIs. Keep credentials outside the repository.</p>
+<p>Automated base setup: <a href="php-webui-setup.html"><code>deploy/php-webui/setup.sh</code></a>. Deployment was verified in a dedicated Debian 13 LXC running Nginx and PHP 8.4. The local PC with VPN initiates SSH; the LXC itself must also reach the provider APIs. Keep credentials outside the repository.</p>
 <p>Source releases live under /opt/smf-4.0.0/releases/BUILD; current points to the active release. PHP SDK and WebUI belong to the same source release. Writable configuration, users and state live under /var/lib/smf. The web server serves only current/webui/public.</p>
 <pre>
 <code>apt-get update

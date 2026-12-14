@@ -2,17 +2,19 @@
 
 Die SDKs akzeptieren eine JSON-Datei mit einem Objekt `providers`. Jeder Eintrag trägt einen booleschen Wert `enabled`. Deaktivierte Einträge lösen weder Umgebungsvariablen auf noch erstellen sie einen Transport. Das [Konfigurationsschema](../sdk/spec/providers.schema.json) beschreibt die Optionen. Die [Vorlage](../config/providers.example.json) enthält die Provider-IDs. Der [Katalog](../sdk/spec/operations.json) zeigt HTTP-Methode, Pfad, Standard-Query und Protokoll der Fachmethoden.
 
-| ID | Basis-URL und Authentifizierung | Typisierte Funktionen |
-| --- | --- | --- |
-| `proxmox` | `https://host:8006/api2/json`, `auth.token_id` im Format `user@realm!token` und `auth.token_secret` | Nodes, QEMU, LXC, Storage, Netzwerk, Benutzer, Tokens und Backups |
-| `ispconfig` | `https://host:8080/remote/json.php`, Remote-Benutzer und Passwort | Kunden, Websites, SSL über Website-Einstellungen, Datenbanken, Mailboxen, DNS und A-Records |
-| `opengamepanel` | Panel-Basis-URL und `auth.token`, optional `auth.bridge_key` | Agents, Game Homes, Start/Stopp, Neustart, Update, Add-ons und Bridge-Aktionen |
-| `ovh` | Regionale API-Basis-URL mit `/1.0`, Application Key, Application Secret und Consumer Key | VPS, Dedicated Server, Failover-IP-Umzug, Virtual MACs, Domains und DNS-Einträge |
-| `opensearch` | Cluster-URL, optional Basic-Auth oder Bearer-Token | Status, Nodes, Indizes, Dokumente, Suche, Aliase und Snapshots |
-| `nextcloud` | Installations-Basis-URL, Benutzer und App-Passwort | Systemstatus, Serverinfo, Benutzer, Gruppen, Mitgliedschaften und Apps |
-| `docker` | `http://localhost` mit `socket`, `http://host:2375` oder `https://host:2376` | Container, Images, Volumes, Netzwerke und Lifecycle |
-| `portainer` | Portainer-Basis-URL mit `/api`, `auth.api_key` | Environments, Stacks, Docker-Ressourcen über das Environment und Image-Pull |
-| `letsencrypt` | Sentry-URL mit Inventar- und optionalem Steuerungstoken oder lokales Certbot | Inventar, Status, Erneuerung, lokale Ausstellung, Löschung und Archivierung der öffentlichen Kette |
+| ID | Basis-URL und Authentifizierung | Typisierte Funktionen | Einrichtung |
+| --- | --- | --- | --- |
+| `proxmox` | `https://host:8006/api2/json`, `auth.token_id` im Format `user@realm!token` und `auth.token_secret` | Nodes, QEMU, LXC, Storage, Netzwerk, Benutzer, Tokens und Backups | [DE](de/setup-guide.html#proxmox) / [EN](en/setup-guide.html#proxmox) |
+| `ispconfig` | `https://host:8080/remote/json.php`, Remote-Benutzer und Passwort | Kunden, Websites, SSL über Website-Einstellungen, Datenbanken, Mailboxen, DNS und A-Records | [DE](de/setup-guide.html#ispconfig) / [EN](en/setup-guide.html#ispconfig) |
+| `opengamepanel` | Panel-Basis-URL und `auth.token`, optional `auth.bridge_key` | Agents, Game Homes, Start/Stopp, Neustart, Update, Add-ons und Bridge-Aktionen; WebUI: schlanke Home-View | [DE](de/setup-guide.html#opengamepanel) / [EN](en/setup-guide.html#opengamepanel) |
+| `ovh` | Regionale API-Basis-URL mit `/1.0`, Application Key, Application Secret und Consumer Key | VPS, Dedicated Server, Failover-IP-Umzug, Virtual MACs inkl. Adressliste, Domains, DNS-Zonen (`listDnsZones`) und DNS-Einträge; WebUI: First-Class-Workspace (IP-Blöcke mit MAC-Zuordnung) | [DE](de/setup-guide.html#ovh) / [EN](en/setup-guide.html#ovh) |
+| `opensearch` | Cluster-URL, optional Basic-Auth oder Bearer-Token | Status, Nodes, Indizes, Dokumente, Suche, Aliase und Snapshots | [DE](de/setup-guide.html#opensearch) / [EN](en/setup-guide.html#opensearch) |
+| `nextcloud` | Installations-Basis-URL, Benutzer und App-Passwort | Systemstatus, Serverinfo, Benutzer, Gruppen, Mitgliedschaften und Apps | [DE](de/setup-guide.html#nextcloud) / [EN](en/setup-guide.html#nextcloud) |
+| `docker` | `http://localhost` mit `socket`, `http://host:2375` oder `https://host:2376` | Container, Images, Volumes, Netzwerke und Lifecycle | [DE](de/setup-guide.html#docker) / [EN](en/setup-guide.html#docker) |
+| `portainer` | Portainer-Basis-URL mit `/api`, `auth.api_key` | Environments, Stacks, Docker-Ressourcen über das Environment und Image-Pull | [DE](de/setup-guide.html#portainer) / [EN](en/setup-guide.html#portainer) |
+| `letsencrypt` | Sentry-URL mit Inventar- und optionalem Steuerungstoken oder lokales Certbot | Inventar, Status, Erneuerung, lokale Ausstellung, Löschung und Archivierung der öffentlichen Kette; WebUI: schlanke Home-View | [DE](de/setup-guide.html#letsencrypt) / [EN](en/setup-guide.html#letsencrypt) |
+
+WebUI-Katalog: `?route=providersetup` (Modul `providersetup`, Inhalte unter `webui/src/Modules/providersetup/catalog/`).
 
 ## HTTP und RPC
 

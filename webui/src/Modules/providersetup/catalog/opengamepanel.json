@@ -1,0 +1,24 @@
+{
+  "id": "opengamepanel",
+  "os_install": true,
+  "automation": {
+    "supported": true,
+    "requires": ["proxmox"],
+    "modes": ["lxc", "vm"],
+    "defaults": {
+      "cores": 2,
+      "memory": 2048,
+      "disk": 40,
+      "hostname_prefix": "ogp"
+    }
+  },
+  "prerequisites": ["prereq_linux", "prereq_mysql"],
+  "ports": ["80", "443"],
+  "packages": ["pkg_ogp"],
+  "config_steps": ["step_ogp_install", "step_ogp_token", "step_ogp_bridge"],
+  "smf_auth_fields": ["token", "bridge_key"],
+  "links": [
+    {"anchor": "opengamepanel", "label_key": "doc_section"}
+  ],
+  "notes": []
+}

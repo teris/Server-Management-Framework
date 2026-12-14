@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <translations>
   <module_title>Portainer</module_title>
-  <module_description>Umgebungen, Container und Compose-Stacks.</module_description>
-  <workspace_description>Umgebungen, Container und Compose-Stacks.</workspace_description>
+  <module_description>Umgebungen, Container und Compose-Stacks mit persistentem Environment-Wechsel.</module_description>
+  <workspace_description>Environment-Switcher, Container je Umgebung, Detail mit Logs-Tail sowie Stack-/Container-Erstellung über den ResourceWizard.</workspace_description>
   <operation_list_containers>Container anzeigen</operation_list_containers>
   <operation_get_containers>Container anzeigen</operation_get_containers>
   <operation_create_containers>Container erstellen</operation_create_containers>

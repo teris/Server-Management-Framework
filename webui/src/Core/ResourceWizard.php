@@ -16,11 +16,17 @@ final class ResourceWizard
         if (!$auth->allows('operate')) {
             throw new RuntimeException('action_forbidden');
         }
-        $kind = $_GET['kind'] ?? ($providerId === 'proxmox' ? 'vm' : 'container');
-        if (!is_string($kind) || (self::KINDS[$kind] ?? '') !== $providerId) {
+        $kind = $_GET['kind'] ?? ($providerId === 'proxmox' ? '' : 'container');
+        if (!is_string($kind)) {
             throw new RuntimeException('resource_kind_invalid');
         }
-        $title = self::TITLES[$kind];
+        if ($kind !== '' && (self::KINDS[$kind] ?? '') !== $providerId) {
+            throw new RuntimeException('resource_kind_invalid');
+        }
+        if ($providerId !== 'proxmox' && $kind === '') {
+            throw new RuntimeException('resource_kind_invalid');
+        }
+        $title = $kind !== '' ? self::TITLES[$kind] : 'new_guest';
         $target = $_GET['target'] ?? '';
         if (!is_string($target)) {
             throw new RuntimeException('resource_target_invalid');
@@ -46,12 +52,18 @@ final class ResourceWizard
         $draft = null;
         $fields = [];
         $values = [];
-        $step = $target === '' ? 'target' : 'basics';
+        if ($target === '') {
+            $step = 'target';
+        } elseif ($providerId === 'proxmox' && $kind === '') {
+            $step = 'kind';
+        } else {
+            $step = 'basics';
+        }
         try {
-            if ($target !== '') {
-                if (!array_key_exists($target, $targets)) {
-                    throw new RuntimeException('resource_target_invalid');
-                }
+            if ($target !== '' && !array_key_exists($target, $targets)) {
+                throw new RuntimeException('resource_target_invalid');
+            }
+            if ($target !== '' && $kind !== '') {
                 $metadata = $inventory->metadata($providerId, $target, $kind);
                 $fields = self::fields($kind, $metadata);
                 foreach ($fields as $field) {
@@ -83,7 +95,8 @@ final class ResourceWizard
                         unset($_SESSION['inventory']);
                         ReadCache::clear();
                         WizardExperience::complete($providerId,$kind,['target'=>$target],$auth,$inventory);
-                        header('Location: ' . View::url($providerId), true, 303);
+                        $redirect = $providerId === 'portainer' ? ['environment' => $target] : [];
+                        header('Location: ' . View::url($providerId, $redirect), true, 303);
                         return;
                     }
                     foreach ($fields as $key => $field) {

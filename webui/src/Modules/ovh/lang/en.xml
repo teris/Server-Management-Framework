@@ -2,25 +2,66 @@
 <translations>
   <module_title>OVHcloud</module_title>
   <module_description>Cloud services, domains and networks.</module_description>
-  <workspace_description>Cloud services, domains and networks.</workspace_description>
-  <operation_list_vps>List vps</operation_list_vps>
-  <operation_get_vps>Get vps</operation_get_vps>
-  <operation_reboot_vps>Reboot vps</operation_reboot_vps>
+  <workspace_description>Manage VPS, dedicated servers, domains/DNS and IPs via typed SDK methods.</workspace_description>
+  <ovh_tab_overview>Overview</ovh_tab_overview>
+  <ovh_tab_vps>VPS</ovh_tab_vps>
+  <ovh_tab_dedicated>Dedicated</ovh_tab_dedicated>
+  <ovh_tab_domains>Domains / DNS</ovh_tab_domains>
+  <ovh_tab_ips>IPs</ovh_tab_ips>
+  <ovh_quick_actions>Quick links</ovh_quick_actions>
+  <ovh_zones>DNS zones</ovh_zones>
+  <ovh_zone>Zone</ovh_zone>
+  <ovh_domains_registered>Registered domains</ovh_domains_registered>
+  <ovh_dns_records>DNS records</ovh_dns_records>
+  <ovh_dns_type>Type</ovh_dns_type>
+  <ovh_dns_subdomain>Subdomain</ovh_dns_subdomain>
+  <ovh_dns_target>Target</ovh_dns_target>
+  <ovh_dns_refresh_hint>After changes the zone must be refreshed explicitly.</ovh_dns_refresh_hint>
+  <ovh_dns_refresh_impact>Refreshing the zone publishes the current DNS records at OVH. Existing resolver caches may update with delay.</ovh_dns_refresh_impact>
+  <ovh_virtual_macs>Virtual MACs</ovh_virtual_macs>
+  <ovh_virtual_address>Virtual address</ovh_virtual_address>
+  <ovh_mac_type>MAC type</ovh_mac_type>
+  <ovh_mac>MAC address</ovh_mac>
+  <ovh_routed_to>Routed to</ovh_routed_to>
+  <ovh_failover_target>Failover target service</ovh_failover_target>
+  <ovh_ips_help>Blocks including failover show type, target service, and counts of addresses and virtual MACs. The detail view lists every IPv4 address in the block with its MAC.</ovh_ips_help>
+  <ovh_ip_description>Description</ovh_ip_description>
+  <ovh_ip_block>IP block</ovh_ip_block>
+  <ovh_ip_address>IP address</ovh_ip_address>
+  <ovh_ip_addresses>Addresses</ovh_ip_addresses>
+  <ovh_additional_ip>Additional IP</ovh_additional_ip>
+  <ovh_ip_block_not_expanded>Large or IPv6 blocks are not fully expanded. Only addresses with a known virtual MAC on the target service are shown.</ovh_ip_block_not_expanded>
+  <ovh_confirm_help>Review the target and action. Writes require confirmation and CSRF.</ovh_confirm_help>
+  <ovh_action_reboot_vps>Reboot VPS</ovh_action_reboot_vps>
+  <ovh_action_reboot_dedicated>Reboot dedicated</ovh_action_reboot_dedicated>
+  <ovh_action_dns_create>Create DNS record</ovh_action_dns_create>
+  <ovh_action_dns_update>Update DNS record</ovh_action_dns_update>
+  <ovh_action_dns_delete>Delete DNS record</ovh_action_dns_delete>
+  <ovh_action_dns_refresh>Refresh DNS zone</ovh_action_dns_refresh>
+  <ovh_action_move_failover>Move failover IP</ovh_action_move_failover>
+  <ovh_action_create_virtual_mac>Create virtual MAC</ovh_action_create_virtual_mac>
+  <ovh_action_delete_virtual_mac>Delete virtual MAC</ovh_action_delete_virtual_mac>
+  <operation_list_vps>List VPS</operation_list_vps>
+  <operation_get_vps>Get VPS</operation_get_vps>
+  <operation_reboot_vps>Reboot VPS</operation_reboot_vps>
   <operation_list_dedicated>List dedicated</operation_list_dedicated>
   <operation_get_dedicated>Get dedicated</operation_get_dedicated>
   <operation_reboot_dedicated>Reboot dedicated</operation_reboot_dedicated>
   <operation_list_domains>List domains</operation_list_domains>
-  <operation_get_domains>Get domains</operation_get_domains>
-  <operation_list_ips>List ips</operation_list_ips>
-  <operation_get_ips>Get ips</operation_get_ips>
-  <operation_move_failover_ip>Move failover ip</operation_move_failover_ip>
-  <operation_list_virtual_macs>List virtual macs</operation_list_virtual_macs>
-  <operation_create_virtual_mac>Create virtual mac</operation_create_virtual_mac>
-  <operation_delete_virtual_mac>Delete virtual mac</operation_delete_virtual_mac>
-  <operation_list_dns_records>List dns records</operation_list_dns_records>
-  <operation_get_dns_records>Get dns records</operation_get_dns_records>
-  <operation_create_dns_records>Create dns records</operation_create_dns_records>
-  <operation_update_dns_records>Update dns records</operation_update_dns_records>
-  <operation_delete_dns_records>Delete dns records</operation_delete_dns_records>
-  <operation_refresh_dns>Refresh dns</operation_refresh_dns>
+  <operation_get_domains>Get domain</operation_get_domains>
+  <operation_list_ips>List IPs</operation_list_ips>
+  <operation_get_ips>Get IP</operation_get_ips>
+  <operation_move_failover_ip>Move failover IP</operation_move_failover_ip>
+  <operation_list_virtual_macs>List virtual MACs</operation_list_virtual_macs>
+  <operation_get_virtual_mac>Get virtual MAC</operation_get_virtual_mac>
+  <operation_list_virtual_mac_addresses>List virtual MAC addresses</operation_list_virtual_mac_addresses>
+  <operation_create_virtual_mac>Create virtual MAC</operation_create_virtual_mac>
+  <operation_delete_virtual_mac>Delete virtual MAC</operation_delete_virtual_mac>
+  <operation_list_dns_zones>List DNS zones</operation_list_dns_zones>
+  <operation_list_dns_records>List DNS records</operation_list_dns_records>
+  <operation_get_dns_records>Get DNS record</operation_get_dns_records>
+  <operation_create_dns_records>Create DNS record</operation_create_dns_records>
+  <operation_update_dns_records>Update DNS record</operation_update_dns_records>
+  <operation_delete_dns_records>Delete DNS record</operation_delete_dns_records>
+  <operation_refresh_dns>Refresh DNS</operation_refresh_dns>
 </translations>

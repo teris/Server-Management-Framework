@@ -7,7 +7,7 @@ $escape = View::escape(...);
 $h = static fn (string $key): string => View::t($key, module: 'opensearch');
 ?>
 <div class="page-heading"><div><p class="eyebrow"><?= $h('module_title') ?></p><h1><?= $h('analytics_title') ?></h1><p class="muted"><?= $h('analytics_description') ?></p></div><span class="badge warning"><?= $h('analytics_design_badge') ?></span></div>
-<nav class="tabs"><a class="active" href="?route=opensearch&amp;view=analytics"><?= $h('analytics_tab') ?></a><a href="?route=opensearch&amp;view=api"><?= $h('analytics_api_tab') ?></a></nav>
+<nav class="tabs"><a class="active" href="?route=opensearch&amp;view=analytics"><?= $h('analytics_tab') ?></a><?php if($auth->allows('view')): ?><a href="?route=opensearch&amp;view=api"><?= $h('analytics_api_tab') ?></a><?php endif ?></nav>
 <p class="alert" role="status"><?= $h('analytics_preview_notice') ?></p>
 <div class="form-grid"><label><?= $h('analytics_system') ?><select disabled aria-describedby="analytics-design-note"><option>Shopware 6</option></select></label><p class="muted" id="analytics-design-note"><?= $h('analytics_switcher_note') ?></p></div>
 <div class="metric-grid"><section class="metric-card"><span><?= $h('analytics_widget_count') ?></span><strong><?= count($widgets) ?></strong></section><section class="metric-card"><span><?= $h('analytics_dataset_count') ?></span><strong><?= count($source['source']['datasets']) ?></strong></section><section class="metric-card"><span><?= $h('analytics_table_count') ?></span><strong><?= count($model['tables']) ?></strong></section></div>

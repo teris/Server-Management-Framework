@@ -1,0 +1,24 @@
+{
+  "id": "docker",
+  "os_install": true,
+  "automation": {
+    "supported": true,
+    "requires": ["proxmox"],
+    "modes": ["lxc", "vm"],
+    "defaults": {
+      "cores": 2,
+      "memory": 2048,
+      "disk": 40,
+      "hostname_prefix": "docker"
+    }
+  },
+  "prerequisites": ["prereq_linux", "prereq_docker_group"],
+  "ports": ["2375", "2376"],
+  "packages": ["pkg_docker_engine"],
+  "config_steps": ["step_docker_install", "step_docker_socket", "step_docker_tcp_tls", "step_docker_multi"],
+  "smf_auth_fields": [],
+  "links": [
+    {"anchor": "docker", "label_key": "doc_section"}
+  ],
+  "notes": ["note_docker_multi", "note_docker_vs_portainer"]
+}

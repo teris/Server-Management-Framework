@@ -168,3 +168,15 @@ CREATE TABLE IF NOT EXISTS webui_host_job_plans (
     PRIMARY KEY (job_id),
     FOREIGN KEY (job_id) REFERENCES webui_host_jobs (id) ON DELETE CASCADE
 );
+
+-- Owner-scoped Raw API request bookmarks (name, provider, method, path only).
+CREATE TABLE IF NOT EXISTS webui_raw_collections (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    owner VARCHAR(128) NOT NULL,
+    name VARCHAR(160) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    method VARCHAR(8) NOT NULL,
+    path VARCHAR(255) NOT NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_raw_collections_owner ON webui_raw_collections (owner, created_at);

@@ -26,21 +26,45 @@ final class WorkspaceController
             return;
         }
         $snapshot = $inventory->snapshot($providerId, ($_GET['refresh'] ?? '') === '1');
-        if($providerId==='proxmox'&&$view==='templates'){$snapshot['guests']=array_values(array_filter($snapshot['guests']??[],static fn($row)=>!empty($row['template'])));$snapshot['running']=0;}
+        if ($providerId === 'proxmox' && $view === 'templates') {
+            $snapshot['guests'] = array_values(array_filter($snapshot['guests'] ?? [], static fn ($row) => !empty($row['template'])));
+            $snapshot['running'] = 0;
+        }
         $containers = $stacks = [];
         $environment = '';
         $error = null;
         $detail = null;
+        $logs = null;
+        if ($providerId === 'docker' && $snapshot['ok']) {
+            $containers = $snapshot['containers'] ?? [];
+        }
         if ($providerId === 'portainer' && $snapshot['ok']) {
             $environment = $_GET['environment'] ?? '';
             if (!is_string($environment)) {
                 throw new RuntimeException('resource_target_invalid');
             }
-            if ($environment === '') {
-                foreach ($snapshot['environments'] as $row) {
-                    if ($row['docker'] && $row['status'] !== 'offline') {
-                        $environment = $row['id'];
-                        break;
+            $preferences = UiState::preferences($database, $auth->username());
+            $known = array_column(array_filter(
+                $snapshot['environments'] ?? [],
+                static fn (array $row): bool => $row['docker'] && $row['status'] !== 'offline'
+            ), 'id');
+            if ($environment !== '') {
+                if (!in_array($environment, $known, true) && !in_array($environment, array_column($snapshot['environments'] ?? [], 'id'), true)) {
+                    throw new RuntimeException('resource_target_invalid');
+                }
+                if (($preferences['portainer_environment'] ?? '') !== $environment) {
+                    UiState::savePreferences($database, $auth->username(), ['portainer_environment' => $environment]);
+                }
+            } else {
+                $saved = (string) ($preferences['portainer_environment'] ?? '');
+                if ($saved !== '' && in_array($saved, $known, true)) {
+                    $environment = $saved;
+                } else {
+                    foreach ($snapshot['environments'] as $row) {
+                        if ($row['docker'] && $row['status'] !== 'offline') {
+                            $environment = $row['id'];
+                            break;
+                        }
                     }
                 }
             }
@@ -61,6 +85,15 @@ final class WorkspaceController
             }
             $parameters['environment'] = $environment;
             $detail = ResourceActions::find($providerId, $parameters, $inventory);
+            if (in_array($providerId, ['docker', 'portainer'], true)) {
+                try {
+                    $provider = $registry->get($providerId) ?? throw new RuntimeException('provider_not_found');
+                    $logs = ContainerWorkspace::logs($provider, $detail['id'], $providerId === 'docker' ? '' : $environment);
+                } catch (\Throwable $exception) {
+                    $logs = '';
+                    $error = $error ?? View::error($exception);
+                }
+            }
         }
         require $route['directory'] . '/view.php';
     }

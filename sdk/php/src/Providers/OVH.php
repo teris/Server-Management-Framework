@@ -69,6 +69,16 @@ final class OVH extends Provider
         return $this->request('GET', '/dedicated/server/' . rawurlencode($service) . '/virtualMac', null, $query);
     }
 
+    public function getVirtualMac(string $service, string $mac, array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/dedicated/server/' . rawurlencode($service) . '/virtualMac/' . rawurlencode($mac), null, $query);
+    }
+
+    public function listVirtualMacAddresses(string $service, string $mac, array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/dedicated/server/' . rawurlencode($service) . '/virtualMac/' . rawurlencode($mac) . '/virtualAddress', null, $query);
+    }
+
     public function createVirtualMac(string $service, array $payload, array $query = []): ResponseInterface
     {
         return $this->request('POST', '/dedicated/server/' . rawurlencode($service) . '/virtualMac', $payload, $query);
@@ -77,6 +87,11 @@ final class OVH extends Provider
     public function deleteVirtualMac(string $service, string $mac, string $ip, array $query = []): ResponseInterface
     {
         return $this->request('DELETE', '/dedicated/server/' . rawurlencode($service) . '/virtualMac/' . rawurlencode($mac) . '/virtualAddress/' . rawurlencode($ip), null, $query);
+    }
+
+    public function listDnsZones(array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/domain/zone', null, $query);
     }
 
     public function listDnsRecords(string $zone, array $query = []): ResponseInterface
