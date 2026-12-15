@@ -2,6 +2,160 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.7.7] - 2026-12-15
+
+- PHP-WebUI Grundsetup: `deploy/php-webui/setup.sh` gehärtet (curl/rsync, fehlende Pakete melden, Secrets nicht ins Release rsyncen, Log-Rechte); Trockenlauf/ShellCheck/CI und Docs DE/EN.
+- [DE](docs/de/php-webui-setup.html#setup-477) / [EN](docs/en/php-webui-setup.html#setup-477).
+
+## [WebUI 4.7.6] - 2026-12-15
+
+- i18n/a11y/Mobile: Profil-Zeitzone für Audit/Profil/Connections/Invites; sticky erste Tabellenspalte + Card-Fallback; erweiterte Tastaturhilfe; DE/EN-Key-Parity-Contract.
+- [DE](docs/de/shell-dashboard.html#i18n-476) / [EN](docs/en/shell-dashboard.html#i18n-476).
+
+## [WebUI 4.7.5] - 2026-12-15
+
+- OVH: DNS-Bulk-Create (Tabellenform, ein Confirm, sequentielle Creates, ein Zone-Refresh, sichtbare Teilfehler); Reboot mit Namensbestätigung; Rescue/Reinstall nur als Docs-Hinweis; DNS-Zielvorschläge inkl. Proxmox-LXC/VM-IPs.
+- [DE](docs/de/workspace.html#ovh-475) / [EN](docs/en/workspace.html#ovh-475).
+
+## [WebUI 4.7.4] - 2026-12-15
+
+- Raw/Workbench: Collection-Sichtbarkeit private/team ohne Header-Secrets; redaktierte History-Snapshots + Response-Diff; Query-Steps mit Concurrency-Limit 2; Schema 9.
+- [DE](docs/de/dashboard-workbench.html#raw-474) / [EN](docs/en/dashboard-workbench.html#raw-474).
+
+## [WebUI 4.7.3] - 2026-12-15
+
+- DX: Provider-Home-Smoke-Matrix (HTTP + optional Playwright); CONTRIBUTING/docs Laufzeitmatrix und Modul-Scaffold-Hinweise geschärft; Router-/Manifest-/Fixture-Log-Closing unverändert grün.
+- [DE](docs/de/php-webui-setup.html#dx-473) / [EN](docs/en/php-webui-setup.html#dx-473).
+
+## [WebUI 4.7.2] - 2026-12-15
+
+- Performance: Admin-Cache-Statistiken (Hits/Misses/Quote/Altersangaben/Einträge je Provider) ohne Payloads; Inventory-Timeout/Partial-UI; Metrics-Retention in Einstellungen an `MetricStore::RETENTION_SECONDS` gekoppelt.
+- Docs accounts-performance DE/EN und `performance_cache_contract.php` erweitert. [DE](docs/de/accounts-performance.html#cache-472) / [EN](docs/en/accounts-performance.html#cache-472).
+
+## [WebUI 4.7.1] - 2026-12-15
+
+- Sidebar: ein Navigations-Eintrag pro Providertyp; bei mehreren Instanzen erscheint die Anzahl als `(x)` (kein doppelter Menüpunkt mehr auf der Übersicht). [DE](docs/de/sessions-connections.html#nav-instance-count-471) / [EN](docs/en/sessions-connections.html#nav-instance-count-471).
+
+## [WebUI 4.7.0] - 2026-12-15
+
+- Multi-Serving: alle 9 Providertypen unterstützen benannte Instanzen (`providers.<type>.instances.<slug>` mit `display_name`); Legacy-Einzelobjekte werden beim Lesen/Speichern nach `instances.default` migriert.
+- SDK Registry (PHP/Python/Rust): Runtime-Keys `type:instance`, `get`/`byType`/`all`; Connections/Wizard mit Multi-Create, Instanz-Umschalter, Dashboard-Karte je enabled Instanz.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/sessions-connections.html#multi-instance-470) / [EN](docs/en/sessions-connections.html#multi-instance-470).
+
+## [WebUI 4.6.6] - 2026-12-15
+
+- Let’s Encrypt SSH: Channel-Deadlock behoben (`set_combine_stderr` + zeitbegrenztes `recv`); Fingerprint `+`/Leerzeichen; klarere Codes (`ssh_timeout`/`ssh_unreachable`) inkl. `detail=` in der Diagnose.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#le-ssh-466) / [EN](docs/en/workspace.html#le-ssh-466).
+
+## [WebUI 4.6.5] - 2026-12-15
+
+- Connection-Wizard: Protokollwechsel CSP-sicher über externes JS + GET (`?protocol=`), Fallback-Links; Felder (SSH/Sentry/Certbot) aktualisieren sich zuverlässig.
+- Verbindungen-Übersicht aufgeräumt: Sammelaktionen und Karten-Aktionen eingeklappt; eine Dialog-Bestätigung statt dreifacher Checkboxen.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/sessions-connections.html#connections-465) / [EN](docs/en/sessions-connections.html#connections-465).
+
+## [WebUI 4.6.4] - 2026-12-15
+
+- Connection-Wizard: Protokoll-/Auth-Wechsel lädt Felder per `form.submit()` ohne HTML5-Validierungsblockade.
+- Verbindungen: Einzel-Deaktivieren/Zurücksetzen (Leereintrag ohne Secrets) und Sammelaktionen „alle deaktivieren“ / „alle zurücksetzen“ (Confirm+CSRF).
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/sessions-connections.html#connections-464) / [EN](docs/en/sessions-connections.html#connections-464).
+
+## [WebUI 4.6.3] - 2026-12-15
+
+- Let’s Encrypt SSH: Remote-Certbot wieder als robustes Einzeiler-Skript (PATH + Absolute Pfade) mit `timeout`, damit hängende Snap-/Wrapper nicht als „SSH-Laufzeit fehlt“ enden.
+- Klarere Fehlercodes (`pve_ssh_timeout` / `pve_ssh_failed` / `pve_ssh_dependency_missing`); UI zeigt `error=`/`exit=`/SMF_*-Diagnose.
+- Fingerprint: bestätigter Probe-Wert aus der Session (Form-URL-Encoding würde `+` zu Leerzeichen machen).
+
+## [WebUI 4.6.2] - 2026-12-15
+
+- Let’s Encrypt SSH: Certbot-Aufruf sucht absolute Binaries (`/usr/bin/certbot`, `/snap/bin/certbot`, …) per `/bin/bash -c` ohne Login-Profil; Diagnose (PATH/SMF_*) erscheint in der Fehlermeldung.
+- Fehlerzuordnung: Runtime-/SSH-Fehler nicht mehr fälschlich als „certbot fehlt“.
+
+## [WebUI 4.6.1] - 2026-12-15
+
+- Let’s Encrypt SSH: Remote-Certbot läuft über `bash -lc` mit erweitertem PATH (`/usr/bin`, `/snap/bin`, …) – behebt false „certbot fehlt“ trotz installiertem Certbot in der Login-Shell.
+- Klarere Fehlertrennung: nicht gefunden vs. Aufruf fehlgeschlagen (DE/EN).
+
+## [WebUI 4.6.0] - 2026-12-15
+
+- OpenGamePanel: Status ohne Bridge (Inventar + Agent); Create-Wizard aus API (Agent/IP/Spiele/Mods); manuelle ID-Formulare entfernt; Lifecycle braucht IP/Port; Löschen nur mit optionaler Bridge.
+- Connection-Wizard: OGP mit Benutzer/Passwort (Bridge optional); LE-SSH auto-probt Fingerprint beim Verbindungstest und verlangt Bestätigung.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#ogp-460) / [EN](docs/en/workspace.html#ogp-460).
+
+- Let’s Encrypt Connection-Wizard: Protokollwechsel lädt die Bindungs-UI neu (`certbot` ohne Tokens, `ssh` mit Passwort/Schlüssel + Fingerprint-Probe/Bestätigung, `sentry` mit Tokens).
+- SSH-Test baut die Verbindung auf, prüft TOFU-Fingerprint und remote `certbot --version`; klarere DE/EN-Fehler für fehlendes Certbot (lokal/remote).
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#le-wizard-4512) / [EN](docs/en/workspace.html#le-wizard-4512).
+
+- OpenGamePanel: SDK-Parity für Agent-/Gameserver-/User-/LiteFM-/Addon-/RCON-/Workshop-RPC; WebUI Home mit Listen + Detailseite (Lifecycle inkl. Confirm).
+- Let’s Encrypt: Ablaufkalender mit Warnstufen (≤7/14/30), geführte Renew/Archive/Delete; Protokoll-Hinweise certbot/ssh/sentry (DE/EN).
+- Certbot-Inventar liefert Ablaufdaten; Schreibaktionen auditieren ohne Secrets und leeren den ReadCache.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#ogp-le-4511) / [EN](docs/en/workspace.html#ogp-le-4511).
+
+- Let’s Encrypt: Connection-Wizard protocol-abhängig – `certbot` ohne Tokens (lokale Pfade), `ssh` mit Host/Benutzer/Fingerprint-Probe (TOFU), `sentry` mit Inventar-/Steuerungs-Token.
+- SDK PHP/Python/Rust: `protocol=ssh` über gemeinsame Host-Runtime (`certbot`-Action, allowlistete Certbot-Args); Schema, `providers.example` und Providersetup-Variante `certbot_ssh`.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/setup-guide.html#letsencrypt) / [EN](docs/en/setup-guide.html#letsencrypt).
+
+## [WebUI 4.5.9] - 2026-12-15
+
+- OpenGamePanel: Auth korrigiert auf `username`/`password` mit `POST /ogp_api.php?token/create` (Feld `user`) und `token/test`; optionales statisches `auth.token`; Health über Token-Test.
+- Typed Methods `createToken`/`testToken` in PHP/Python/Rust; Schema, `providers.example`, Setup-Guide und Docs DE/EN synchron.
+- Synchronized contracts. [DE](docs/de/setup-guide.html#opengamepanel) / [EN](docs/en/setup-guide.html#opengamepanel).
+
+## [WebUI 4.5.8] - 2026-12-15
+
+- Playbooks: Katalog mit drei deklarativen Vorlagen (`lxc-dns`, `website-dns`, `dns-cert`); Verfügbarkeit nur bei aktivierten Pflicht-Providern; DNS-Providerwahl bleibt explizit.
+- Lauf-UI mit Schrittstatus (aktuell/erledigt/fehlgeschlagen/abgebrochen), Teilfehler-Hinweis ohne stilles Überspringen; Zertifikatsschritt nur Lesen des Bestands.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/playbooks.html#playbooks-458) / [EN](docs/en/playbooks.html#playbooks-458).
+
+## [WebUI 4.5.7] - 2026-12-15
+
+- Workspace: persistente Assistenten-Drafts mit TTL und Resume nach Login (User/Revision/Scope, ohne Secrets); einheitliche Next-Action-Links; Palette um Nodes/Stacks/Zonen/NC-User aus Cache.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#workspace-457) / [EN](docs/en/workspace.html#workspace-457).
+
+## [WebUI 4.5.6] - 2026-12-15
+
+- Connections: Health-Historie (letzte 10 Tests), Bulk-Test enabled Provider, Pflichtfeld-Checkliste; Duplicate-Draft prominent; Wizard-Hinweise Docker-Pipe/Certbot-Pfade.
+- Config-Editor: maskierte Diff-Vorschau vor dem Speichern (keine Secrets im Diff).
+- Synchronized DE/EN XML, providers.example, docs and contracts. [DE](docs/de/sessions-connections.html#connections-456) / [EN](docs/en/sessions-connections.html#connections-456).
+
+## [WebUI 4.5.5] - 2026-12-15
+
+- Accounts: Einmal-Token Erstpasswort (`PasswordInvite`, State-Dir, TTL/umask, ungültig nach Nutzung); Audit-Filter um Aktion; redacted CSV unverändert.
+- Rechte-Matrix kompakter inkl. Analytics-Hinweis; Session-UX nur eigene Sitzungen.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/accounts-performance.html#accounts-455) / [EN](docs/en/accounts-performance.html#accounts-455).
+
+## [WebUI 4.5.4] - 2026-12-15
+
+- OVH: Listen mit Anzeigenamen/Status/IP statt nur Service-IDs; VPS-/Dedicated-Details mit OS, Hardware, IPs und Gateway (`listVpsIps`, `getDedicatedHardware`, `getDedicatedNetwork` in PHP/Python/Rust).
+- DNS: Subdomain-first-Tabelle; Zielvorschläge aus OVH-IPs und ISPConfig-Websites; Hinweis, dass Bestellungen über Manager/Raw-API laufen.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#ovh-454) / [EN](docs/en/workspace.html#ovh-454).
+
+## [WebUI 4.5.3] - 2026-12-15
+
+- Dashboard: Admin-Layout-Vorlagen (ohne Secrets) mit Übernahme inkl. Revisionschutz; optional Threshold-Activity mit Dedupe; Compare-previous für Zeitreihen inkl. Leerstate; Stale/Partial-Hinweise vereinheitlicht (`metrics_stale`/`metrics_partial`).
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/shell-dashboard.html#dashboard-453) / [EN](docs/en/shell-dashboard.html#dashboard-453).
+
+## [WebUI 4.5.2] - 2026-12-15
+
+- Shell: Favoriten in der Sidebar, speicherbare Provider-Reihenfolge (`nav_order` in UiState), Statuspunkte aus Overview-Cache (`provider-status`, max. 30 s).
+- Breadcrumbs/Topbar vereinheitlicht für Proxmox, ISPConfig, OVH, Docker, Nextcloud und Analytics; Tastaturhilfe-Dialog DE/EN; Mobile-Drawer/ARIA geprüft.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/shell-dashboard.html#shell-452) / [EN](docs/en/shell-dashboard.html#shell-452).
+
+## [WebUI 4.5.1] - 2026-12-15
+
+- Sicherheit: CSP gehärtet (`object-src`/`connect-src`, Nonce an Script/Style-Tags, kein unsafe-inline); API-Fehler (ui-state, analytics-api, community-api, …) als JSON mit `success`/`code`/`error`.
+- Read-Only-Banner mit Hilfe „Warum gesperrt?“ (DE/EN); Login-Throttle liefert 429 + `login_throttled`.
+- Contracts/HTTP-Tests für CSRF-JSON, Read-Only-Write-Block und Throttle.
+- Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#security-451) / [EN](docs/en/workspace.html#security-451).
+
+## [WebUI 4.5.0] - 2026-12-15
+
+- ISPConfig/Nextcloud First-Class-Workspaces: Metrik-Überblick, Tabs (inkl. Cron/Apps), geführte Aktionen mit CSRF/Confirm/Read-Only; PHP-SDK-Methoden + operations.json (Python/Rust unverändert).
+- Globale Schnellsuche: Cache-only Navigation inkl. OVH/ISPConfig, Favoriten (Schema 8 `webui_favorites`), Provider-Badges, Dashboard-Widget.
+- Audit-Log & Job-Historie: `webui_audit`/`webui_async_jobs` mit Secret-Redaction, Admin-Filteransicht, CSV/JSON-Export; Activity spiegelt ins Audit.
+- ISPConfig-Hotfix: Zuordnung/Zielserver zeigen Kunden- und Website-/Servernamen statt Roh-IDs; Übersicht lädt alle Metrikzahlen über gecachte Collections.
+- Provider-Setup überarbeitet: wählbare Nutzungsarten (Varianten), Software je OS, kopierbare Install-/Setup-Befehle, nummerierte Schritte; Katalog `variants` + DE/EN; Docs `setup-guide.html`.
+- Synchronized DE/EN XMLs, schema 8, docs and contracts. [DE](docs/de/workspace.html#first-class-450) / [EN](docs/en/workspace.html#first-class-450).
+
 ## [WebUI 4.2.1] - 2026-12-14
 
 - CI-Fixes: `use RuntimeException`/`Throwable` im FrontController (400 statt Uncaught-500); korruptes `metric_threshold_alert` in de/en.xml; Ruff-Format; Disabled-Provider 200 + Tests; Raw-Browser `#raw-*`; Guest-Card-Count; Wizard-Receipt erst nach Validierung konsumieren.
@@ -12,27 +166,20 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 - Provider-Einrichtungsassistent (`providersetup`): Katalog für alle 9 Provider mit Anbinden / manuell / Auto-LXC-VM (nur bei aktivem Proxmox); JSON-Inhaltsmodell unter `catalog/`; LetsEncrypt sentry vs. certbot; Docker-Multi-Endpoint-Hinweise; Connection-Wizard + Duplicate-Draft; Read-only blockiert Provisionierung.
 - Docs DE/EN `setup-guide.html`, Provider-Matrix-Spalte „Einrichtung“; Contracts + HTTP/Browser-Smoke.
 - Synchronized DE/EN docs and setup contracts. [DE](docs/de/setup-guide.html) / [EN](docs/en/setup-guide.html).
-
 - DX: HTTP-Router in `FrontController` extrahiert (Charaktertests); Modul-Scaffold `webui/bin/create-module.php` + `Modules/_template`; Manifest-Contract für `module.json`/`routes.php`/`lang`; Windows-sicheres Schließen der PHP-Testserver-Logs; Docs/CI PHP-Matrix 8.3/8.4/8.5 mit Vorbereitung 8.6.
 - Synchronized CONTRIBUTING and webui.md. Keine Funktionsregression gegenüber 4.1.9.
-
 - Performance/Betrieb: Admin kann den SDK-Lesecache je Provider oder komplett leeren (CSRF/Confirm, Kurzstatus ohne Payloads); `GET ?route=health` local-only JSON; Metrics-Retention-Hinweis in Settings an `MetricStore::RETENTION_SECONDS` und Live-DB-Zähler gekoppelt. UI-State bleibt getrennt.
 - Synchronized DE/EN docs and cache/health contracts. [DE](docs/de/accounts-performance.html#cache-419) / [EN](docs/en/accounts-performance.html#cache-419).
-
 - Raw-API/Query: History- und Export-Redaction für sensible Header/Felder (inkl. Bearer); SDK-Snippets PHP/Python/Rust (+ cURL) aus dem letzten Call; User-Collections in `webui_raw_collections` (Schema 7); Response-Vorschau mit Truncate/Expand; admin/`raw`, CSRF und Bestätigung bleiben verbindlich.
 - Synchronized DE/EN docs and raw/query contracts. [DE](docs/de/dashboard-workbench.html#raw-418) / [EN](docs/en/dashboard-workbench.html#raw-418).
-
 - OVH IPs: Blöcke inkl. Failover zeigen Typ, Zielservice, Adress- und MAC-Zähler; Detail listet alle IPv4-Adressen eines /24…/32-Blocks mit Virtual MAC vom gerouteten Dedicated-Server. SDK: `getVirtualMac`, `listVirtualMacAddresses` (PHP/Python/Rust + operations.json).
 - Synchronized DE/EN docs and IP contracts. [DE](docs/de/workspace.html#ovh-417) / [EN](docs/en/workspace.html#ovh-417).
-
 - OVH First-Class-Workspace: Tabs Überblick/VPS/Dedicated/Domains|DNS/IPs, Kacheln aus SDK-Listen, Reboot/Failover/Virtual-MAC/DNS CRUD+Refresh mit Confirm/CSRF/Read-Only und Cache-Invalidierung; Raw-API bleibt erreichbar. PHP-SDK: typisiertes `listDnsZones`.
 - OpenGamePanel und LetsEncrypt: schlanke Home-Views mit Metrik-Kacheln und geführten Aktionen (Start/Stop/Restart bzw. Renew/Archive/Delete); disabled-provider-CTA auch für ovh/opengamepanel/letsencrypt/docker.
 - Dashboard-Deep-Links zu OVH-Tabs; Modul- und Core-Sprachen DE/EN; Contract-Tests für Tabs/CSRF/Read-Only.
 - Synchronized DE/EN docs and matrix. [DE](docs/de/workspace.html#ovh-416) / [EN](docs/en/workspace.html#ovh-416).
-
 - OpenSearch Analytics: Schema-/Docs-Angaben auf SQL-Schema 6 angeglichen; Export-Status mit sichtbarem Fehlergrund (Allowlist, ohne Sensitive Data); optionaler Vorperioden-Vergleich im Umsatzverlauf; schlankere Navigation für Rolle `analytics`.
 - Synchronized DE/EN analytics docs and contracts. [DE](docs/de/opensearch-analytics-design.html) / [EN](docs/en/opensearch-analytics-design.html).
-
 - Docker und Portainer als First-Class-Workspaces: Container-Liste/Detail mit GET-Logs-Tail, Start/Stop/Restart/Delete mit Confirm; Portainer Environment-Switcher persistent pro Benutzer; Stack-Create über ResourceWizard verlinkt.
 - Inventory-Cache für Docker/Portainer-Container wird nach Mutationen invalidiert; Read-Only und öffentliche SDK-APIs bleiben verbindlich.
 - Synchronized DE/EN module languages and docs. [DE](docs/de/workspace.html#containers-414) / [EN](docs/en/workspace.html#containers-414).

@@ -68,12 +68,18 @@
 <li>Keep <code>SMF_WEBUI_READ_ONLY=1</code> until you need writes; then set <code>0</code> in the FPM environment.</li>
 <li>Behind a TLS proxy: <code>SMF_WEBUI_SECURE_COOKIE=1</code>.</li>
 <li>PHP runtime matrix: 8.3 / 8.4 / 8.5 (8.6 prepared) – see CONTRIBUTING.</li>
+<li id="dx-473">DX: router in <code>FrontController</code>, module scaffold <code>php webui/bin/create-module.php</code>, manifest contract and provider-home smoke (<code>test_provider_homes.py</code> / optional Playwright).</li>
 </ol>
 </section>
 
 <section class="section" id="extend">
 <h2>Extensibility</h2>
 <p>Other distros: adapt package names and PHP-FPM paths; layout and ENV names stay the same. CI checks syntax (<code>bash -n</code>) and optionally ShellCheck on Ubuntu runners.</p>
+</section>
+
+<section class="section" id="setup-477">
+<h2>WebUI 4.7.7</h2>
+<p>Setup reports missing packages before <code>apt-get</code>, installs <code>curl</code>/<code>rsync</code>, excludes live secrets (<code>providers.json</code>, <code>webui-users.json</code>, <code>*.env</code>) from the release rsync, and sets log permissions under <code>/var/log/smf</code>. Coverage: <code>tests/test_php_webui_setup.py</code>, workflow <code>security.yml</code>.</p>
 </section>
 </main>
 </body>

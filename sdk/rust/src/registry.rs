@@ -1,7 +1,9 @@
 use serde_json::Value;
 use std::{collections::BTreeMap, future::Future, path::Path};
 
-use crate::{providers, ConfigError, ConfigLoader, Headers, Parameters, Provider, Response};
+use crate::{
+    config::ConfigLoader, providers, ConfigError, Headers, Parameters, Provider, Response,
+};
 
 pub struct ProviderRegistry {
     providers: BTreeMap<String, Provider>,
@@ -15,13 +17,44 @@ impl ProviderRegistry {
     pub fn new(config: &Value) -> Result<Self, ConfigError> {
         let providers = ConfigLoader::enabled(config)?
             .into_iter()
-            .map(|(id, entry)| Ok((id.clone(), Provider::new(id, entry)?)))
+            .map(|(runtime_key, entry)| {
+                let type_id = ConfigLoader::provider_type(&runtime_key).to_string();
+                Ok((runtime_key, Provider::new(type_id, entry)?))
+            })
             .collect::<Result<_, ConfigError>>()?;
         Ok(Self { providers })
     }
 
     pub fn get(&self, id: &str) -> Option<&Provider> {
-        self.providers.get(id)
+        if let Some(provider) = self.providers.get(id) {
+            return Some(provider);
+        }
+        if !crate::config::PROVIDER_IDS.contains(&id) {
+            return None;
+        }
+        let preferred = ConfigLoader::runtime_key(id, "default");
+        if let Some(provider) = self.providers.get(&preferred) {
+            return Some(provider);
+        }
+        self.providers
+            .iter()
+            .find(|(key, _)| ConfigLoader::provider_type(key) == id)
+            .map(|(_, provider)| provider)
+    }
+
+    pub fn get_instance(&self, provider_type: &str, instance: &str) -> Option<&Provider> {
+        self.providers
+            .get(&ConfigLoader::runtime_key(provider_type, instance))
+    }
+
+    pub fn by_type<'a>(
+        &'a self,
+        provider_type: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a Provider)> + 'a {
+        self.providers.iter().filter_map(move |(key, provider)| {
+            (ConfigLoader::provider_type(key) == provider_type)
+                .then_some((key.as_str(), provider))
+        })
     }
 
     pub fn all(&self) -> impl Iterator<Item = (&str, &Provider)> {

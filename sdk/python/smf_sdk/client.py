@@ -15,18 +15,18 @@ from uuid import uuid4
 import httpx
 
 from . import soap
-from .certbot import run_certbot
+from .certbot import run_certbot, run_certbot_ssh
 
 REQUIRED_AUTH: dict[str, tuple[str, ...]] = {
     "proxmox": ("token_id", "token_secret"),
     "ispconfig": ("username", "password"),
-    "opengamepanel": ("token",),
+    "opengamepanel": ("username", "password"),
     "ovh": ("application_key", "application_secret", "consumer_key"),
     "opensearch": (),
     "nextcloud": ("username", "password"),
     "docker": (),
     "portainer": ("api_key",),
-    "letsencrypt": ("inventory_token",),
+    "letsencrypt": (),  # protocol-dependent; see validate()
 }
 FORM_PROVIDERS = {"proxmox", "nextcloud"}
 
@@ -45,6 +45,8 @@ class Response:
 
 
 class ConfigLoader:
+    INSTANCE_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+
     @staticmethod
     def read(path: str | Path) -> dict[str, Any]:
         document = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -55,23 +57,111 @@ class ConfigLoader:
         return document
 
     @classmethod
+    def is_instance_id(cls, value: str) -> bool:
+        return bool(cls.INSTANCE_ID_PATTERN.fullmatch(value))
+
+    @staticmethod
+    def runtime_key(provider_type: str, instance: str) -> str:
+        return f"{provider_type}:{instance}"
+
+    @classmethod
+    def split_runtime_key(cls, key: str) -> tuple[str, str] | None:
+        if ":" not in key:
+            return None
+        provider_type, instance = key.split(":", 1)
+        if (
+            provider_type not in REQUIRED_AUTH
+            or not cls.is_instance_id(instance)
+        ):
+            return None
+        return provider_type, instance
+
+    @classmethod
+    def provider_type(cls, key: str) -> str:
+        split = cls.split_runtime_key(key)
+        return split[0] if split else key
+
+    @classmethod
+    def instance_id(cls, key: str) -> str:
+        split = cls.split_runtime_key(key)
+        return split[1] if split else "default"
+
+    @staticmethod
+    def default_display_name(provider_type: str) -> str:
+        return {
+            "proxmox": "Proxmox",
+            "ispconfig": "ISPConfig",
+            "opengamepanel": "OpenGamePanel",
+            "ovh": "OVH",
+            "opensearch": "OpenSearch",
+            "nextcloud": "Nextcloud",
+            "docker": "Docker",
+            "portainer": "Portainer",
+            "letsencrypt": "Let's Encrypt",
+        }.get(provider_type, provider_type)
+
+    @classmethod
+    def normalize(cls, config: dict[str, Any]) -> dict[str, Any]:
+        providers = config.get("providers")
+        if not isinstance(providers, dict):
+            raise TypeError("providers must be an object")
+        normalized: dict[str, Any] = {"providers": {}}
+        for key, entry in providers.items():
+            if key not in REQUIRED_AUTH or not isinstance(entry, dict):
+                raise ValueError(f"Invalid provider entry: {key}")
+            if isinstance(entry.get("instances"), dict):
+                normalized["providers"][key] = entry
+                continue
+            if type(entry.get("enabled")) is not bool:
+                raise ValueError(f"Invalid provider entry: {key}")
+            instance = dict(entry)
+            display = instance.get("display_name")
+            if not isinstance(display, str) or display == "":
+                instance["display_name"] = cls.default_display_name(key)
+            normalized["providers"][key] = {"instances": {"default": instance}}
+        return normalized
+
+    @classmethod
     def enabled(cls, config: dict[str, Any]) -> dict[str, dict[str, Any]]:
-        enabled = {}
+        config = cls.normalize(config)
+        enabled: dict[str, dict[str, Any]] = {}
         providers = config.get("providers", {})
         if not isinstance(providers, dict):
             raise TypeError("providers must be an object")
-        for key, entry in providers.items():
+        for key, wrapper in providers.items():
             if (
                 key not in REQUIRED_AUTH
-                or not isinstance(entry, dict)
-                or type(entry.get("enabled")) is not bool
+                or not isinstance(wrapper, dict)
+                or not isinstance(wrapper.get("instances"), dict)
+                or wrapper["instances"] == {}
             ):
                 raise ValueError(f"Invalid provider entry: {key}")
-            if entry["enabled"]:
+            for instance_id, entry in wrapper["instances"].items():
+                if not isinstance(instance_id, str) or not cls.is_instance_id(
+                    instance_id
+                ):
+                    raise ValueError(f"Invalid instance id: {key}/{instance_id}")
+                if not isinstance(entry, dict) or type(entry.get("enabled")) is not bool:
+                    raise ValueError(f"Invalid provider entry: {key}:{instance_id}")
+                if not entry["enabled"]:
+                    continue
+                display = entry.get("display_name")
+                if (
+                    not isinstance(display, str)
+                    or display == ""
+                    or len(display) > 64
+                ):
+                    raise ValueError(
+                        f"{key}:{instance_id}: display_name is required (max 64 characters)"
+                    )
                 try:
-                    enabled[key] = cls.validate(key, entry)
+                    validated = cls.validate(key, entry)
                 except (TypeError, ValueError, OSError) as exc:
-                    raise ValueError(f"{key}: {exc}") from exc
+                    raise ValueError(f"{key}:{instance_id}: {exc}") from exc
+                validated["display_name"] = display
+                validated["_provider_type"] = key
+                validated["_instance_id"] = instance_id
+                enabled[cls.runtime_key(key, instance_id)] = validated
         return enabled
 
     @classmethod
@@ -79,16 +169,17 @@ class ConfigLoader:
         entry = cls.resolve(entry)
         default, allowed = {
             "ispconfig": ("json", ("json", "soap")),
-            "letsencrypt": ("sentry", ("sentry", "certbot")),
+            "letsencrypt": ("sentry", ("sentry", "certbot", "ssh")),
         }.get(key, ("", ("",)))
         protocol = entry.get("protocol", default)
         if protocol not in allowed:
             raise ValueError("Unsupported protocol")
-        local = protocol == "certbot"
+        local = protocol in {"certbot", "ssh"}
         if local:
             for field in ("config_dir", "archive_dir"):
-                if not isinstance(entry.get(field), str) or not entry[field].startswith(
-                    "/"
+                value = entry.get(field)
+                if not isinstance(value, str) or not cls._absolute_path(
+                    value, unix_only=protocol == "ssh"
                 ):
                     raise ValueError(f"{field} must be an absolute path")
         else:
@@ -111,10 +202,23 @@ class ConfigLoader:
             not isinstance(value, str) or not value for value in auth.values()
         ):
             raise ValueError("Invalid auth values")
-        for field in () if local else REQUIRED_AUTH[key]:
+        required = list(REQUIRED_AUTH[key])
+        if key == "letsencrypt":
+            required = {
+                "certbot": [],
+                "ssh": ["host", "username", "fingerprint"],
+            }.get(protocol, ["inventory_token"])
+        for field in required:
             if field not in auth:
                 raise ValueError(f"Missing auth.{field}")
-        if ("username" in auth) != ("password" in auth):
+        if key == "letsencrypt" and protocol == "ssh":
+            if "password" not in auth and "private_key" not in auth:
+                raise ValueError("Missing auth.password or auth.private_key")
+            if "port" in auth and (
+                not auth["port"].isdigit() or not 1 <= int(auth["port"]) <= 65535
+            ):
+                raise ValueError("Invalid SSH port")
+        elif ("username" in auth) != ("password" in auth):
             raise ValueError("Both username and password are required")
         headers = entry.get("headers", {})
         if not isinstance(headers, dict) or any(
@@ -151,6 +255,14 @@ class ConfigLoader:
             ):
                 raise ValueError(f"Invalid {field}")
         return entry
+
+    @staticmethod
+    def _absolute_path(path: str, *, unix_only: bool) -> bool:
+        if path.startswith("/"):
+            return True
+        if unix_only:
+            return False
+        return bool(re.match(r"^[A-Za-z]:[\\\\/]", path))
 
     @classmethod
     def resolve(cls, value: Any) -> Any:
@@ -273,6 +385,7 @@ class Provider:
     ) -> None:
         self.config = ConfigLoader.validate(self.id, config)
         self.transport = UnifiedRestClient(self.config, transport)
+        self._ogp_token: str | None = None
 
     def close(self) -> None:
         self.transport.close()
@@ -306,6 +419,10 @@ class Provider:
         if self.id == "letsencrypt" and self.config.get("protocol") == "certbot":
             return Response(
                 *run_certbot(self.config, method, endpoint.split("?", 1)[0], payload)
+            )
+        if self.id == "letsencrypt" and self.config.get("protocol") == "ssh":
+            return Response(
+                *run_certbot_ssh(self.config, method, endpoint.split("?", 1)[0], payload)
             )
         base = self.config["endpoint"].rstrip("/")
         url = base + endpoint
@@ -427,20 +544,57 @@ class Provider:
             bridge = operation.startswith("bridge/")
             if bridge and "bridge_key" not in auth:
                 return Response.failure("OGP bridge is not configured")
-            parameters.pop("bridge_key", None)
-            parameters["token"] = auth["token"]
-            if bridge:
-                parameters["bridge_key"] = auth["bridge_key"]
+            for key in ("token", "bridge_key", "user", "password", "username"):
+                parameters.pop(key, None)
             script = (
                 self.config.get("bridge_path", "/smf_ogp_bridge.php")
                 if bridge
                 else self.config.get("rpc_path", "/ogp_api.php")
             )
+            headers = self.headers(
+                {"content-type": "application/x-www-form-urlencoded"}
+            )
+            if operation == "token/create":
+                if "username" not in auth or "password" not in auth:
+                    return Response.failure("OGP username and password are required")
+                parameters = {
+                    "user": auth["username"],
+                    "password": auth["password"],
+                    **parameters,
+                }
+                created = self.unwrap(
+                    self.transport.send(
+                        "POST", f"{base}{script}?token/create", form(parameters), headers
+                    ),
+                    "status",
+                    "200",
+                    "message",
+                    "OGP",
+                )
+                if (
+                    created.success
+                    and isinstance(created.data, str)
+                    and re.fullmatch(r"[a-f0-9]{64}", created.data)
+                ):
+                    self._ogp_token = created.data
+                    return created
+                self._ogp_token = None
+                return replace(
+                    created,
+                    success=False,
+                    error="OGP authentication failed",
+                )
+            token = self._ogp_session_token()
+            if token is None:
+                return Response.failure("OGP authentication failed")
+            parameters["token"] = token
+            if bridge:
+                parameters["bridge_key"] = auth["bridge_key"]
             response = self.transport.send(
                 "POST",
                 f"{base}{script}?{operation}",
                 form(parameters),
-                self.headers({"content-type": "application/x-www-form-urlencoded"}),
+                headers,
             )
             if (
                 operation == "setting/get"
@@ -469,6 +623,17 @@ class Provider:
             return self._ispconfig(operation, {"session_id": login.data, **parameters})
         finally:
             self._ispconfig("logout", {"session_id": login.data})
+
+    def _ogp_session_token(self) -> str | None:
+        if self._ogp_token is not None:
+            return self._ogp_token
+        auth = self.config.get("auth", {})
+        configured = auth.get("token")
+        if isinstance(configured, str) and configured:
+            self._ogp_token = configured
+            return configured
+        created = self.rpc("token/create")
+        return created.data if created.success and isinstance(created.data, str) else None
 
     def _ispconfig(self, operation: str, parameters: dict[str, Any]) -> Response:
         endpoint = self.config["endpoint"].rstrip("/")

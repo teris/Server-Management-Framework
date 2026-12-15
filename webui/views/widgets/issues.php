@@ -6,4 +6,4 @@ use Smf\WebUi\Core\{DashboardOverview, ReadCache, View};
 
 <div class="section-heading"><h2><?= $t('overview_issues') ?></h2><span class="badge" data-issue-count>—</span></div>
 <p class="muted" data-no-issues><?= $t('overview_no_issues') ?></p>
-<?php foreach ($providers as $id => $module): ?><div data-provider-issues="<?= $escape($id) ?>"><?= DashboardOverview::fragment('issues', $id, $module, $snapshots[$id]) ?></div><?php endforeach ?><div data-threshold-alerts></div>
+<?php foreach (($providersForDashboard ?? $providers) as $id => $module): ?><div data-provider-issues="<?= $escape($id) ?>"><?= DashboardOverview::fragment('issues', $id, $module, $snapshots[$id]) ?></div><?php endforeach ?><div data-threshold-alerts></div>

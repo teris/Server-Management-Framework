@@ -1,4 +1,4 @@
-use crate::{config::ProviderConfig, error::Response};
+use crate::{config::ProviderConfig, error::Response, host};
 use reqwest::Method;
 use serde_json::{json, Value};
 use std::{
@@ -142,8 +142,168 @@ pub(super) async fn run(
     if let Some(name) = name {
         args.extend(["--cert-name", name]);
     }
+    let inventory = args.first() == Some(&"certificates");
     args.extend(["--non-interactive", "--config-dir", config_dir]);
-    execute(config, args).await
+    let response = execute(config, args).await;
+    if inventory && response.success {
+        return local_result(200, json!({"certificates": certificate_names(&response.raw)}));
+    }
+    response
+}
+
+pub(super) async fn run_ssh(
+    config: &ProviderConfig,
+    method: Method,
+    path: &str,
+    payload: Option<Value>,
+) -> Response {
+    let payload = payload.unwrap_or(Value::Null);
+    let mut name = payload["certificateId"].as_str();
+    let mut certificate_path = false;
+    let mut archive = false;
+    if let Some(tail) = path
+        .strip_prefix("/certificates/")
+        .filter(|tail| *tail != "archive")
+    {
+        let candidate = tail.strip_suffix("/archive").unwrap_or(tail);
+        name = Some(candidate);
+        certificate_path = true;
+        archive = candidate != tail;
+    }
+    if name.is_some_and(|value| {
+        value.is_empty()
+            || value.len() > 100
+            || !value
+                .bytes()
+                .enumerate()
+                .all(|(index, byte)| {
+                    byte.is_ascii_alphanumeric() || (index > 0 && matches!(byte, b'.' | b'_' | b'-'))
+                })
+    }) {
+        return Response::failure("Invalid certificate name");
+    }
+    if method == Method::GET && path == "/certificates/archive" {
+        return Response::failure(
+            "Remote archive listing requires local archive_dir on the SMF host",
+        );
+    }
+    if method == Method::POST && archive {
+        return Response::failure("Remote archive copy is not supported over SSH");
+    }
+    let mut args = Vec::<Value>::new();
+    if method == Method::GET
+        && (path == "/api/public/sentry/inventory" || (certificate_path && !archive))
+    {
+        args.push(json!("certificates"));
+    } else if method == Method::POST && path == "/api/public/sentry/renewal" && name.is_some() {
+        args.push(json!("renew"));
+        if payload["dryRun"] == true {
+            args.push(json!("--dry-run"));
+        }
+    } else if method == Method::DELETE && certificate_path && !archive {
+        args.push(json!("delete"));
+    } else if method == Method::POST && path == "/certificates" && name.is_some() {
+        let domains = payload["domains"].as_array().filter(|d| !d.is_empty());
+        let email = payload["email"].as_str();
+        let (Some(domains), Some(email), true) = (domains, email, payload["agreeTos"] == true)
+        else {
+            return Response::failure(
+                "Issuance requires domains, email and agreement to the terms",
+            );
+        };
+        args.extend([
+            json!("certonly"),
+            json!("--standalone"),
+            json!("--agree-tos"),
+            json!("--email"),
+            json!(email),
+        ]);
+        for domain in domains {
+            let Some(domain) = domain.as_str().filter(|domain| valid_domain(domain)) else {
+                return Response::failure("Invalid certificate domain");
+            };
+            args.extend([json!("-d"), json!(domain)]);
+        }
+    } else {
+        return Response::failure("Unsupported remote Certbot operation");
+    }
+    if let Some(name) = name {
+        args.extend([json!("--cert-name"), json!(name)]);
+    }
+    let auth = &config.auth;
+    let Some(host) = auth.get("host") else {
+        return Response::failure("SSH host, username and fingerprint are required");
+    };
+    let Some(username) = auth.get("username") else {
+        return Response::failure("SSH host, username and fingerprint are required");
+    };
+    let Some(fingerprint) = auth.get("fingerprint") else {
+        return Response::failure("SSH host, username and fingerprint are required");
+    };
+    let port = auth
+        .get("port")
+        .map(|value| value.parse::<u16>())
+        .transpose()
+        .ok()
+        .flatten()
+        .unwrap_or(22);
+    if !(auth.contains_key("password") || auth.contains_key("private_key")) {
+        return Response::failure("SSH password or private key is required");
+    }
+    let mut options = json!({
+        "host": host,
+        "port": port,
+        "username": username,
+        "fingerprint": fingerprint,
+        "config_dir": config.config_dir,
+        "args": args,
+        "timeout": config.timeout.max(30).min(300),
+    });
+    if let Some(key) = auth.get("private_key") {
+        options["private_key"] = json!(key);
+        if let Some(passphrase) = auth.get("passphrase") {
+            options["passphrase"] = json!(passphrase);
+        }
+    } else if let Some(password) = auth.get("password") {
+        options["password"] = json!(password);
+    }
+    let reply = host::request("certbot", &options).await;
+    if !reply.success {
+        return reply;
+    }
+    let output = reply.data["output"].as_str().unwrap_or("").to_owned();
+    if options["args"][0] == "certificates" {
+        return local_result(200, json!({"certificates": certificate_names(&output)}));
+    }
+    local_result(200, json!(output))
+}
+
+fn certificate_names(output: &str) -> Vec<Value> {
+    let mut certificates = Vec::new();
+    let mut current: Option<(String, Option<String>)> = None;
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if let Some(name) = trimmed.strip_prefix("Certificate Name:") {
+            if let Some((name, expires)) = current.take() {
+                certificates.push(json!({"name": name, "expires_at": expires, "days_left": Value::Null}));
+            }
+            let name = name.trim().to_owned();
+            if !name.is_empty() {
+                current = Some((name, None));
+            }
+        } else if let Some((_, expires)) = current.as_mut() {
+            if let Some(raw) = trimmed.strip_prefix("Expiry Date:") {
+                let stamp = raw.split('(').next().unwrap_or("").trim();
+                if !stamp.is_empty() {
+                    *expires = Some(stamp.to_owned());
+                }
+            }
+        }
+    }
+    if let Some((name, expires)) = current {
+        certificates.push(json!({"name": name, "expires_at": expires, "days_left": Value::Null}));
+    }
+    certificates
 }
 
 fn valid_domain(domain: &str) -> bool {

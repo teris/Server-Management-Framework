@@ -28,4 +28,13 @@ checkShell(ShellNavigation::recentItems(['?route=users','?route=connections','?r
 $_SESSION=['user'=>'analyst','credential'=>Auth::credential($users['analyst'])];
 $items=ShellNavigation::recentItems(['?route=proxmox','?route=opensearch','?route=profile'],$providers,$auth);
 checkShell(count($items)===2,'analytics role cannot recover infrastructure history');
+$_SESSION=['user'=>'admin','credential'=>Auth::credential($users['admin'])];
+LanguageManager::getInstance()->setLanguage('de');
+$providers['docker']=[];$providers['ovh']=[];$providers['nextcloud']=[];
+$docker=ShellNavigation::context('docker',['route'=>'docker','view'=>'detail','id'=>'abc123def456'],$providers,$auth);
+checkShell(count($docker['breadcrumbs'])>=3&&str_contains($docker['title'],'abc123'),'docker detail breadcrumb');
+$ovh=ShellNavigation::context('ovh',['route'=>'ovh','view'=>'vps','service'=>'vps-1'],$providers,$auth);
+checkShell(count($ovh['breadcrumbs'])>=3&&$ovh['recent']!==null&&str_contains($ovh['recent'],'service=vps-1'),'ovh service breadcrumb');
+$analytics=ShellNavigation::context('opensearch',['route'=>'opensearch','view'=>'analytics'],$providers,$auth);
+checkShell(count($analytics['breadcrumbs'])>=3&&str_contains($analytics['title'],'Analytics'),'analytics breadcrumb');
 echo "Shell route, role, privacy and DE/EN contracts passed.\n";

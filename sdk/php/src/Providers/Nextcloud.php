@@ -98,4 +98,29 @@ final class Nextcloud extends Provider
     {
         return $this->request('GET', '/ocs/v2.php/cloud/apps/' . rawurlencode($id), null, $query);
     }
+
+    public function enableUser(string $id): ResponseInterface
+    {
+        return $this->request('PUT', '/ocs/v2.php/cloud/users/' . rawurlencode($id) . '/enable');
+    }
+
+    public function disableUser(string $id): ResponseInterface
+    {
+        return $this->request('PUT', '/ocs/v2.php/cloud/users/' . rawurlencode($id) . '/disable');
+    }
+
+    public function getUserGroups(string $id): ResponseInterface
+    {
+        return $this->request('GET', '/ocs/v2.php/cloud/users/' . rawurlencode($id) . '/groups');
+    }
+
+    public function getAppsStatus(array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/ocs/v2.php/cloud/apps', null, $query + ['filter' => ['enabled']]);
+    }
+
+    public function capabilities(array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/ocs/v2.php/cloud/capabilities', null, $query + ['format' => 'json']);
+    }
 }

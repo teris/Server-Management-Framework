@@ -34,6 +34,8 @@ pub(crate) struct ProviderConfig {
     pub bridge_path: Option<String>,
     pub config_dir: Option<String>,
     pub archive_dir: Option<String>,
+    #[serde(default)]
+    pub display_name: Option<String>,
 }
 
 #[derive(Clone, Deserialize)]
@@ -72,6 +74,71 @@ impl ConfigLoader {
         serde_json::from_str(&source).map_err(|error| ConfigError(error.to_string()))
     }
 
+    pub fn is_instance_id(value: &str) -> bool {
+        let mut chars = value.chars();
+        matches!(chars.next(), Some('a'..='z'))
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+            && value.len() <= 32
+    }
+
+    pub fn runtime_key(provider_type: &str, instance: &str) -> String {
+        format!("{provider_type}:{instance}")
+    }
+
+    pub fn provider_type(key: &str) -> &str {
+        key.split_once(':').map(|(ty, _)| ty).unwrap_or(key)
+    }
+
+    pub fn instance_id(key: &str) -> &str {
+        key.split_once(':').map(|(_, id)| id).unwrap_or("default")
+    }
+
+    pub fn default_display_name(provider_type: &str) -> &'static str {
+        match provider_type {
+            "proxmox" => "Proxmox",
+            "ispconfig" => "ISPConfig",
+            "opengamepanel" => "OpenGamePanel",
+            "ovh" => "OVH",
+            "opensearch" => "OpenSearch",
+            "nextcloud" => "Nextcloud",
+            "docker" => "Docker",
+            "portainer" => "Portainer",
+            "letsencrypt" => "Let's Encrypt",
+            _ => "Provider",
+        }
+    }
+
+    fn normalize_entry(id: &str, value: Value) -> Result<BTreeMap<String, Value>, ConfigError> {
+        if let Some(instances) = value.get("instances").and_then(Value::as_object) {
+            if instances.is_empty() {
+                return Err(ConfigError(format!("Invalid provider entry: {id}")));
+            }
+            return Ok(instances
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect());
+        }
+        if !value["enabled"].is_boolean() {
+            return Err(ConfigError(format!("Invalid provider entry: {id}")));
+        }
+        let mut instance = value;
+        if instance
+            .get("display_name")
+            .and_then(Value::as_str)
+            .filter(|name| !name.is_empty())
+            .is_none()
+        {
+            instance
+                .as_object_mut()
+                .ok_or_else(|| ConfigError(format!("Invalid provider entry: {id}")))?
+                .insert(
+                    "display_name".into(),
+                    Value::String(Self::default_display_name(id).into()),
+                );
+        }
+        Ok(BTreeMap::from([("default".into(), instance)]))
+    }
+
     pub(crate) fn enabled(source: &Value) -> Result<BTreeMap<String, ProviderConfig>, ConfigError> {
         let entries = source
             .get("providers")
@@ -79,15 +146,37 @@ impl ConfigLoader {
             .ok_or_else(|| ConfigError("providers must be an object".into()))?;
         let mut providers = BTreeMap::new();
         for (id, value) in entries {
-            if !PROVIDER_IDS.contains(&id.as_str()) || !value["enabled"].is_boolean() {
+            if !PROVIDER_IDS.contains(&id.as_str()) {
                 return Err(ConfigError(format!("Invalid provider entry: {id}")));
             }
-            if value["enabled"] == true {
-                providers.insert(
-                    id.clone(),
-                    Self::validate(id, value.clone())
-                        .map_err(|error| ConfigError(format!("{id}: {error}")))?,
-                );
+            let instances = Self::normalize_entry(id, value.clone())?;
+            for (instance_id, entry) in instances {
+                if !Self::is_instance_id(&instance_id) {
+                    return Err(ConfigError(format!(
+                        "Invalid instance id: {id}/{instance_id}"
+                    )));
+                }
+                if !entry["enabled"].is_boolean() {
+                    return Err(ConfigError(format!(
+                        "Invalid provider entry: {id}:{instance_id}"
+                    )));
+                }
+                if entry["enabled"] != true {
+                    continue;
+                }
+                let display = entry
+                    .get("display_name")
+                    .and_then(Value::as_str)
+                    .filter(|name| !name.is_empty() && name.chars().count() <= 64)
+                    .ok_or_else(|| {
+                        ConfigError(format!(
+                            "{id}:{instance_id}: display_name is required (max 64 characters)"
+                        ))
+                    })?;
+                let mut validated = Self::validate(id, entry.clone())
+                    .map_err(|error| ConfigError(format!("{id}:{instance_id}: {error}")))?;
+                validated.display_name = Some(display.to_string());
+                providers.insert(Self::runtime_key(id, &instance_id), validated);
             }
         }
         Ok(providers)
@@ -104,17 +193,23 @@ impl ConfigLoader {
         });
         if !matches!(
             (id, protocol),
-            ("ispconfig", "json" | "soap") | ("letsencrypt", "sentry" | "certbot") | (_, "")
+            ("ispconfig", "json" | "soap")
+                | ("letsencrypt", "sentry" | "certbot" | "ssh")
+                | (_, "")
         ) {
             return Err(ConfigError("Unsupported protocol".into()));
         }
-        let local = protocol == "certbot";
+        let local = matches!(protocol, "certbot" | "ssh");
         if local {
+            let unix_only = protocol == "ssh";
             for (name, value) in [
                 ("config_dir", &config.config_dir),
                 ("archive_dir", &config.archive_dir),
             ] {
-                if !value.as_deref().is_some_and(|path| path.starts_with('/')) {
+                if !value
+                    .as_deref()
+                    .is_some_and(|path| absolute_path(path, unix_only))
+                {
                     return Err(ConfigError(format!("{name} must be an absolute path")));
                 }
             }
@@ -136,9 +231,10 @@ impl ConfigLoader {
         let required: &[&str] = match id {
             "proxmox" => &["token_id", "token_secret"],
             "ispconfig" | "nextcloud" => &["username", "password"],
-            "opengamepanel" => &["token"],
+            "opengamepanel" => &["username", "password"],
             "ovh" => &["application_key", "application_secret", "consumer_key"],
             "portainer" => &["api_key"],
+            "letsencrypt" if protocol == "ssh" => &["host", "username", "fingerprint"],
             "letsencrypt" if !local => &["inventory_token"],
             _ => &[],
         };
@@ -150,7 +246,19 @@ impl ConfigLoader {
         if config.auth.values().any(String::is_empty) {
             return Err(ConfigError("Invalid auth values".into()));
         }
-        if config.auth.contains_key("username") != config.auth.contains_key("password") {
+        if id == "letsencrypt" && protocol == "ssh" {
+            if !(config.auth.contains_key("password") || config.auth.contains_key("private_key"))
+            {
+                return Err(ConfigError(
+                    "Missing auth.password or auth.private_key".into(),
+                ));
+            }
+            if let Some(port) = config.auth.get("port") {
+                if port.parse::<u16>().ok().filter(|p| *p > 0).is_none() {
+                    return Err(ConfigError("Invalid SSH port".into()));
+                }
+            }
+        } else if config.auth.contains_key("username") != config.auth.contains_key("password") {
             return Err(ConfigError(
                 "Both username and password are required".into(),
             ));
@@ -215,4 +323,17 @@ impl ConfigLoader {
         }
         Ok(())
     }
+}
+
+fn absolute_path(path: &str, unix_only: bool) -> bool {
+    if path.starts_with('/') {
+        return true;
+    }
+    if unix_only {
+        return false;
+    }
+    let mut chars = path.chars();
+    matches!(chars.next(), Some('A'..='Z' | 'a'..='z'))
+        && matches!(chars.next(), Some(':'))
+        && matches!(chars.next(), Some('\\' | '/'))
 }

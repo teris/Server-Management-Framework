@@ -57,23 +57,83 @@ final class RequestHistory
         return $clean;
     }
 
-    public static function record(DatabaseManager $database, string $owner, string $provider, string $method, string $endpoint, int $status, float $duration): void
-    {
-        // Request bodies, headers, query strings, credentials and response bodies are never persisted.
+    /**
+     * Persist metadata plus an optional redacted truncated response snapshot for diffs.
+     * Request bodies, headers, query strings and credentials are never stored.
+     */
+    public static function record(
+        DatabaseManager $database,
+        string $owner,
+        string $provider,
+        string $method,
+        string $endpoint,
+        int $status,
+        float $duration,
+        ?string $redactedSnapshot = null
+    ): string {
         $path = explode('?', $endpoint, 2)[0];
-        $database->getConnection()->prepare('INSERT INTO webui_history (id, owner, provider, method, endpoint, status_code, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([bin2hex(random_bytes(16)), $owner, $provider, $method, substr($path, 0, 255), $status, $duration, time()]);
+        $id = bin2hex(random_bytes(16));
+        $database->getConnection()->prepare(
+            'INSERT INTO webui_history (id, owner, provider, method, endpoint, status_code, duration_ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$id, $owner, $provider, $method, substr($path, 0, 255), $status, $duration, time()]);
+        if (is_string($redactedSnapshot) && $redactedSnapshot !== '') {
+            $body = strlen($redactedSnapshot) > ResponsePreview::LIMIT
+                ? substr($redactedSnapshot, 0, ResponsePreview::LIMIT) . "\n…"
+                : $redactedSnapshot;
+            try {
+                $database->getConnection()->prepare(
+                    'INSERT INTO webui_history_snapshots (id, owner, body_text, created_at) VALUES (?, ?, ?, ?)'
+                )->execute([$id, $owner, $body, time()]);
+            } catch (\PDOException) {
+                // Table may be missing until migrate; metadata history still succeeds.
+            }
+        }
         $statement = $database->getConnection()->prepare('SELECT id FROM webui_history WHERE owner = ? ORDER BY created_at DESC, id DESC');
         $statement->execute([$owner]);
         foreach (array_slice($statement->fetchAll(), 100) as $row) {
             $database->getConnection()->prepare('DELETE FROM webui_history WHERE id = ? AND owner = ?')->execute([$row['id'], $owner]);
+            try {
+                $database->getConnection()->prepare('DELETE FROM webui_history_snapshots WHERE id = ? AND owner = ?')->execute([$row['id'], $owner]);
+            } catch (\PDOException) {
+            }
         }
+        return $id;
     }
 
     public static function rows(DatabaseManager $database, string $owner): array
     {
-        $statement = $database->getConnection()->prepare('SELECT provider, method, endpoint, status_code, duration_ms, created_at FROM webui_history WHERE owner = ? ORDER BY created_at DESC, id DESC LIMIT 50');
-        $statement->execute([$owner]);
-        return $statement->fetchAll();
+        $statement = $database->getConnection()->prepare(
+            'SELECT h.id, h.provider, h.method, h.endpoint, h.status_code, h.duration_ms, h.created_at,'
+            . ' CASE WHEN s.id IS NULL THEN 0 ELSE 1 END AS has_snapshot'
+            . ' FROM webui_history h LEFT JOIN webui_history_snapshots s ON s.id = h.id AND s.owner = h.owner'
+            . ' WHERE h.owner = ? ORDER BY h.created_at DESC, h.id DESC LIMIT 50'
+        );
+        try {
+            $statement->execute([$owner]);
+            return $statement->fetchAll();
+        } catch (\PDOException) {
+            $fallback = $database->getConnection()->prepare(
+                'SELECT id, provider, method, endpoint, status_code, duration_ms, created_at FROM webui_history WHERE owner = ? ORDER BY created_at DESC, id DESC LIMIT 50'
+            );
+            $fallback->execute([$owner]);
+            return array_map(static fn (array $row): array => $row + ['has_snapshot' => 0], $fallback->fetchAll());
+        }
+    }
+
+    public static function snapshot(DatabaseManager $database, string $owner, string $id): ?string
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
+            return null;
+        }
+        try {
+            $statement = $database->getConnection()->prepare(
+                'SELECT body_text FROM webui_history_snapshots WHERE id = ? AND owner = ?'
+            );
+            $statement->execute([$id, $owner]);
+            $value = $statement->fetchColumn();
+            return is_string($value) && $value !== '' ? $value : null;
+        } catch (\PDOException) {
+            return null;
+        }
     }
 }

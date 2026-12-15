@@ -254,7 +254,8 @@ async fn ogp_rpc_overrides_caller_credentials() {
         (200, json!({"status":"200","message":[42]}).to_string())
     });
     let registry = ProviderRegistry::new(&json!({"providers":{"opengamepanel":{
-        "enabled":true,"endpoint":endpoint,"auth":{"token":"configured","bridge_key":"key"}
+        "enabled":true,"endpoint":endpoint,
+        "auth":{"username":"ogp","password":"secret","token":"configured","bridge_key":"key"}
     }}}))
     .unwrap();
     let reply = registry

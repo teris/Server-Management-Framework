@@ -14,6 +14,23 @@ $module = 'ovh';
 <dt><?= $t('operation') ?></dt><dd><?= View::t('ovh_action_'.$action, module: $module) ?></dd>
 </dl>
 <?php if ($action === 'dns_refresh'): ?><p class="alert"><?= View::t('ovh_dns_refresh_impact', module: $module) ?></p><?php endif ?>
+<?php if (in_array($action, ['reboot_vps', 'reboot_dedicated'], true)): ?><p class="alert error"><?= View::t('ovh_reboot_warning', module: $module) ?></p><?php endif ?>
+<?php if ($action === 'dns_bulk' && !empty($bulkPreview)): ?>
+<p class="muted"><?= View::t('ovh_dns_bulk_confirm_help', module: $module) ?></p>
+<div class="table-wrap"><table><thead><tr>
+<th><?= View::t('ovh_dns_subdomain', module: $module) ?></th>
+<th><?= View::t('ovh_dns_type', module: $module) ?></th>
+<th><?= View::t('ovh_dns_target', module: $module) ?></th>
+<th>TTL</th>
+</tr></thead><tbody>
+<?php foreach ($bulkPreview as $row): ?><tr>
+<td><strong><?= $escape($row['subDomain'] !== '' ? $row['subDomain'] : '@') ?></strong></td>
+<td><?= $escape($row['fieldType']) ?></td>
+<td class="breakable"><?= $escape($row['target']) ?></td>
+<td><?= (int) $row['ttl'] ?></td>
+</tr><?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
 <?php if ($deleteLike): ?><p class="alert error"><?= $t('delete_warning') ?></p><?php endif ?>
 <?php if (ActionPolicy::readOnly()): ?><p class="alert"><?= $t('read_only_notice') ?></p><?php endif ?>
 <form method="post"><?= Csrf::field() ?><input type="hidden" name="intent_token" value="<?= $escape($intent['token']) ?>">

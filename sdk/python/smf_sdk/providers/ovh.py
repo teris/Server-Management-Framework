@@ -15,6 +15,11 @@ class OVH(Provider):
     def reboot_vps(self, service: str, query: dict[str, Any] | None = None) -> Response:
         return self.request("POST", f"/vps/{self.segment(service)}/reboot", None, query)
 
+    def list_vps_ips(
+        self, service: str, query: dict[str, Any] | None = None
+    ) -> Response:
+        return self.request("GET", f"/vps/{self.segment(service)}/ips", None, query)
+
     def list_dedicated(self, query: dict[str, Any] | None = None) -> Response:
         return self.request("GET", "/dedicated/server", None, query)
 
@@ -23,6 +28,26 @@ class OVH(Provider):
     ) -> Response:
         return self.request(
             "GET", f"/dedicated/server/{self.segment(service)}", None, query
+        )
+
+    def get_dedicated_hardware(
+        self, service: str, query: dict[str, Any] | None = None
+    ) -> Response:
+        return self.request(
+            "GET",
+            f"/dedicated/server/{self.segment(service)}/specifications/hardware",
+            None,
+            query,
+        )
+
+    def get_dedicated_network(
+        self, service: str, query: dict[str, Any] | None = None
+    ) -> Response:
+        return self.request(
+            "GET",
+            f"/dedicated/server/{self.segment(service)}/specifications/network",
+            None,
+            query,
         )
 
     def reboot_dedicated(
@@ -97,6 +122,9 @@ class OVH(Provider):
             None,
             query,
         )
+
+    def list_dns_zones(self, query: dict[str, Any] | None = None) -> Response:
+        return self.request("GET", "/domain/zone", None, query)
 
     def list_dns_records(
         self, zone: str, query: dict[str, Any] | None = None

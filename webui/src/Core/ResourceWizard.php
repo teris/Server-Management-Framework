@@ -52,6 +52,8 @@ final class ResourceWizard
         $draft = null;
         $fields = [];
         $values = [];
+        $draftResumed = false;
+        $revision = $inventory->configurationRevision();
         if ($target === '') {
             $step = 'target';
         } elseif ($providerId === 'proxmox' && $kind === '') {
@@ -75,8 +77,14 @@ final class ResourceWizard
                 $values = array_map(static fn ($field) => $field['default'] ?? '', $fields);
                 $previous = $_SESSION['resource_draft'] ?? null;
                 if ($previous && $previous['actor'] === $auth->username() && $previous['provider'] === $providerId
-                    && $previous['kind'] === $kind && $previous['target'] === $target && time() - $previous['created'] < 600) {
+                    && $previous['kind'] === $kind && $previous['target'] === $target && time() - $previous['created'] < WizardDraftStore::TTL) {
                     $values = $previous['values'];
+                } else {
+                    $resumed = WizardDraftStore::resumeValues($database, $auth, 'resource', $providerId, $revision, $kind, $target);
+                    if ($resumed !== null) {
+                        $values = array_replace($values, $resumed['values']);
+                        $draftResumed = true;
+                    }
                 }
                 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $action = View::text('action');
@@ -84,17 +92,18 @@ final class ResourceWizard
                         $draft = $_SESSION['resource_draft'] ?? null;
                         ActionPolicy::write($auth);
                         if (!$draft || $draft['actor'] !== $auth->username() || $draft['provider'] !== $providerId
-                            || $draft['kind'] !== $kind || $draft['target'] !== $target || time() - $draft['created'] > 600
+                            || $draft['kind'] !== $kind || $draft['target'] !== $target || time() - $draft['created'] > WizardDraftStore::TTL
                             || !hash_equals($draft['token'], View::text('draft_token'))) {
                             throw new RuntimeException('draft_expired');
                         }
                         // Consume before calling the provider, so retries cannot duplicate a creation.
                         unset($_SESSION['resource_draft']);
+                        WizardDraftStore::forget($database, $auth, 'resource', $providerId);
                         self::execute($draft, $registry, $inventory);
                         $database->record($auth->username(), $providerId, 'resource_create', $draft['values']['name'], true);
                         unset($_SESSION['inventory']);
                         ReadCache::clear();
-                        WizardExperience::complete($providerId,$kind,['target'=>$target],$auth,$inventory);
+                        WizardExperience::complete($providerId, $kind, ['target' => $target], $auth, $inventory);
                         $redirect = $providerId === 'portainer' ? ['environment' => $target] : [];
                         header('Location: ' . View::url($providerId, $redirect), true, 303);
                         return;
@@ -108,11 +117,13 @@ final class ResourceWizard
                         'values' => $values, 'payload' => $payload, 'created' => time(), 'token' => bin2hex(random_bytes(24)),
                     ];
                     $_SESSION['resource_draft'] = $draft;
+                    WizardDraftStore::remember($database, $auth, 'resource', $draft, $revision);
+                    $draftResumed = false;
                     $step = 'review';
                 } elseif (($_GET['step'] ?? '') === 'review') {
                     $draft = $_SESSION['resource_draft'] ?? null;
                     if (!$draft || $draft['actor'] !== $auth->username() || $draft['provider'] !== $providerId || $draft['kind'] !== $kind
-                        || $draft['target'] !== $target || time() - $draft['created'] > 600) {
+                        || $draft['target'] !== $target || time() - $draft['created'] > WizardDraftStore::TTL) {
                         throw new RuntimeException('draft_expired');
                     }
                     $values = $draft['values'];
@@ -128,7 +139,7 @@ final class ResourceWizard
                 $step = 'review';
             }
         }
-        $draftUsable=WizardExperience::draftReady($draft,$_SESSION['resource_draft']??null,$auth);
+        $draftUsable = WizardExperience::draftReady($draft, $_SESSION['resource_draft'] ?? null, $auth);
         require dirname(__DIR__, 2) . '/views/resource-wizard.php';
     }
 

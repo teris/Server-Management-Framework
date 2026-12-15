@@ -275,12 +275,15 @@ class HostingCloudHttpTest(unittest.TestCase):
         self.assertEqual(status, 200)
         status, hosting = client.request("route=ispconfig")
         self.assertEqual(status, 200)
-        self.assertIn("fixture.example.test", hosting)
+        self.assertIn("metric-grid", hosting)
         self.assertNotIn('id="operation"', hosting)
+        _, websites = client.request("route=ispconfig&view=resources&entity=websites")
+        self.assertIn("fixture.example.test", websites)
         status, cloud = client.request("route=nextcloud")
         self.assertEqual(status, 200)
-        self.assertIn("alice", cloud)
         self.assertNotIn('id="operation"', cloud)
+        _, users = client.request("route=nextcloud&view=users")
+        self.assertIn("alice", users)
         route = "route=nextcloud&view=wizard&kind=user"
         _, wizard = client.request(route)
         status, review = client.request(

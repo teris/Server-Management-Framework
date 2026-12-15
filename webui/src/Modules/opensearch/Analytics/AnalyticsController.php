@@ -74,8 +74,10 @@ final class AnalyticsController
                 echo json_encode(['success'=>true,'data'=>$result],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             }catch(\Throwable $error){
                 $reason=$error instanceof AnalyticsException?$error->reason:'invalid';
-                http_response_code($error instanceof AnalyticsException?$error->httpStatus:400);
-                echo json_encode(['success'=>false,'reason'=>$reason,'error'=>t('analytics_error_'.$reason,module:'opensearch')],JSON_INVALID_UTF8_SUBSTITUTE);
+                $status=$error instanceof AnalyticsException?$error->httpStatus:400;
+                $code=match($reason){'csrf'=>'csrf_failed','forbidden'=>'action_forbidden',default=>'analytics_'.$reason};
+                http_response_code($status);
+                echo json_encode(['success'=>false,'code'=>$code,'reason'=>$reason,'error'=>t('analytics_error_'.$reason,module:'opensearch')],JSON_INVALID_UTF8_SUBSTITUTE);
             }
             exit;
         }

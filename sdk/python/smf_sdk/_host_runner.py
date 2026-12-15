@@ -81,29 +81,51 @@ def connection_options(options):
 def connect(options, authenticate=True):
     paramiko = importlib.import_module("paramiko")
     host, port, username = connection_options(options)
-    sock = socket.create_connection((host, port), timeout=12)
-    transport = paramiko.Transport(sock)
-    transport.start_client(timeout=12)
+    try:
+        sock = socket.create_connection((host, port), timeout=12)
+        transport = paramiko.Transport(sock)
+        transport.start_client(timeout=12)
+    except (TimeoutError, socket.timeout) as error:
+        raise TimeoutError("ssh_timeout") from error
+    except OSError as error:
+        raise ValueError("ssh_unreachable") from error
+    except Exception as error:
+        # Paramiko handshake failures (banner/kex) surface as SSHException/EOFError.
+        raise ValueError("ssh_unreachable") from error
     fingerprint = "SHA256:" + base64.b64encode(
         hashlib.sha256(transport.get_remote_server_key().asbytes()).digest()
     ).decode().rstrip("=")
     if not authenticate:
         transport.close()
         return fingerprint
-    if not options.get("fingerprint") or not secrets.compare_digest(
-        fingerprint, options["fingerprint"]
-    ):
+    # Form-urlencoded POSTs turn '+' into spaces; accept both encodings.
+    expected = options.get("fingerprint") or ""
+    if isinstance(expected, str):
+        expected = expected.replace(" ", "+")
+    try:
+        matched = bool(expected) and secrets.compare_digest(fingerprint, expected)
+    except (TypeError, ValueError):
+        matched = False
+    if not matched:
         transport.close()
         raise ValueError("ssh_host_key_mismatch")
     try:
-        private_key = options.get("private_key", "")
+        private_key = options.get("private_key") or ""
+        passphrase = options.get("passphrase") or None
+        password = options.get("password") or ""
+        if not isinstance(private_key, str):
+            private_key = ""
+        if not isinstance(password, str):
+            password = ""
+        if passphrase is not None and not isinstance(passphrase, str):
+            passphrase = None
         if private_key:
             key = None
             for name in ("Ed25519Key", "ECDSAKey", "RSAKey"):
                 try:
                     key = getattr(paramiko, name).from_private_key(
                         io.StringIO(private_key),
-                        password=options.get("passphrase") or None,
+                        password=passphrase,
                     )
                     break
                 except (ValueError, paramiko.SSHException):
@@ -112,10 +134,13 @@ def connect(options, authenticate=True):
                 raise ValueError("ssh_key_invalid")
             transport.auth_publickey(username, key)
         else:
-            transport.auth_password(username, options.get("password", ""))
+            transport.auth_password(username, password)
         if not transport.is_authenticated():
             raise ValueError("ssh_auth_failed")
     except paramiko.AuthenticationException as error:
+        transport.close()
+        raise ValueError("ssh_auth_failed") from error
+    except paramiko.SSHException as error:
         transport.close()
         raise ValueError("ssh_auth_failed") from error
     except BaseException:
@@ -298,11 +323,109 @@ def worker(options):
         # Authentication and application secrets never enter the metadata file.
 
 
+def certbot_args(options):
+    args = options.get("args", [])
+    if not isinstance(args, list) or not 1 <= len(args) <= 40:
+        raise ValueError("ssh_invalid")
+    if args == ["--version"]:
+        return ["certbot", "--version"]
+    config_dir = options.get("config_dir", "")
+    if not isinstance(config_dir, str) or not re.fullmatch(
+        r"/[A-Za-z0-9._/-]{1,200}", config_dir
+    ):
+        raise ValueError("ssh_invalid")
+    if args[0] not in ("certificates", "renew", "delete", "certonly"):
+        raise ValueError("ssh_invalid")
+    safe = re.compile(
+        r"^(?:--(?:non-interactive|agree-tos|standalone|dry-run|cert-name|email|config-dir)|-d|[A-Za-z0-9][A-Za-z0-9_.@+-]{0,253})$"
+    )
+    for item in args:
+        if not isinstance(item, str) or not safe.fullmatch(item) or ".." in item:
+            raise ValueError("ssh_invalid")
+    return ["certbot", *args, "--non-interactive", "--config-dir", config_dir]
+
+
+def run_certbot(options):
+    import shlex
+
+    transport = connect(options)
+    channel = None
+    try:
+        argv = certbot_args(options)
+        timeout = options.get("timeout", 120)
+        if not isinstance(timeout, int) or not 30 <= timeout <= 300:
+            raise ValueError("ssh_invalid")
+        # Non-interactive SSH often has a minimal PATH; resolve absolute binaries and
+        # wrap with timeout so a hanging snap/wrapper cannot stall HostExecution.
+        tail = shlex.join(argv[1:])
+        limit = max(15, min(timeout - 5, 90))
+        remote = (
+            "export PATH=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:"
+            "/snap/bin${HOME:+:$HOME/.local/bin}${PATH:+:$PATH}\"; "
+            "CERTBOT=$(command -v certbot 2>/dev/null); "
+            "for c in /usr/bin/certbot /usr/local/bin/certbot /snap/bin/certbot "
+            "\"${HOME:-}/.local/bin/certbot\"; do "
+            "if [ -z \"$CERTBOT\" ] && [ -x \"$c\" ]; then CERTBOT=$c; fi; done; "
+            "if [ -z \"$CERTBOT\" ] || [ ! -x \"$CERTBOT\" ]; then "
+            "printf '%s\\n' SMF_CERTBOT_NOT_FOUND \"PATH=$PATH\" >&2; exit 127; fi; "
+            "printf '%s\\n' \"SMF_CERTBOT_BIN=$CERTBOT\" >&2; "
+            "if command -v timeout >/dev/null 2>&1; then "
+            f"exec timeout {limit} \"$CERTBOT\" {tail}; "
+            f"else exec \"$CERTBOT\" {tail}; fi"
+        )
+        channel = transport.open_session()
+        channel.settimeout(float(timeout))
+        # Combine streams to avoid the classic stdout/stderr deadlock on remote noise.
+        channel.set_combine_stderr(True)
+        channel.exec_command("/bin/bash -c " + shlex.quote(remote))
+        chunks = []
+        total = 0
+        deadline = time.time() + float(timeout)
+        while True:
+            if channel.recv_ready():
+                piece = channel.recv(65536)
+                if not piece:
+                    break
+                chunks.append(piece)
+                total += len(piece)
+                if total > 1024 * 1024:
+                    break
+                continue
+            if channel.exit_status_ready():
+                while channel.recv_ready():
+                    piece = channel.recv(65536)
+                    if not piece:
+                        break
+                    chunks.append(piece)
+                    total += len(piece)
+                    if total > 1024 * 1024:
+                        break
+                break
+            if time.time() > deadline:
+                raise TimeoutError("ssh_timeout")
+            time.sleep(0.05)
+        status = channel.recv_exit_status()
+        text_out = b"".join(chunks).decode("utf-8", errors="replace")
+        if status != 0:
+            return response(
+                {"exit_code": status, "output": text_out[:65536]},
+                error="ssh_script_failed",
+                status=400,
+            )
+        return response({"exit_code": 0, "output": text_out[:1048576]})
+    finally:
+        if channel is not None:
+            channel.close()
+        transport.close()
+
+
 def main(request):
     action = request.get("action")
     options = request.get("options", {})
     if action == "probe":
         return response({"fingerprint": connect(options, authenticate=False)})
+    if action == "certbot":
+        return run_certbot(options)
     if action == "start":
         connection_options(options.get("connection", {}))
         if not re.fullmatch(
@@ -415,9 +538,18 @@ if __name__ == "__main__":
     except ModuleNotFoundError:
         print(json.dumps(response(error="ssh_dependency_missing", status=503)))
     except BaseException as error:
-        code = (
-            str(error)
-            if isinstance(error, ValueError) and str(error).startswith("ssh_")
-            else "ssh_failed"
-        )
-        print(json.dumps(response(error=code, status=400)))
+        message = str(error)
+        if isinstance(error, ValueError) and message.startswith("ssh_"):
+            code = message
+        elif isinstance(error, (TimeoutError, socket.timeout)) or message == "ssh_timeout":
+            code = "ssh_timeout"
+        elif isinstance(error, (ConnectionRefusedError, ConnectionResetError, BrokenPipeError)):
+            code = "ssh_unreachable"
+        elif isinstance(error, OSError):
+            code = "ssh_unreachable"
+        else:
+            code = "ssh_failed"
+        detail = type(error).__name__
+        if message and not message.startswith("ssh_") and "password" not in message.lower():
+            detail = (detail + ": " + message)[:180]
+        print(json.dumps(response({"detail": detail}, error=code, status=400)))

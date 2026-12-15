@@ -15,9 +15,20 @@ $value = static function (mixed $data) use ($h, $escape): string {
 <div class="isp-detail-grid">
 <?php foreach (IspconfigWorkspace::groups($record) as $group=>$fields): ?>
 <section class="panel"><h2><?= $h('ic_group_'.$group) ?></h2><dl class="isp-field-list">
-<?php foreach ($fields as $field=>$data): $target = match ($field) { 'parent_domain_id'=>'websites', 'database_user_id','database_ro_user_id'=>'database_users', 'server_id'=>'servers', 'client_id'=>'clients', default=>null }; ?>
-<dt title="<?= $h(IspconfigFields::describe($entity,$field)['help']) ?>"><?= $label($field) ?> <span class="muted" aria-hidden="true">ⓘ</span></dt><dd><?php if ($target && is_scalar($data) && preg_match('/^[1-9][0-9]{0,9}$/D',(string)$data)): ?><a class="text-link" href="<?= $escape(View::url('ispconfig',['view'=>'detail','entity'=>$target,'id'=>$data])) ?>"><?= $value($data) ?> →</a>
-<?php elseif ($field === 'sys_groupid' && $entity !== 'clients' && is_scalar($data) && preg_match('/^[1-9][0-9]{0,9}$/D',(string)$data)): ?><a class="text-link" href="<?= $escape(View::url('ispconfig',['view'=>'detail','entity'=>'clients','group'=>$data])) ?>"><?= $h('ic_owner_group',['id'=>$data]) ?> →</a>
+<?php foreach ($fields as $field=>$data): $target = match ($field) { 'parent_domain_id'=>'websites', 'database_user_id','database_ro_user_id'=>'database_users', 'server_id'=>'servers', 'client_id'=>'clients', default=>null };
+$refId = is_scalar($data) ? (string)$data : '';
+$refLabel = match ($field) {
+    'parent_domain_id' => $labels['websites'][$refId] ?? null,
+    'database_user_id','database_ro_user_id' => $labels['databaseUsers'][$refId] ?? null,
+    'server_id' => $labels['servers'][$refId] ?? null,
+    'client_id' => $labels['clients'][$refId] ?? null,
+    default => null,
+};
+$owner = ($field === 'sys_groupid' && $entity !== 'clients' && preg_match('/^[1-9][0-9]{0,9}$/D', $refId)) ? ($labels['owners'][$refId] ?? null) : null;
+?>
+<dt title="<?= $h(IspconfigFields::describe($entity,$field)['help']) ?>"><?= $label($field) ?> <span class="muted" aria-hidden="true">ⓘ</span></dt><dd><?php if ($target && preg_match('/^[1-9][0-9]{0,9}$/D',$refId)): ?><a class="text-link" href="<?= $escape(View::url('ispconfig',['view'=>'detail','entity'=>$target,'id'=>$refId])) ?>"><?= $escape($refLabel ?? $refId) ?> →</a>
+<?php elseif (is_array($owner)): ?><a class="text-link" href="<?= $escape(View::url('ispconfig',['view'=>'detail','entity'=>'clients','id'=>$owner['id']])) ?>"><?= $escape($owner['label']) ?> →</a>
+<?php elseif ($field === 'sys_groupid' && $entity !== 'clients' && preg_match('/^[1-9][0-9]{0,9}$/D',$refId)): ?><a class="text-link" href="<?= $escape(View::url('ispconfig',['view'=>'detail','entity'=>'clients','group'=>$refId])) ?>"><?= $h('ic_owner_group',['id'=>$refId]) ?> →</a>
 <?php elseif (in_array($field,['active','locked','canceled','ssi','ssl','ssl_letsencrypt','cgi','suexec','remote_access','dkim','local_delivery','rewrite_to_https'],true) && in_array($data,['y','Y','n','N'],true)): ?><?= $h(in_array($data,['y','Y'],true)?'enabled':'disabled') ?>
 <?php elseif (is_array($data) || (is_string($data) && (strlen($data)>180 || str_contains($data,"\n")))): ?><details><summary><?= $h('ic_expand_value') ?></summary><pre><?= $value($data) ?></pre></details>
 <?php else: ?><?= $value($data) ?><?php endif ?></dd>

@@ -1,5 +1,6 @@
 {
   "id": "docker",
+  "summary_key": "summary_docker",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,91 @@
       "hostname_prefix": "docker"
     }
   },
-  "prerequisites": ["prereq_linux", "prereq_docker_group"],
-  "ports": ["2375", "2376"],
-  "packages": ["pkg_docker_engine"],
-  "config_steps": ["step_docker_install", "step_docker_socket", "step_docker_tcp_tls", "step_docker_multi"],
-  "smf_auth_fields": [],
-  "links": [
-    {"anchor": "docker", "label_key": "doc_section"}
-  ],
-  "notes": ["note_docker_multi", "note_docker_vs_portainer"]
+  "links": [{"anchor": "docker", "label_key": "doc_section"}],
+  "notes": ["note_docker_multi", "note_docker_vs_portainer"],
+  "variants": [
+    {
+      "id": "unix_socket",
+      "label_key": "variant_docker_socket",
+      "description_key": "variant_docker_socket_help",
+      "purpose_key": "purpose_docker_socket",
+      "software": [
+        {"name_key": "sw_docker_engine", "role_key": "sw_role_required", "systems": ["debian", "ubuntu", "rhel"]}
+      ],
+      "commands": [
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install",
+          "shell": "sudo apt-get update\nsudo apt-get install -y ca-certificates curl\nsudo install -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/debian/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable\" | sudo tee /etc/apt/sources.list.d/docker.list\nsudo apt-get update\nsudo apt-get install -y docker-ce docker-ce-cli containerd.io"
+        },
+        {
+          "os": "ubuntu",
+          "title_key": "cmd_title_install",
+          "shell": "sudo apt-get update\nsudo apt-get install -y ca-certificates curl\nsudo install -m 0755 -d /etc/apt/keyrings\ncurl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg\necho \"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable\" | sudo tee /etc/apt/sources.list.d/docker.list\nsudo apt-get update\nsudo apt-get install -y docker-ce docker-ce-cli containerd.io"
+        },
+        {
+          "os": "rhel",
+          "title_key": "cmd_title_install",
+          "shell": "sudo dnf -y install dnf-plugins-core\nsudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo\nsudo dnf install -y docker-ce docker-ce-cli containerd.io\nsudo systemctl enable --now docker"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_docker_enable_title",
+          "body_key": "step_docker_enable_body",
+          "commands": [
+            {"os": "unix", "title_key": "cmd_title_enable", "shell": "sudo systemctl enable --now docker\nsudo usermod -aG docker \"$USER\"\ndocker info"}
+          ]
+        },
+        {
+          "title_key": "step_docker_socket_smf_title",
+          "body_key": "step_docker_socket_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": [],
+      "smf_auth_fields": [],
+      "smf_hint_key": "hint_docker_socket_smf",
+      "notes": ["note_docker_vs_portainer"]
+    },
+    {
+      "id": "tcp_tls",
+      "label_key": "variant_docker_tls",
+      "description_key": "variant_docker_tls_help",
+      "purpose_key": "purpose_docker_tls",
+      "software": [
+        {"name_key": "sw_docker_engine", "role_key": "sw_role_required", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_openssl", "role_key": "sw_role_dependency", "systems": ["unix"]}
+      ],
+      "commands": [
+        {
+          "os": "unix",
+          "title_key": "cmd_title_tls_hint",
+          "shell": "# TLS-Zertifikate für den Docker-Daemon erstellen (CA + Server + Client),\n# dann daemon.json mit \"hosts\": [\"unix://\", \"tcp://0.0.0.0:2376\"] und tls*-Pfaden.\n# Offizielle Anleitung: https://docs.docker.com/engine/security/protect-access/"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_docker_tls_daemon_title",
+          "body_key": "step_docker_tls_daemon_body",
+          "commands": [
+            {
+              "os": "unix",
+              "title_key": "cmd_title_firewall",
+              "shell": "sudo ufw allow 2376/tcp || true\nsudo systemctl restart docker"
+            }
+          ]
+        },
+        {
+          "title_key": "step_docker_tls_smf_title",
+          "body_key": "step_docker_tls_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["2376"],
+      "smf_auth_fields": ["ca_bundle", "client_cert", "client_key"],
+      "smf_hint_key": "hint_docker_tls_smf",
+      "notes": ["note_docker_multi", "note_docker_vs_portainer"]
+    }
+  ]
 }

@@ -23,6 +23,7 @@ final class IspconfigWorkspace
         'mailboxes' => ['method'=>'mail_user_get', 'id'=>'mailuser_id'],
         'forwards' => ['method'=>'mail_forward_get', 'id'=>'forwarding_id'],
         'zones' => ['method'=>'dns_zone_get', 'id'=>'id'],
+        'cron' => ['method'=>'sites_cron_get', 'id'=>'id'],
         'servers' => ['method'=>'server_get_all', 'id'=>'server_id'],
     ];
     private const PAGE_SIZE = 25;
@@ -120,10 +121,88 @@ final class IspconfigWorkspace
             'databases' => ['database_name'], 'database_users' => ['database_user'],
             'mailboxes' => ['email','login'], 'forwards' => ['source'],
             'servers' => ['server_name'], 'zones' => ['origin'],
+            'cron' => ['command','name'],
             default => ['domain','username','name'],
         };
         foreach ($fields as $field) if (isset($row[$field]) && is_scalar($row[$field]) && (string)$row[$field] !== '') return (string)$row[$field];
         return '#' . ($row[self::ENTITIES[$entity]['id']] ?? '');
+    }
+
+    /**
+     * Resolve FK ids to human labels for lists/details.
+     * Owners are looked up by sys_groupid via client_get_by_groupid (cached).
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return array{servers:array<string,string>,websites:array<string,string>,clients:array<string,string>,databaseUsers:array<string,string>,owners:array<string,?array{label:string,id:string}>}
+     */
+    public static function labels(Provider $provider, array $rows = []): array
+    {
+        $map = static function (string $entity, string $idField) use ($provider): array {
+            $out = [];
+            $data = self::collection($provider, $entity);
+            if ($data['ok']) {
+                foreach ($data['rows'] as $row) {
+                    $out[(string)$row[$idField]] = self::title($entity, $row);
+                }
+            }
+            return $out;
+        };
+        $servers = $map('servers', 'server_id');
+        $websites = $map('websites', 'domain_id');
+        $clients = $map('clients', 'client_id');
+        $databaseUsers = $map('database_users', 'database_user_id');
+        $owners = [];
+        $groups = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $gid = (string)($row['sys_groupid'] ?? '');
+            if ($gid !== '' && preg_match('/^[1-9][0-9]{0,9}$/D', $gid) && (int)$gid > 1) {
+                $groups[$gid] = true;
+            }
+        }
+        foreach (array_keys($groups) as $gid) {
+            try {
+                $client = ReadCache::remember('ispconfig:group-client:' . $gid, static function () use ($provider, $gid): array {
+                    $row = self::data($provider->rpc('client_get_by_groupid', ['group_id' => (int)$gid]));
+                    if (!is_array($row) || !isset($row['client_id'])) {
+                        throw new RuntimeException('ic_owner_unavailable');
+                    }
+                    return self::sanitize($row);
+                });
+                $cid = (string)$client['client_id'];
+                $owners[$gid] = ['label' => $clients[$cid] ?? self::title('clients', $client), 'id' => $cid];
+            } catch (\Throwable) {
+                $owners[$gid] = null;
+            }
+        }
+        return ['servers' => $servers, 'websites' => $websites, 'clients' => $clients, 'databaseUsers' => $databaseUsers, 'owners' => $owners];
+    }
+
+    /** Prefer website domain, otherwise owning customer name; never invent values. */
+    public static function assignment(array $labels, string $entity, array $row): ?array
+    {
+        $parent = (string)($row['parent_domain_id'] ?? '');
+        if ($parent !== '' && $parent !== '0' && preg_match('/^[1-9][0-9]{0,9}$/D', $parent)) {
+            return [
+                'entity' => 'websites',
+                'id' => $parent,
+                'label' => $labels['websites'][$parent] ?? ('#' . $parent),
+            ];
+        }
+        if ($entity === 'clients') {
+            return null;
+        }
+        $gid = (string)($row['sys_groupid'] ?? '');
+        if ($gid !== '' && preg_match('/^[1-9][0-9]{0,9}$/D', $gid) && (int)$gid > 1) {
+            $owner = $labels['owners'][$gid] ?? null;
+            if (is_array($owner)) {
+                return ['entity' => 'clients', 'id' => $owner['id'], 'label' => $owner['label']];
+            }
+            return ['entity' => 'clients', 'group' => $gid, 'label' => '#' . $gid];
+        }
+        return null;
     }
 
     /** Search the complete bounded read model before slicing; deterministic pages. */
@@ -238,8 +317,18 @@ final class IspconfigWorkspace
         $size=filter_var($_GET['size']??25,FILTER_VALIDATE_INT);$size=in_array($size,[25,50,100],true)?$size:25;
         $source=null;$sourceRecord=null;
         $total = 0;
+        $overview = null;
+        $labels = ['servers'=>[],'websites'=>[],'clients'=>[],'databaseUsers'=>[],'owners'=>[]];
+        $pagination = ['rows'=>[],'total'=>0,'page'=>0,'size'=>$size,'pages'=>1,'search'=>$search];
         try {
-            if ($view === 'detail') {
+            if ($view === '') {
+                $counts = [];
+                foreach (['websites', 'clients', 'mailboxes', 'databases', 'mail_domains', 'zones', 'cron'] as $kind) {
+                    $cached = self::collection($provider, $kind);
+                    $counts[$kind] = ($cached['ok'] ?? false) ? count($cached['rows'] ?? []) : null;
+                }
+                $overview = ['ok' => true, 'counts' => $counts];
+            } elseif ($view === 'detail') {
                 if (isset($_GET['group'])) {
                     if ($entity !== 'clients') throw new RuntimeException('ic_invalid_target');
                     $group = self::validId($_GET['group']);
@@ -252,6 +341,15 @@ final class IspconfigWorkspace
                 $related = self::related($provider, $entity, $record);
                 if ($entity === 'zones') $records = self::records($provider, (string)$record['id']);
                 if (in_array($entity, ['websites','servers'], true) && !empty($record['server_id'])) $versions = self::phpVersions($provider, (string)$record['server_id']);
+                $labelRows = [$record];
+                foreach ($related as $resource) {
+                    if (($resource['ok'] ?? false) && is_array($resource['rows'] ?? null)) {
+                        foreach (array_slice($resource['rows'], 0, 100) as $row) {
+                            $labelRows[] = $row;
+                        }
+                    }
+                }
+                $labels = self::labels($provider, $labelRows);
             } elseif ($view !== 'logs') {
                 if(isset($_GET['related_from'])||isset($_GET['related_id'])){
                     $source=$_GET['related_from']??'';
@@ -261,6 +359,7 @@ final class IspconfigWorkspace
                 }else $result = self::collection($provider, $entity);
                 $pagination=self::paginate($entity,$result['rows'],$search,$page,$size);
                 $result['rows']=$pagination['rows'];$total=$pagination['total'];$page=$pagination['page'];
+                $labels = self::labels($provider, $pagination['rows']);
             }
         } catch (\Throwable $exception) {
             $error = in_array($exception->getMessage(), ['ic_invalid_target','ic_not_found','ic_owner_unavailable'], true) ? $exception->getMessage() : 'ic_read_failed';

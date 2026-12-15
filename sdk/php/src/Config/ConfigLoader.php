@@ -8,6 +8,8 @@ use Smf\Sdk\Registry\ProviderRegistry;
 
 final class ConfigLoader
 {
+    public const INSTANCE_ID_PATTERN = '/^[a-z][a-z0-9-]{0,31}$/D';
+
     public static function read(string $path): array
     {
         $json = @file_get_contents($path);
@@ -26,19 +28,126 @@ final class ConfigLoader
         return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
     }
 
+    public static function isInstanceId(string $id): bool
+    {
+        return preg_match(self::INSTANCE_ID_PATTERN, $id) === 1;
+    }
+
+    public static function runtimeKey(string $type, string $instance): string
+    {
+        return $type . ':' . $instance;
+    }
+
+    /** @return array{type:string,instance:string}|null */
+    public static function splitRuntimeKey(string $key): ?array
+    {
+        if (!str_contains($key, ':')) {
+            return null;
+        }
+        [$type, $instance] = explode(':', $key, 2);
+        if ($type === '' || $instance === '' || !isset(ProviderRegistry::CLASSES[$type]) || !self::isInstanceId($instance)) {
+            return null;
+        }
+        return ['type' => $type, 'instance' => $instance];
+    }
+
+    public static function providerType(string $key): string
+    {
+        return self::splitRuntimeKey($key)['type'] ?? $key;
+    }
+
+    public static function instanceId(string $key): string
+    {
+        return self::splitRuntimeKey($key)['instance'] ?? 'default';
+    }
+
+    /**
+     * Legacy single-object entries become instances.default (one release compatibility).
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    public static function normalize(array $config): array
+    {
+        $providers = $config['providers'] ?? null;
+        if (!is_array($providers)) {
+            throw new InvalidArgumentException('providers must be an object');
+        }
+        foreach ($providers as $type => $entry) {
+            if (!is_string($type) || !isset(ProviderRegistry::CLASSES[$type])) {
+                throw new InvalidArgumentException("Invalid provider entry: $type");
+            }
+            if (!is_array($entry)) {
+                throw new InvalidArgumentException("Invalid provider entry: $type");
+            }
+            if (isset($entry['instances']) && is_array($entry['instances'])) {
+                continue;
+            }
+            if (!array_key_exists('enabled', $entry) || !is_bool($entry['enabled'])) {
+                throw new InvalidArgumentException("Invalid provider entry: $type");
+            }
+            $instance = $entry;
+            if (!isset($instance['display_name']) || !is_string($instance['display_name']) || $instance['display_name'] === '') {
+                $instance['display_name'] = self::defaultDisplayName($type);
+            }
+            $providers[$type] = ['instances' => ['default' => $instance]];
+        }
+        $config['providers'] = $providers;
+        return $config;
+    }
+
+    public static function defaultDisplayName(string $type): string
+    {
+        return match ($type) {
+            'proxmox' => 'Proxmox',
+            'ispconfig' => 'ISPConfig',
+            'opengamepanel' => 'OpenGamePanel',
+            'ovh' => 'OVH',
+            'opensearch' => 'OpenSearch',
+            'nextcloud' => 'Nextcloud',
+            'docker' => 'Docker',
+            'portainer' => 'Portainer',
+            'letsencrypt' => 'Let\'s Encrypt',
+            default => $type,
+        };
+    }
+
+    /**
+     * @return array<string, array<string, mixed>> runtime key → validated settings (+ display_name, _provider_type, _instance_id)
+     */
     public static function enabled(array $config): array
     {
+        $config = self::normalize($config);
         $enabled = [];
-        foreach ($config['providers'] ?? [] as $id => $settings) {
-            if (!isset(ProviderRegistry::CLASSES[$id]) || !is_array($settings) || !is_bool($settings['enabled'] ?? null)) {
-                throw new InvalidArgumentException("Invalid provider entry: $id");
+        foreach ($config['providers'] as $type => $wrapper) {
+            if (!isset(ProviderRegistry::CLASSES[$type]) || !is_array($wrapper) || !is_array($wrapper['instances'] ?? null)) {
+                throw new InvalidArgumentException("Invalid provider entry: $type");
             }
-            if ($settings['enabled']) {
-                try {
-                    $enabled[$id] = self::validate($id, $settings);
-                } catch (InvalidArgumentException $exception) {
-                    throw new InvalidArgumentException("$id: " . $exception->getMessage(), previous: $exception);
+            if ($wrapper['instances'] === []) {
+                throw new InvalidArgumentException("Invalid provider entry: $type");
+            }
+            foreach ($wrapper['instances'] as $instanceId => $settings) {
+                if (!is_string($instanceId) || !self::isInstanceId($instanceId)) {
+                    throw new InvalidArgumentException("Invalid instance id: $type/$instanceId");
                 }
+                if (!is_array($settings) || !is_bool($settings['enabled'] ?? null)) {
+                    throw new InvalidArgumentException("Invalid provider entry: $type:$instanceId");
+                }
+                if (!$settings['enabled']) {
+                    continue;
+                }
+                $display = $settings['display_name'] ?? null;
+                if (!is_string($display) || $display === '' || mb_strlen($display) > 64) {
+                    throw new InvalidArgumentException("$type:$instanceId: display_name is required (max 64 characters)");
+                }
+                try {
+                    $validated = self::validate($type, $settings);
+                } catch (InvalidArgumentException $exception) {
+                    throw new InvalidArgumentException("$type:$instanceId: " . $exception->getMessage(), previous: $exception);
+                }
+                $validated['display_name'] = $display;
+                $validated['_provider_type'] = $type;
+                $validated['_instance_id'] = $instanceId;
+                $enabled[self::runtimeKey($type, $instanceId)] = $validated;
             }
         }
         return $enabled;
@@ -47,6 +156,7 @@ final class ConfigLoader
     public static function validate(string $id, array $settings): array
     {
         $settings = self::resolve($settings);
+        unset($settings['_provider_type'], $settings['_instance_id']);
         $protocol = $settings['protocol'] ?? match ($id) {
             'ispconfig' => 'json',
             'letsencrypt' => 'sentry',
@@ -54,16 +164,16 @@ final class ConfigLoader
         };
         $allowed = match ($id) {
             'ispconfig' => ['json', 'soap'],
-            'letsencrypt' => ['sentry', 'certbot'],
+            'letsencrypt' => ['sentry', 'certbot', 'ssh'],
             default => [''],
         };
         if (!in_array($protocol, $allowed, true)) {
             throw new InvalidArgumentException('Unsupported protocol');
         }
-        $local = $protocol === 'certbot';
+        $local = in_array($protocol, ['certbot', 'ssh'], true);
         if ($local) {
             foreach (['config_dir', 'archive_dir'] as $field) {
-                if (!is_string($settings[$field] ?? null) || !str_starts_with($settings[$field], '/')) {
+                if (!is_string($settings[$field] ?? null) || !self::absolutePath($settings[$field], $protocol === 'ssh')) {
                     throw new InvalidArgumentException("$field must be an absolute path");
                 }
             }
@@ -79,10 +189,14 @@ final class ConfigLoader
         $required = match ($id) {
             'proxmox' => ['token_id', 'token_secret'],
             'ispconfig', 'nextcloud' => ['username', 'password'],
-            'opengamepanel' => ['token'],
+            'opengamepanel' => ['username', 'password'],
             'ovh' => ['application_key', 'application_secret', 'consumer_key'],
             'portainer' => ['api_key'],
-            'letsencrypt' => $local ? [] : ['inventory_token'],
+            'letsencrypt' => match ($protocol) {
+                'certbot' => [],
+                'ssh' => ['host', 'username', 'fingerprint'],
+                default => ['inventory_token'],
+            },
             default => [],
         };
         $auth = $settings['auth'] ?? [];
@@ -94,8 +208,18 @@ final class ConfigLoader
                 throw new InvalidArgumentException("Missing auth.$name");
             }
         }
-        if (isset($auth['username']) !== isset($auth['password'])) {
-            throw new InvalidArgumentException('Both username and password are required');
+        if ($id === 'letsencrypt' && $protocol === 'ssh') {
+            if (!isset($auth['password']) && !isset($auth['private_key'])) {
+                throw new InvalidArgumentException('Missing auth.password or auth.private_key');
+            }
+            if (isset($auth['port']) && filter_var($auth['port'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) === false) {
+                throw new InvalidArgumentException('Invalid SSH port');
+            }
+        }
+        if ($id !== 'letsencrypt' || $protocol !== 'ssh') {
+            if (isset($auth['username']) !== isset($auth['password'])) {
+                throw new InvalidArgumentException('Both username and password are required');
+            }
         }
         $headers = $settings['headers'] ?? [];
         if (!is_array($headers) || array_filter($headers, static fn ($value) => !is_string($value))) {
@@ -124,6 +248,15 @@ final class ConfigLoader
             }
         }
         return $settings;
+    }
+
+    /** Remote SSH paths stay Unix; local certbot also accepts Windows drive paths. */
+    private static function absolutePath(string $path, bool $unixOnly): bool
+    {
+        if (str_starts_with($path, '/')) {
+            return true;
+        }
+        return !$unixOnly && PHP_OS_FAMILY === 'Windows' && preg_match('~^[A-Za-z]:[\\\\/]~', $path) === 1;
     }
 
     private static function resolve(mixed $value): mixed

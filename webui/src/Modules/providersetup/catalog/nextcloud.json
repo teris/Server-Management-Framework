@@ -1,5 +1,6 @@
 {
   "id": "nextcloud",
+  "summary_key": "summary_nextcloud",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,58 @@
       "hostname_prefix": "nextcloud"
     }
   },
-  "prerequisites": ["prereq_linux", "prereq_php_db"],
-  "ports": ["80", "443"],
-  "packages": ["pkg_nextcloud"],
-  "config_steps": ["step_nc_install", "step_nc_app_password", "step_nc_https"],
-  "smf_auth_fields": ["username", "password"],
-  "links": [
-    {"anchor": "nextcloud", "label_key": "doc_section"}
-  ],
-  "notes": []
+  "links": [{"anchor": "nextcloud", "label_key": "doc_section"}],
+  "notes": [],
+  "variants": [
+    {
+      "id": "snap_or_manual",
+      "label_key": "variant_nc_standard",
+      "description_key": "variant_nc_standard_help",
+      "purpose_key": "purpose_nc_standard",
+      "software": [
+        {"name_key": "sw_nextcloud", "role_key": "sw_role_required", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_php_fpm", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_mariadb", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_apache_nginx", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu", "rhel"]}
+      ],
+      "commands": [
+        {
+          "os": "ubuntu",
+          "title_key": "cmd_title_install",
+          "shell": "sudo snap install nextcloud\n# oder manuell: https://docs.nextcloud.com/server/latest/admin_manual/installation/"
+        },
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# Nextcloud manuell nach Admin-Manual installieren (Apache/Nginx + PHP-FPM + MariaDB):\n# https://docs.nextcloud.com/server/latest/admin_manual/installation/"
+        },
+        {
+          "os": "rhel",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# Nextcloud manuell nach Admin-Manual installieren:\n# https://docs.nextcloud.com/server/latest/admin_manual/installation/"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_nc_admin_title",
+          "body_key": "step_nc_admin_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_nc_app_pw_title",
+          "body_key": "step_nc_app_pw_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_nc_smf_title",
+          "body_key": "step_nc_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["80", "443"],
+      "smf_auth_fields": ["username", "password"],
+      "smf_hint_key": "hint_nc_smf",
+      "notes": []
+    }
+  ]
 }

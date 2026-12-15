@@ -1,0 +1,95 @@
+<?php
+declare(strict_types=1);
+
+namespace Smf\WebUi\Core;
+
+use Smf\Sdk\Config\ConfigLoader;
+use Smf\Sdk\Registry\ProviderRegistry;
+
+/** Resolve active provider instance for module routes and render the switcher. */
+final class InstanceContext
+{
+    /**
+     * @return array{instance:string,runtime_key:string,display_name:string,options:list<array{id:string,label:string}>}
+     */
+    public static function resolve(string $type, ProviderRegistry $registry): array
+    {
+        $requested = is_string($_GET['instance'] ?? null) ? $_GET['instance'] : null;
+        $active = ProviderInstances::resolveActive($type, $registry, $requested);
+        $options = [];
+        foreach ($registry->byType($type) as $runtimeKey => $_) {
+            $meta = $registry->meta($runtimeKey) ?? [
+                'instance' => ConfigLoader::instanceId($runtimeKey),
+                'display_name' => ConfigLoader::defaultDisplayName($type),
+            ];
+            $options[] = [
+                'id' => $meta['instance'],
+                'label' => $meta['display_name'],
+            ];
+        }
+        usort($options, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
+        if ($active === null) {
+            return [
+                'instance' => '',
+                'runtime_key' => '',
+                'display_name' => ConfigLoader::defaultDisplayName($type),
+                'options' => $options,
+            ];
+        }
+        $runtimeKey = ConfigLoader::runtimeKey($type, $active);
+        $meta = $registry->meta($runtimeKey);
+        return [
+            'instance' => $active,
+            'runtime_key' => $runtimeKey,
+            'display_name' => $meta['display_name'] ?? ConfigLoader::defaultDisplayName($type),
+            'options' => $options,
+        ];
+    }
+
+    /** HTML fragment: instance switcher (external JS). */
+    public static function switcherHtml(string $type, array $context): string
+    {
+        if (count($context['options']) <= 1) {
+            $label = View::escape($context['display_name'] ?: ConfigLoader::defaultDisplayName($type));
+            return '<p class="muted instance-switcher-single">' . View::t('instance') . ': <strong>' . $label . '</strong></p>';
+        }
+        $escape = View::escape(...);
+        $html = '<label class="instance-switcher">' . View::t('instance')
+            . '<select id="smf-instance-switcher" data-provider-type="' . $escape($type) . '">';
+        foreach ($context['options'] as $option) {
+            $selected = $option['id'] === ($context['instance'] ?? '') ? ' selected' : '';
+            $html .= '<option value="' . $escape($option['id']) . '"' . $selected . '>'
+                . $escape($option['label']) . '</option>';
+        }
+        $html .= '</select></label>';
+        return $html;
+    }
+
+    /**
+     * Expand type-keyed modules into dashboard cards (one per enabled instance).
+     * @param array<string, array<string, mixed>> $modules
+     * @return array<string, array<string, mixed>>
+     */
+    public static function dashboardCards(array $modules, ProviderRegistry $registry): array
+    {
+        $cards = [];
+        foreach ($registry->all() as $runtimeKey => $_) {
+            $type = ConfigLoader::providerType($runtimeKey);
+            if (!isset($modules[$type])) {
+                continue;
+            }
+            $meta = $registry->meta($runtimeKey) ?? [
+                'instance' => ConfigLoader::instanceId($runtimeKey),
+                'display_name' => ConfigLoader::defaultDisplayName($type),
+            ];
+            $cards[$runtimeKey] = $modules[$type] + [
+                'runtime_key' => $runtimeKey,
+                'provider_type' => $type,
+                'instance_id' => $meta['instance'],
+                'display_name' => $meta['display_name'],
+                'language_module' => $modules[$type]['language_module'] ?? $type,
+            ];
+        }
+        return $cards;
+    }
+}

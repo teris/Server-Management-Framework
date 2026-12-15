@@ -65,6 +65,18 @@
   <nc_tab_overview>Überblick</nc_tab_overview>
   <nc_tab_users>Benutzer</nc_tab_users>
   <nc_tab_groups>Gruppen</nc_tab_groups>
+  <nc_tab_apps>Apps</nc_tab_apps>
+  <nc_apps_empty>Keine Apps für diesen Zugang sichtbar.</nc_apps_empty>
+  <home_action_enable_user>Benutzer aktivieren</home_action_enable_user>
+  <home_action_disable_user>Benutzer deaktivieren</home_action_disable_user>
+  <home_action_enable_app>App aktivieren</home_action_enable_app>
+  <home_action_disable_app>App deaktivieren</home_action_disable_app>
+  <home_confirm_help>Prüfe Ziel und Aktion, bestätige ausdrücklich und führe erst dann aus.</home_confirm_help>
+  <operation_enable_user>Benutzer aktivieren</operation_enable_user>
+  <operation_disable_user>Benutzer deaktivieren</operation_disable_user>
+  <operation_get_user_groups>Benutzergruppen anzeigen</operation_get_user_groups>
+  <operation_get_apps_status>App-Status anzeigen</operation_get_apps_status>
+  <operation_capabilities>Capabilities anzeigen</operation_capabilities>
   <nc_scope_help>Die sichtbaren Daten hängen von der Nextcloud-Rolle, delegierten Gruppen und den Freigaben des API-Zugangs ab. Prüfe diese im Zielsystem. Andere Tabs bleiben unabhängig verfügbar.</nc_scope_help>
   <nc_auth_failed>Nextcloud lehnt die Anmeldung ab. Prüfe Benutzer und App-Passwort unter Verbindungen.</nc_auth_failed>
   <nc_connection_failed>Nextcloud konnte diese Abfrage nicht erfolgreich beantworten. Prüfe Verbindung, Freigaben und Verfügbarkeit.</nc_connection_failed>

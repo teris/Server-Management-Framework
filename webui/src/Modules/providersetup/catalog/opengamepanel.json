@@ -1,5 +1,6 @@
 {
   "id": "opengamepanel",
+  "summary_key": "summary_ogp",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,53 @@
       "hostname_prefix": "ogp"
     }
   },
-  "prerequisites": ["prereq_linux", "prereq_mysql"],
-  "ports": ["80", "443"],
-  "packages": ["pkg_ogp"],
-  "config_steps": ["step_ogp_install", "step_ogp_token", "step_ogp_bridge"],
-  "smf_auth_fields": ["token", "bridge_key"],
-  "links": [
-    {"anchor": "opengamepanel", "label_key": "doc_section"}
-  ],
-  "notes": []
+  "links": [{"anchor": "opengamepanel", "label_key": "doc_section"}],
+  "notes": [],
+  "variants": [
+    {
+      "id": "panel_agent",
+      "label_key": "variant_ogp_panel",
+      "description_key": "variant_ogp_panel_help",
+      "purpose_key": "purpose_ogp_panel",
+      "software": [
+        {"name_key": "sw_ogp_panel", "role_key": "sw_role_required", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_ogp_agent", "role_key": "sw_role_required", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_mariadb", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_apache_nginx", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu"]}
+      ],
+      "commands": [
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# Offizielle OGP-Installationsskripte für Panel und Agent:\n# https://github.com/OpenGamePanel/OGP-Website\n# https://github.com/OpenGamePanel/OGP-Agent-Linux"
+        },
+        {
+          "os": "ubuntu",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# Offizielle OGP-Installationsskripte für Panel und Agent:\n# https://github.com/OpenGamePanel/OGP-Website\n# https://github.com/OpenGamePanel/OGP-Agent-Linux"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_ogp_panel_title",
+          "body_key": "step_ogp_panel_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_ogp_token_title",
+          "body_key": "step_ogp_token_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_ogp_smf_title",
+          "body_key": "step_ogp_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["80", "443"],
+      "smf_auth_fields": ["username", "password", "token", "bridge_key"],
+      "smf_hint_key": "hint_ogp_smf",
+      "notes": []
+    }
+  ]
 }

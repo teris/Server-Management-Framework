@@ -2,11 +2,20 @@
 <translations>
   <module_title>Let's Encrypt / Certbot</module_title>
   <module_description>Certificates and renewal jobs.</module_description>
-  <workspace_description>Certificate inventory and guided renew, archive and delete via the PHP SDK.</workspace_description>
-  <home_quick_actions>Common actions</home_quick_actions>
-  <home_le_help>Renew, archive and delete use typed SDK methods. Writes require confirmation.</home_le_help>
-  <home_confirm_help>Review the target and action. Writes require confirmation and CSRF.</home_confirm_help>
+  <workspace_description>Certificate inventory with expiry warnings and guided renew, archive and delete via the PHP SDK.</workspace_description>
+  <home_quick_actions>Actions</home_quick_actions>
+  <home_le_help>Warning levels: ≤7 days critical, ≤14 warning, ≤30 soon. Renew/archive/delete require confirmation; secrets never enter the audit log.</home_le_help>
+  <home_confirm_help>Review target and action. Writes need confirmation and CSRF.</home_confirm_help>
   <home_renewal_jobs>Renewal jobs</home_renewal_jobs>
+  <home_le_expiring>Expiring soon</home_le_expiring>
+  <home_le_calendar>Expiry calendar</home_le_calendar>
+  <home_le_calendar_alert>{count} certificate(s) expire within 30 days — please review.</home_le_calendar_alert>
+  <home_le_expires>Expires</home_le_expires>
+  <home_le_days_left>Days</home_le_days_left>
+  <home_protocol_title>Binding protocol</home_protocol_title>
+  <home_protocol_certbot>protocol=certbot: local Certbot on the WebUI host, absolute config_dir/archive_dir, no tokens. Inventory from certbot certificates.</home_protocol_certbot>
+  <home_protocol_ssh>protocol=ssh: Certbot on the remote host over SSH (fingerprint/TOFU). Same Certbot commands; paths refer to the remote host.</home_protocol_ssh>
+  <home_protocol_sentry>protocol=sentry: remote inventory/renewal API with inventory_token; control_token for protected renewals.</home_protocol_sentry>
   <home_certificate_id>Certificate ID</home_certificate_id>
   <home_certificate_name>Certificate name</home_certificate_name>
   <home_dry_run>Dry run</home_dry_run>

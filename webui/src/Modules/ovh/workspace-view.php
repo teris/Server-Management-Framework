@@ -29,42 +29,94 @@ $tabs = ['overview' => 'ovh_tab_overview', 'vps' => 'ovh_tab_vps', 'dedicated' =
 <a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'dedicated'])) ?>"><?= $t('ovh_tab_dedicated') ?></a>
 <a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'domains'])) ?>"><?= $t('ovh_tab_domains') ?></a>
 <a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'ips'])) ?>"><?= $t('ovh_tab_ips') ?></a>
-</div></section>
+</div>
+<p class="muted"><?= $t('ovh_order_services_hint') ?></p>
+</section>
 <?php elseif ($view === 'vps'): ?>
 <?php if ($detail): ?>
 <section class="panel"><div class="section-heading"><h2><?= $escape($detail['name']) ?></h2><span class="badge"><?= $escape($detail['state'] ?: '—') ?></span></div>
-<dl class="review-list"><dt><?= $core('identifier') ?></dt><dd><code><?= $escape($detail['id']) ?></code></dd></dl>
-<div class="form-actions"><?php if ($canWrite): ?><a class="button" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'reboot_vps', 'service' => $detail['id']])) ?>"><?= $t('ovh_action_reboot_vps') ?></a><?php else: ?><button class="secondary" disabled title="<?= $core(ActionPolicy::readOnly() ? 'read_only_notice' : 'action_forbidden') ?>"><?= $t('ovh_action_reboot_vps') ?></button><?php endif ?>
-<a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'vps'])) ?>"><?= $core('back') ?></a></div></section>
+<dl class="review-list">
+<dt><?= $core('identifier') ?></dt><dd><code><?= $escape($detail['id']) ?></code></dd>
+<?php if ($detail['model'] !== ''): ?><dt><?= $t('ovh_model') ?></dt><dd><?= $escape($detail['model']) ?></dd><?php endif ?>
+<?php if ($detail['zone'] !== ''): ?><dt><?= $t('ovh_zone_location') ?></dt><dd><?= $escape($detail['zone']) ?></dd><?php endif ?>
+<?php if ($detail['os'] !== ''): ?><dt><?= $t('ovh_os') ?></dt><dd><?= $escape($detail['os']) ?></dd><?php endif ?>
+<?php if ($detail['memory'] !== null): ?><dt><?= $t('ovh_memory') ?></dt><dd><?= (int) $detail['memory'] ?> MB</dd><?php endif ?>
+<?php if ($detail['vcore'] !== null): ?><dt><?= $t('ovh_vcores') ?></dt><dd><?= (int) $detail['vcore'] ?></dd><?php endif ?>
+<?php if ($detail['ips'] !== []): ?><dt><?= $t('ovh_ip_addresses') ?></dt><dd><?php foreach ($detail['ips'] as $addr): ?><code><?= $escape($addr) ?></code> <?php endforeach ?></dd><?php elseif ($detail['ip'] !== ''): ?><dt><?= $t('ovh_ip_address') ?></dt><dd><code><?= $escape($detail['ip']) ?></code></dd><?php endif ?>
+</dl>
+<div class="form-actions"><?php if ($canWrite): ?><a class="button danger" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'reboot_vps', 'service' => $detail['id']])) ?>"><?= $t('ovh_action_reboot_vps') ?></a><?php else: ?><button class="secondary" disabled title="<?= $core(ActionPolicy::readOnly() ? 'read_only_notice' : 'action_forbidden') ?>"><?= $t('ovh_action_reboot_vps') ?></button><?php endif ?>
+<a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'vps'])) ?>"><?= $core('back') ?></a></div>
+<p class="muted"><?= $t('ovh_rescue_docs_hint') ?></p>
+</section>
 <?php else: ?>
 <section class="panel"><div class="section-heading"><h2><?= $t('ovh_tab_vps') ?></h2></div>
-<div class="table-wrap"><table><thead><tr><th><?= $core('name') ?></th><th></th></tr></thead><tbody>
-<?php foreach ($snapshot['vps'] as $name): ?><tr><td><code><?= $escape($name) ?></code></td><td><a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'vps', 'service' => $name])) ?>"><?= $core('details') ?> →</a></td></tr><?php endforeach ?>
-</tbody></table></div><?php if (!$snapshot['vps']): ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?></section>
+<p class="muted"><?= $t('ovh_order_services_hint') ?></p>
+<div class="table-wrap"><table class="table-mobile-cards"><thead><tr><th><?= $core('name') ?></th><th><?= $core('state') ?></th><th><?= $t('ovh_ip_address') ?></th><th><?= $t('ovh_model') ?></th><th><?= $core('identifier') ?></th><th></th></tr></thead><tbody>
+<?php foreach (($catalog['vps'] ?? []) as $row): ?><tr>
+<td data-label="<?= $escape($core('name')) ?>"><strong><?= $escape($row['name'] !== '' ? $row['name'] : $row['id']) ?></strong></td>
+<td data-label="<?= $escape($core('state')) ?>"><span class="badge"><?= $escape($row['state'] ?: '—') ?></span></td>
+<td data-label="<?= $escape($t('ovh_ip_address')) ?>"><?= $row['ip'] !== '' ? '<code>'.$escape($row['ip']).'</code>' : '—' ?></td>
+<td data-label="<?= $escape($t('ovh_model')) ?>"><?= $escape($row['model'] ?: '—') ?></td>
+<td data-label="<?= $escape($core('identifier')) ?>"><code class="muted"><?= $escape($row['id']) ?></code></td>
+<td data-label="<?= $escape($core('details')) ?>"><a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'vps', 'service' => $row['id']])) ?>"><?= $core('details') ?> →</a></td>
+</tr><?php endforeach ?>
+</tbody></table></div><?php if (!($catalog['vps'] ?? [])): ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?></section>
 <?php endif ?>
 <?php elseif ($view === 'dedicated'): ?>
 <?php if ($detail): ?>
 <section class="panel"><div class="section-heading"><h2><?= $escape($detail['name']) ?></h2><span class="badge"><?= $escape($detail['state'] ?: '—') ?></span></div>
-<dl class="review-list"><dt><?= $core('identifier') ?></dt><dd><code><?= $escape($detail['id']) ?></code></dd></dl>
-<div class="form-actions"><?php if ($canWrite): ?><a class="button" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'reboot_dedicated', 'service' => $detail['id']])) ?>"><?= $t('ovh_action_reboot_dedicated') ?></a><?php else: ?><button class="secondary" disabled><?= $t('ovh_action_reboot_dedicated') ?></button><?php endif ?>
-<a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'dedicated'])) ?>"><?= $core('back') ?></a></div></section>
+<dl class="review-list">
+<dt><?= $core('identifier') ?></dt><dd><code><?= $escape($detail['id']) ?></code></dd>
+<?php if ($detail['model'] !== ''): ?><dt><?= $t('ovh_model') ?></dt><dd><?= $escape($detail['model']) ?></dd><?php endif ?>
+<?php if ($detail['zone'] !== ''): ?><dt><?= $t('ovh_datacenter') ?></dt><dd><?= $escape($detail['zone']) ?></dd><?php endif ?>
+<?php if ($detail['os'] !== ''): ?><dt><?= $t('ovh_os') ?></dt><dd><?= $escape($detail['os']) ?></dd><?php endif ?>
+<?php if (!empty($detail['hardware']['cpu'])): ?><dt><?= $t('ovh_cpu') ?></dt><dd><?= $escape((string) $detail['hardware']['cpu']) ?><?php
+    $hwBits = [];
+    if ($detail['hardware']['cores'] !== null) {
+        $hwBits[] = (int) $detail['hardware']['cores'] . ' ' . $t('ovh_cores');
+    }
+    if ($detail['hardware']['threads'] !== null) {
+        $hwBits[] = (int) $detail['hardware']['threads'] . ' ' . $t('ovh_threads');
+    }
+    echo $hwBits !== [] ? ' (' . $escape(implode(' / ', $hwBits)) . ')' : '';
+?></dd><?php endif ?>
+<?php if (($detail['hardware']['memory_mb'] ?? null) !== null): ?><dt><?= $t('ovh_memory') ?></dt><dd><?= (int) $detail['hardware']['memory_mb'] ?> MB</dd><?php endif ?>
+<?php if ($detail['link_speed'] !== null): ?><dt><?= $t('ovh_link_speed') ?></dt><dd><?= (int) $detail['link_speed'] ?> Mbps</dd><?php endif ?>
+<?php if ($detail['ips'] !== []): ?><dt><?= $t('ovh_ip_addresses') ?></dt><dd><?php foreach ($detail['ips'] as $addr): ?><code><?= $escape($addr) ?></code> <?php endforeach ?></dd><?php endif ?>
+<?php if ($detail['gateway'] !== ''): ?><dt><?= $t('ovh_gateway') ?></dt><dd><code><?= $escape($detail['gateway']) ?></code></dd><?php endif ?>
+<?php if ($detail['reverse'] !== ''): ?><dt><?= $t('ovh_reverse') ?></dt><dd><code><?= $escape($detail['reverse']) ?></code></dd><?php endif ?>
+<?php if ($detail['monitoring'] !== null): ?><dt><?= $t('ovh_monitoring') ?></dt><dd><?= $t($detail['monitoring'] ? 'ovh_yes' : 'ovh_no') ?></dd><?php endif ?>
+</dl>
+<div class="form-actions"><?php if ($canWrite): ?><a class="button danger" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'reboot_dedicated', 'service' => $detail['id']])) ?>"><?= $t('ovh_action_reboot_dedicated') ?></a><?php else: ?><button class="secondary" disabled><?= $t('ovh_action_reboot_dedicated') ?></button><?php endif ?>
+<a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'dedicated'])) ?>"><?= $core('back') ?></a></div>
+<p class="muted"><?= $t('ovh_rescue_docs_hint') ?></p>
+</section>
 <section class="panel"><div class="section-heading"><h2><?= $t('ovh_virtual_macs') ?></h2></div>
 <?php if ($virtualMacs): ?><ul><?php foreach ($virtualMacs as $mac): ?><li><code><?= $escape($mac) ?></code></li><?php endforeach ?></ul><?php else: ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?>
 <?php if ($canWrite): ?>
 <form class="form-grid" method="get" action="?"><input type="hidden" name="route" value="ovh"><input type="hidden" name="view" value="action"><input type="hidden" name="action" value="create_virtual_mac"><input type="hidden" name="service" value="<?= $escape($detail['id']) ?>">
-<label><?= $t('ovh_virtual_address') ?><input name="virtualAddress" required maxlength="64"></label>
+<label><?= $t('ovh_virtual_address') ?><input name="virtualAddress" required maxlength="64" list="ovh-detail-ips"></label>
 <label><?= $t('ovh_mac_type') ?><input name="type" value="ovh" maxlength="32"></label>
 <button><?= $t('ovh_action_create_virtual_mac') ?></button></form>
 <form class="form-grid" method="get" action="?"><input type="hidden" name="route" value="ovh"><input type="hidden" name="view" value="action"><input type="hidden" name="action" value="delete_virtual_mac"><input type="hidden" name="service" value="<?= $escape($detail['id']) ?>">
 <label><?= $t('ovh_mac') ?><input name="mac" required maxlength="64"></label>
-<label><?= $t('ovh_virtual_address') ?><input name="ip" required maxlength="64"></label>
+<label><?= $t('ovh_virtual_address') ?><input name="ip" required maxlength="64" list="ovh-detail-ips"></label>
 <button class="danger"><?= $t('ovh_action_delete_virtual_mac') ?></button></form>
+<datalist id="ovh-detail-ips"><?php foreach ($detail['ips'] as $addr): ?><option value="<?= $escape($addr) ?>"></option><?php endforeach ?></datalist>
 <?php endif ?></section>
 <?php else: ?>
 <section class="panel"><div class="section-heading"><h2><?= $t('ovh_tab_dedicated') ?></h2></div>
-<div class="table-wrap"><table><thead><tr><th><?= $core('name') ?></th><th></th></tr></thead><tbody>
-<?php foreach ($snapshot['dedicated'] as $name): ?><tr><td><code><?= $escape($name) ?></code></td><td><a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'dedicated', 'service' => $name])) ?>"><?= $core('details') ?> →</a></td></tr><?php endforeach ?>
-</tbody></table></div><?php if (!$snapshot['dedicated']): ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?></section>
+<p class="muted"><?= $t('ovh_order_services_hint') ?></p>
+<div class="table-wrap"><table><thead><tr><th><?= $core('name') ?></th><th><?= $core('state') ?></th><th><?= $t('ovh_ip_address') ?></th><th><?= $t('ovh_datacenter') ?></th><th><?= $core('identifier') ?></th><th></th></tr></thead><tbody>
+<?php foreach (($catalog['dedicated'] ?? []) as $row): ?><tr>
+<td><strong><?= $escape($row['name'] !== '' ? $row['name'] : $row['id']) ?></strong></td>
+<td><span class="badge"><?= $escape($row['state'] ?: '—') ?></span></td>
+<td><?= $row['ip'] !== '' ? '<code>'.$escape($row['ip']).'</code>' : '—' ?></td>
+<td><?= $escape($row['zone'] ?: '—') ?></td>
+<td><code class="muted"><?= $escape($row['id']) ?></code></td>
+<td><a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'dedicated', 'service' => $row['id']])) ?>"><?= $core('details') ?> →</a></td>
+</tr><?php endforeach ?>
+</tbody></table></div><?php if (!($catalog['dedicated'] ?? [])): ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?></section>
 <?php endif ?>
 <?php elseif ($view === 'domains'): ?>
 <?php if ($zone !== ''): ?>
@@ -72,9 +124,13 @@ $tabs = ['overview' => 'ovh_tab_overview', 'vps' => 'ovh_tab_vps', 'dedicated' =
 <?php if ($canWrite): ?><a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'dns_refresh', 'zone' => $zone])) ?>"><?= $t('ovh_action_dns_refresh') ?></a><?php endif ?>
 </div>
 <p class="muted"><?= $t('ovh_dns_refresh_hint') ?></p>
-<div class="table-wrap"><table><thead><tr><th>ID</th><th><?= $t('ovh_dns_type') ?></th><th><?= $t('ovh_dns_subdomain') ?></th><th><?= $t('ovh_dns_target') ?></th><th>TTL</th><th></th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th><?= $t('ovh_dns_subdomain') ?></th><th><?= $t('ovh_dns_type') ?></th><th><?= $t('ovh_dns_target') ?></th><th>TTL</th><th><?= $t('ovh_dns_record_id') ?></th><th></th></tr></thead><tbody>
 <?php foreach ($records as $row): ?><tr>
-<td><code><?= $escape($row['id']) ?></code></td><td><?= $escape($row['fieldType']) ?></td><td><?= $escape($row['subDomain'] ?: '@') ?></td><td class="breakable"><?= $escape($row['target']) ?></td><td><?= (int) $row['ttl'] ?></td>
+<td><strong><?= $escape($row['subDomain'] !== '' ? $row['subDomain'] : '@') ?></strong></td>
+<td><?= $escape($row['fieldType']) ?></td>
+<td class="breakable"><?= $escape($row['target']) ?></td>
+<td><?= (int) $row['ttl'] ?></td>
+<td><code class="muted"><?= $escape($row['id']) ?></code></td>
 <td class="form-actions"><?php if ($canWrite): ?>
 <a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'dns_update', 'zone' => $zone, 'id' => $row['id'], 'target' => $row['target'], 'ttl' => (string) $row['ttl']])) ?>"><?= $core('edit') ?></a>
 <a class="table-link danger-text" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'dns_delete', 'zone' => $zone, 'id' => $row['id']])) ?>"><?= $core('delete') ?></a>
@@ -82,12 +138,34 @@ $tabs = ['overview' => 'ovh_tab_overview', 'vps' => 'ovh_tab_vps', 'dedicated' =
 </tr><?php endforeach ?>
 </tbody></table></div>
 <?php if ($canWrite): ?>
-<form class="form-grid" method="get" action="?"><input type="hidden" name="route" value="ovh"><input type="hidden" name="view" value="action"><input type="hidden" name="action" value="dns_create"><input type="hidden" name="zone" value="<?= $escape($zone) ?>">
+<form class="form-grid" method="get" action="?" id="ovh-dns-create"><input type="hidden" name="route" value="ovh"><input type="hidden" name="view" value="action"><input type="hidden" name="action" value="dns_create"><input type="hidden" name="zone" value="<?= $escape($zone) ?>">
 <label><?= $t('ovh_dns_type') ?><select name="fieldType" required><?php foreach (['A','AAAA','CNAME','MX','TXT','NS','SRV'] as $type): ?><option><?= $type ?></option><?php endforeach ?></select></label>
-<label><?= $t('ovh_dns_subdomain') ?><input name="subDomain" maxlength="253"></label>
-<label><?= $t('ovh_dns_target') ?><input name="target" required maxlength="255"></label>
+<label><?= $t('ovh_dns_subdomain') ?><input name="subDomain" maxlength="253" placeholder="www"></label>
+<label><?= $t('ovh_dns_target') ?><input name="target" required maxlength="255" list="ovh-address-hints" autocomplete="off" placeholder="203.0.113.10"></label>
 <label>TTL<input name="ttl" type="number" min="60" max="86400" value="300"></label>
 <button><?= $t('ovh_action_dns_create') ?></button></form>
+<section class="panel"><div class="section-heading"><h3><?= $t('ovh_dns_bulk_title') ?></h3></div>
+<p class="muted"><?= $t('ovh_dns_bulk_help') ?></p>
+<form method="get" action="?" id="ovh-dns-bulk"><input type="hidden" name="route" value="ovh"><input type="hidden" name="view" value="action"><input type="hidden" name="action" value="dns_bulk"><input type="hidden" name="zone" value="<?= $escape($zone) ?>">
+<div class="table-wrap"><table class="table-mobile-cards"><thead><tr>
+<th><?= $t('ovh_dns_subdomain') ?></th><th><?= $t('ovh_dns_type') ?></th><th><?= $t('ovh_dns_target') ?></th><th>TTL</th>
+</tr></thead><tbody>
+<?php for ($i = 0; $i < 5; $i++): ?><tr>
+<td><input name="bulk_subDomain[]" maxlength="253" placeholder="www" aria-label="<?= $escape($t('ovh_dns_subdomain')) ?>"></td>
+<td><select name="bulk_fieldType[]" aria-label="<?= $escape($t('ovh_dns_type')) ?>"><?php foreach (['A','AAAA','CNAME','MX','TXT','NS','SRV'] as $type): ?><option><?= $type ?></option><?php endforeach ?></select></td>
+<td><input name="bulk_target[]" maxlength="255" list="ovh-address-hints" autocomplete="off" placeholder="203.0.113.10" aria-label="<?= $escape($t('ovh_dns_target')) ?>"></td>
+<td><input name="bulk_ttl[]" type="number" min="60" max="86400" value="300" aria-label="TTL"></td>
+</tr><?php endfor ?>
+</tbody></table></div>
+<div class="form-actions"><button><?= $t('ovh_action_dns_bulk') ?></button></div>
+</form></section>
+<?php if ($addressHints !== []): ?>
+<p class="muted"><?= $t('ovh_dns_target_pick_help') ?></p>
+<div class="form-actions"><?php foreach (array_slice($addressHints, 0, 40) as $hint): ?>
+<a class="table-link" href="<?= $escape(View::url('ovh', ['view' => 'action', 'action' => 'dns_create', 'zone' => $zone, 'fieldType' => 'A', 'target' => $hint['ip'], 'ttl' => '300'])) ?>"><?= $escape($hint['label']) ?></a>
+<?php endforeach ?></div>
+<datalist id="ovh-address-hints"><?php foreach ($addressHints as $hint): ?><option value="<?= $escape($hint['ip']) ?>"><?= $escape($hint['label']) ?></option><?php endforeach ?></datalist>
+<?php endif ?>
 <?php endif ?>
 <a class="text-link" href="<?= $escape(View::url('ovh', ['view' => 'domains'])) ?>">← <?= $t('ovh_zones') ?></a></section>
 <?php else: ?>

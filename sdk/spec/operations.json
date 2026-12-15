@@ -377,75 +377,124 @@
         "path": "sites_web_domain_get",
         "body": true,
         "read_only": true
+      },
+      "list_clients": {
+        "method": "RPC",
+        "path": "client_get",
+        "body": true,
+        "read_only": true
+      },
+      "list_databases": {
+        "method": "RPC",
+        "path": "sites_database_get",
+        "body": true,
+        "read_only": true
+      },
+      "list_mailboxes": {
+        "method": "RPC",
+        "path": "mail_user_get",
+        "body": true,
+        "read_only": true
+      },
+      "get_mail_domain": {
+        "method": "RPC",
+        "path": "mail_domain_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_mail_domain": {
+        "method": "RPC",
+        "path": "mail_domain_add",
+        "body": true
+      },
+      "update_mail_domain": {
+        "method": "RPC",
+        "path": "mail_domain_update",
+        "body": true
+      },
+      "delete_mail_domain": {
+        "method": "RPC",
+        "path": "mail_domain_delete",
+        "body": true
+      },
+      "list_mail_domains": {
+        "method": "RPC",
+        "path": "mail_domain_get",
+        "body": true,
+        "read_only": true
+      },
+      "get_cron": {
+        "method": "RPC",
+        "path": "sites_cron_get",
+        "body": true,
+        "read_only": true
+      },
+      "create_cron": {
+        "method": "RPC",
+        "path": "sites_cron_add",
+        "body": true
+      },
+      "update_cron": {
+        "method": "RPC",
+        "path": "sites_cron_update",
+        "body": true
+      },
+      "delete_cron": {
+        "method": "RPC",
+        "path": "sites_cron_delete",
+        "body": true
+      },
+      "list_crons": {
+        "method": "RPC",
+        "path": "sites_cron_get",
+        "body": true,
+        "read_only": true
       }
     }
   },
   "opengamepanel": {
     "label": "Open Game Panel",
     "operations": {
-      "list_agents": {
-        "method": "RPC",
-        "path": "server/list",
-        "read_only": true
-      },
-      "agent_status": {
-        "method": "RPC",
-        "path": "server/status",
-        "body": true,
-        "read_only": true
-      },
-      "list_game_servers": {
-        "method": "RPC",
-        "path": "user_games/list_servers",
-        "body": true,
-        "read_only": true
-      },
-      "create_game_server": {
-        "method": "RPC",
-        "path": "user_games/create",
-        "body": true
-      },
-      "start_game_server": {
-        "method": "RPC",
-        "path": "gamemanager/start",
-        "body": true
-      },
-      "stop_game_server": {
-        "method": "RPC",
-        "path": "gamemanager/stop",
-        "body": true
-      },
-      "restart_game_server": {
-        "method": "RPC",
-        "path": "gamemanager/restart",
-        "body": true
-      },
-      "install_game_server": {
-        "method": "RPC",
-        "path": "gamemanager/update",
-        "body": true
-      },
-      "install_addon": {
-        "method": "RPC",
-        "path": "addonsmanager/install",
-        "body": true
-      },
-      "game_server_status": {
-        "method": "RPC",
-        "path": "bridge/status",
-        "body": true,
-        "read_only": true
-      },
-      "update_game_server": {
-        "method": "RPC",
-        "path": "bridge/configure",
-        "body": true
-      },
-      "delete_game_server": {
-        "method": "RPC",
-        "path": "bridge/delete",
-        "body": true
-      }
+      "create_token": { "method": "RPC", "path": "token/create" },
+      "test_token": { "method": "RPC", "path": "token/test", "read_only": true },
+      "list_agents": { "method": "RPC", "path": "server/list", "read_only": true },
+      "agent_status": { "method": "RPC", "path": "server/status", "body": true, "read_only": true },
+      "list_agent_ips": { "method": "RPC", "path": "server/list_ips", "body": true, "read_only": true },
+      "create_agent": { "method": "RPC", "path": "server/create", "body": true },
+      "remove_agent": { "method": "RPC", "path": "server/remove", "body": true },
+      "restart_agent": { "method": "RPC", "path": "server/restart", "body": true },
+      "add_agent_ip": { "method": "RPC", "path": "server/add_ip", "body": true },
+      "remove_agent_ip": { "method": "RPC", "path": "server/remove_ip", "body": true },
+      "edit_agent_ip": { "method": "RPC", "path": "server/edit_ip", "body": true },
+      "list_games": { "method": "RPC", "path": "user_games/list_games", "body": true, "read_only": true },
+      "list_game_servers": { "method": "RPC", "path": "user_games/list_servers", "body": true, "read_only": true },
+      "create_game_server": { "method": "RPC", "path": "user_games/create", "body": true },
+      "clone_game_server": { "method": "RPC", "path": "user_games/clone", "body": true },
+      "set_game_server_expiration": { "method": "RPC", "path": "user_games/set_expiration", "body": true },
+      "start_game_server": { "method": "RPC", "path": "gamemanager/start", "body": true },
+      "stop_game_server": { "method": "RPC", "path": "gamemanager/stop", "body": true },
+      "restart_game_server": { "method": "RPC", "path": "gamemanager/restart", "body": true },
+      "install_game_server": { "method": "RPC", "path": "gamemanager/update", "body": true },
+      "send_rcon": { "method": "RPC", "path": "gamemanager/rcon", "body": true },
+      "list_addons": { "method": "RPC", "path": "addonsmanager/list", "read_only": true },
+      "install_addon": { "method": "RPC", "path": "addonsmanager/install", "body": true },
+      "list_users": { "method": "RPC", "path": "user_admin/list", "read_only": true },
+      "get_user": { "method": "RPC", "path": "user_admin/get", "body": true, "read_only": true },
+      "list_user_assignments": { "method": "RPC", "path": "user_admin/list_assigned", "body": true, "read_only": true },
+      "create_user": { "method": "RPC", "path": "user_admin/create", "body": true },
+      "remove_user": { "method": "RPC", "path": "user_admin/remove", "body": true },
+      "set_user_expiration": { "method": "RPC", "path": "user_admin/set_expiration", "body": true },
+      "assign_user": { "method": "RPC", "path": "user_admin/assign", "body": true },
+      "remove_user_assignment": { "method": "RPC", "path": "user_admin/remove_assign", "body": true },
+      "list_files": { "method": "RPC", "path": "litefm/list", "body": true, "read_only": true },
+      "get_file": { "method": "RPC", "path": "litefm/get", "body": true, "read_only": true },
+      "save_file": { "method": "RPC", "path": "litefm/save", "body": true },
+      "remove_file": { "method": "RPC", "path": "litefm/remove", "body": true },
+      "install_steam_workshop": { "method": "RPC", "path": "steam_workshop/install", "body": true },
+      "get_setting": { "method": "RPC", "path": "setting/get", "body": true, "read_only": true },
+      "game_server_status": { "method": "RPC", "path": "bridge/status", "body": true, "read_only": true },
+      "update_game_server": { "method": "RPC", "path": "bridge/configure", "body": true },
+      "delete_game_server": { "method": "RPC", "path": "bridge/delete", "body": true }
     }
   },
   "ovh": {
@@ -463,6 +512,10 @@
         "method": "POST",
         "path": "/vps/{service}/reboot"
       },
+      "list_vps_ips": {
+        "method": "GET",
+        "path": "/vps/{service}/ips"
+      },
       "list_dedicated": {
         "method": "GET",
         "path": "/dedicated/server"
@@ -470,6 +523,14 @@
       "get_dedicated": {
         "method": "GET",
         "path": "/dedicated/server/{service}"
+      },
+      "get_dedicated_hardware": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}/specifications/hardware"
+      },
+      "get_dedicated_network": {
+        "method": "GET",
+        "path": "/dedicated/server/{service}/specifications/network"
       },
       "reboot_dedicated": {
         "method": "POST",
@@ -728,6 +789,35 @@
       "get_app": {
         "method": "GET",
         "path": "/ocs/v2.php/cloud/apps/{id}"
+      },
+      "enable_user": {
+        "method": "PUT",
+        "path": "/ocs/v2.php/cloud/users/{id}/enable"
+      },
+      "disable_user": {
+        "method": "PUT",
+        "path": "/ocs/v2.php/cloud/users/{id}/disable"
+      },
+      "get_user_groups": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/users/{id}/groups",
+        "read_only": true
+      },
+      "get_apps_status": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/apps",
+        "query": {
+          "filter": ["enabled"]
+        },
+        "read_only": true
+      },
+      "capabilities": {
+        "method": "GET",
+        "path": "/ocs/v2.php/cloud/capabilities",
+        "query": {
+          "format": "json"
+        },
+        "read_only": true
       }
     }
   },

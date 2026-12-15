@@ -72,20 +72,88 @@ final class NextcloudWorkspace
     {
         if(!$registry->get('nextcloud')){http_response_code(404);throw new RuntimeException('provider_not_found');}
         if(!$auth->allows('view')){http_response_code(403);throw new RuntimeException('action_forbidden');}
-        if($submitted){http_response_code(405);throw new RuntimeException('method_unavailable');}
-        $view=$_GET['view']??'';if(!is_string($view)||!in_array($view,['','overview','users','groups','user','group'],true)){http_response_code(400);throw new RuntimeException('nc_view_invalid');}
+        $view=$_GET['view']??'';
+        if(!is_string($view)||!in_array($view,['','overview','users','groups','user','group','apps','action'],true)){http_response_code(400);throw new RuntimeException('nc_view_invalid');}
         if($view==='')$view='overview';
+        if($view==='action'){self::action($registry,$auth,$database);return;}
+        if($submitted){http_response_code(405);throw new RuntimeException('method_unavailable');}
         $offset=filter_var($_GET['offset']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>10000]]);$offset=$offset===false?0:(int)(floor($offset/self::PAGE_SIZE)*self::PAGE_SIZE);
         $search=is_string($_GET['search']??null)?mb_substr(trim($_GET['search']),0,128):'';$id='';
         if(in_array($view,['user','group'],true)){
             $id=$_GET['id']??'';if(!self::identifier($id)){http_response_code(400);throw new RuntimeException('nc_id_invalid');}
         }
-        $state=self::load($registry,$view,$offset,$search,$id);
+        if(($_GET['refresh']??'')==='1')ReadCache::clearProvider('nextcloud');
+        $state=$view==='apps'?self::loadApps($registry,$search):self::load($registry,$view,$offset,$search,$id);
         if(($state['error']??'')==='nc_not_found')http_response_code(404);
         if($view==='group'&&$state['ok']){
             $rows=$state['data']['ids'];if($search!=='')$rows=array_values(array_filter($rows,static fn(string $value):bool=>mb_stripos($value,$search)!==false));
             natcasesort($rows);$state['data']['more']=count($rows)>$offset+self::PAGE_SIZE;$state['data']['ids']=array_slice(array_values($rows),$offset,self::PAGE_SIZE);
         }
         require $route['directory'].'/view.php';
+    }
+
+    public static function loadApps(ProviderRegistry $registry,string $search=''): array
+    {
+        $provider=$registry->get('nextcloud')??throw new RuntimeException('provider_not_found');
+        return ReadCache::remember('nextcloud:apps-v1:'.hash('sha256',$search),static function()use($provider,$search):array{
+            $apps=self::read('apps',static fn()=>$provider->getAppsStatus(),static function(array $data)use($search):array{
+                $ids=self::identifiers($data,'apps');
+                if($search!=='')$ids=array_values(array_filter($ids,static fn(string $id):bool=>mb_stripos($id,$search)!==false));
+                return ['ids'=>array_slice($ids,0,200),'more'=>count($ids)>200];
+            });
+            $caps=self::read('status',static fn()=>$provider->capabilities(),static function(array $data):array{
+                $version=is_array($data['version']??null)?($data['version']['string']??$data['version']['major']??null):null;
+                return ['version'=>is_string($version)?mb_substr($version,0,128):null];
+            });
+            return ['ok'=>$apps['ok'],'error'=>$apps['error']??null,'data'=>$apps['data']??['ids'=>[]],'capabilities'=>$caps];
+        });
+    }
+
+    private static function action(ProviderRegistry $registry,Auth $auth,DatabaseManager $database): void
+    {
+        if(!$auth->allows('operate')){http_response_code(403);throw new RuntimeException('action_forbidden');}
+        $action=$_GET['action']??'';
+        if(!is_string($action)||!in_array($action,['enable_user','disable_user','enable_app','disable_app'],true))throw new RuntimeException('action_forbidden');
+        $id=$_GET['id']??'';
+        if(!self::identifier($id))throw new RuntimeException('nc_id_invalid');
+        $error=null;
+        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+            try{
+                if(!Csrf::valid($_POST['csrf']??null))throw new RuntimeException('csrf_failed');
+                ActionPolicy::write($auth);
+                $intent=$_SESSION['nc_action']??null;
+                if(!$intent||!hash_equals((string)$intent['token'],View::text('intent_token'))
+                    ||$intent['action']!==$action||$intent['id']!==$id
+                    ||$intent['actor']!==$auth->username()||time()-(int)$intent['created']>600){
+                    throw new RuntimeException('draft_expired');
+                }
+                unset($_SESSION['nc_action']);
+                $provider=$registry->get('nextcloud')??throw new RuntimeException('provider_not_found');
+                $response=match($action){
+                    'enable_user'=>$provider->enableUser($id),
+                    'disable_user'=>$provider->disableUser($id),
+                    'enable_app'=>$provider->enableApp($id),
+                    'disable_app'=>$provider->disableApp($id),
+                };
+                $success=(bool)$response->jsonSerialize()['success'];
+                AuditTrail::record($database,$auth->username(),'nextcloud',$action,$id,$success,['action'=>$action]);
+                if(!$success)throw new RuntimeException('provider_error');
+                ReadCache::clearProvider('nextcloud');
+                $redirect=str_contains($action,'_user')?['view'=>'user','id'=>$id]:['view'=>'apps'];
+                header('Location: '.View::url('nextcloud',$redirect),true,303);
+                return;
+            }catch(\Throwable $exception){
+                if(in_array($exception->getMessage(),['csrf_failed','action_forbidden'],true))throw $exception;
+                $error=View::error($exception);
+            }
+        }
+        $intent=['token'=>bin2hex(random_bytes(24)),'created'=>time(),'actor'=>$auth->username(),'action'=>$action,'id'=>$id];
+        $_SESSION['nc_action']=$intent;
+        $providerId='nextcloud';
+        $deleteLike=in_array($action,['disable_user','disable_app'],true);
+        $target=['id'=>$id,'name'=>$id];
+        $fields=['id'=>$id];
+        $error=$error;
+        require dirname(__DIR__,2).'/views/provider-home-confirm.php';
     }
 }

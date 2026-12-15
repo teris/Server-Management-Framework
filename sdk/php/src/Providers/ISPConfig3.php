@@ -148,4 +148,69 @@ final class ISPConfig3 extends Provider
     {
         return $this->rpc('sites_web_domain_get', $payload);
     }
+
+    public function listClients(array $payload = []): ResponseInterface
+    {
+        return $this->rpc('client_get', $payload ?: ['client_id' => -1]);
+    }
+
+    public function listDatabases(array $payload = []): ResponseInterface
+    {
+        return $this->rpc('sites_database_get', $payload);
+    }
+
+    public function listMailboxes(array $payload = []): ResponseInterface
+    {
+        return $this->rpc('mail_user_get', $payload);
+    }
+
+    public function getMailDomain(array $payload): ResponseInterface
+    {
+        return $this->rpc('mail_domain_get', $payload);
+    }
+
+    public function createMailDomain(array $payload): ResponseInterface
+    {
+        return $this->rpc('mail_domain_add', $payload);
+    }
+
+    public function updateMailDomain(array $payload): ResponseInterface
+    {
+        return $this->rpc('mail_domain_update', $payload);
+    }
+
+    public function deleteMailDomain(array $payload): ResponseInterface
+    {
+        return $this->rpc('mail_domain_delete', $payload);
+    }
+
+    public function listMailDomains(array $payload = []): ResponseInterface
+    {
+        return $this->rpc('mail_domain_get', $payload);
+    }
+
+    public function getCron(array $payload): ResponseInterface
+    {
+        return $this->rpc('sites_cron_get', $payload);
+    }
+
+    public function createCron(array $payload): ResponseInterface
+    {
+        return $this->rpc('sites_cron_add', $payload);
+    }
+
+    public function updateCron(array $payload): ResponseInterface
+    {
+        return $this->rpc('sites_cron_update', $payload);
+    }
+
+    public function deleteCron(array $payload): ResponseInterface
+    {
+        return $this->rpc('sites_cron_delete', $payload);
+    }
+
+    public function listCrons(array $payload = []): ResponseInterface
+    {
+        return $this->rpc('sites_cron_get', $payload);
+    }
 }

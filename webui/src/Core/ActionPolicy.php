@@ -12,6 +12,13 @@ final class ActionPolicy
         return getenv('SMF_WEBUI_READ_ONLY') !== '0';
     }
 
+    /** True when writes are blocked and the UI should show the read-only banner. */
+    public static function showBanner(Auth $auth): bool
+    {
+        return self::readOnly() && $auth->role() !== null
+            && ($auth->allows('view') || $auth->allows('operate') || $auth->allows('configure'));
+    }
+
     public static function confirmation(): void
     {
         if (($_POST['confirm'] ?? '') !== '1') {

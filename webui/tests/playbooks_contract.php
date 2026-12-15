@@ -45,11 +45,19 @@ foreach($databases as $database){
  $database->saveSetting('module:playbooks',true);
  pbCheck(isset($loader->routes(new ProviderRegistry([]),$auth,$database)['playbooks']),'enabled module can explain missing providers');
  $engine=new PlaybookEngine($registry,$inventory,$database);
+ $catalog=$engine->catalog();
+ pbCheck(count($catalog)===3,'three declarative templates');
+ pbCheck(($catalog[0]['id']??'')==='lxc-dns'&&$catalog[0]['available'],'lxc-dns available with providers');
+ pbCheck(($catalog[1]['id']??'')==='website-dns'&&$catalog[1]['available'],'website-dns available with ispconfig');
+ pbCheck(($catalog[2]['id']??'')==='dns-cert'&&$catalog[2]['available'],'dns-cert available with letsencrypt');
  pbReject(fn()=>$engine->preflight('',false),'pb_choose_dns');
  $empty=new PlaybookEngine(new ProviderRegistry([]),$inventory,$database);
  pbCheck(!$empty->preflight('ispconfig',false)['proxmox']['ok'],'required providers absent blocks');
+ $emptyCatalog=$empty->catalog();
+ pbCheck(!$emptyCatalog[0]['available']&&in_array('proxmox',$emptyCatalog[0]['missing'],true),'catalog marks missing providers');
  $plan=['template'=>'lxc-dns','node'=>'node-a','lxc'=>['vmid'=>9033],'dns'=>['provider'=>'ispconfig','zone'=>'9','origin'=>'example.test','domain'=>'new.example.test','subdomain'=>'new','ip'=>'192.0.2.33','server_id'=>1,'client_id'=>0],'check_certificate'=>true];
  $id=$engine->start($auth,$plan);$run=$engine->get($auth,$id);pbCheck($run['state']==='ready','portable insert');
+ $timeline=$engine->stepTimeline($run);pbCheck(count($timeline)===3&&$timeline[0]['state']==='current','timeline ready');
  $_SESSION=['user'=>'other','credential'=>Auth::credential($users['other'])];pbReject(fn()=>$engine->get($auth,$id),'pb_not_found');
  $_SESSION=['user'=>'owner','credential'=>Auth::credential($users['owner'])];
  $database->getConnection()->prepare('UPDATE webui_playbook_runs SET state=?,results_json=? WHERE id=?')->execute(['waiting',json_encode(['lxc_task'=>'UPID:node-a:0001:0002:0003:vzcreate:9033:root@pam!api:']),$id]);
@@ -62,6 +70,14 @@ foreach($databases as $database){
  $before=$spy->writes;$engine->execute($auth,$id,$revision);pbCheck($spy->writes===$before+1,'exactly one DNS mutation');
  pbReject(fn()=>$engine->execute($auth,$id,$revision),'pb_conflict');pbCheck($spy->writes===$before+1,'replay blocked');
  $run=$engine->get($auth,$id);$engine->execute($auth,$id,(int)$run['revision']);pbCheck($engine->get($auth,$id)['state']==='completed','inventory read completes');
+ $failedPlan=['template'=>'lxc-dns','node'=>'node-a','lxc'=>['vmid'=>9034],'dns'=>['provider'=>'ispconfig','zone'=>'9','origin'=>'example.test','domain'=>'partial.example.test','subdomain'=>'partial','ip'=>'192.0.2.44','server_id'=>1,'client_id'=>0],'check_certificate'=>true];
+ $failedId=$engine->start($auth,$failedPlan);
+ $database->getConnection()->prepare('UPDATE webui_playbook_runs SET state=?,step=?,results_json=?,revision=? WHERE id=?')->execute(['ready',1,json_encode(['lxc_task'=>'kept']),3,$failedId]);
+ $spy->failed=true;pbReject(fn()=>$engine->execute($auth,$failedId,3),'pb_dependencies_failed');$spy->failed=false;
+ $database->getConnection()->prepare("UPDATE webui_playbook_runs SET state='failed',step=1,results_json=? WHERE id=?")->execute([json_encode(['lxc_task'=>'kept','failed_step'=>1,'error_key'=>'pb_provider_failed']),$failedId]);
+ $partial=$engine->get($auth,$failedId);$marks=$engine->stepTimeline($partial);
+ pbCheck($marks[0]['state']==='done'&&$marks[1]['state']==='failed'&&$marks[2]['state']==='aborted','partial failure timeline');
+ pbCheck(($partial['results']['lxc_task']??'')==='kept','prior step result retained');
  $row=$database->getConnection()->query("SELECT target FROM webui_activity WHERE action='playbook_step_accepted'")->fetchAll();pbCheck(!str_contains(json_encode($row),'secret'),'audit metadata only');
  echo 'Playbook gates, ownership, replay and portable state passed: '.$database->getDriverType()."\n";
 }

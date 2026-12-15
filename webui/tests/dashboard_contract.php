@@ -4,7 +4,7 @@ declare(strict_types=1);
 use Smf\Sdk\Contracts\TransportInterface;
 use Smf\Sdk\Http\Response;
 use Smf\Sdk\Registry\ProviderRegistry;
-use Smf\WebUi\Core\{CodeGenerator, DashboardOverview, DatabaseManager, Inventory, MetricCollector, MetricStore, QueryPipeline, RawCollections, RequestHistory, ResponsePreview, UiState};
+use Smf\WebUi\Core\{Auth, CodeGenerator, DashboardOverview, DatabaseManager, Inventory, MetricCollector, MetricStore, QueryPipeline, RawCollections, RequestHistory, ResponseDiff, ResponsePreview, UiState};
 
 require dirname(__DIR__) . '/bootstrap.php';
 
@@ -24,18 +24,40 @@ foreach ($databases as $database) {
     $database->migrate(dirname(__DIR__, 2));
     $owner = 'dashboard-' . bin2hex(random_bytes(5));
     $other = $owner . '-other';
-    UiState::savePreferences($database, $owner, ['theme'=>'light', 'poll_interval'=>5]);
+    UiState::savePreferences($database, $owner, ['theme'=>'light', 'poll_interval'=>5, 'nav_order'=>['proxmox','docker','ispconfig']]);
     assertDashboard(UiState::preferences($database, $owner)['poll_interval'] === 5, 'Five second refresh accepted');
+    assertDashboard(UiState::preferences($database, $owner)['nav_order'] === ['proxmox','docker','ispconfig'], 'Nav order persisted');
+    assertDashboard(UiState::orderedProviders(['ispconfig','docker','proxmox','ovh'], ['proxmox','docker','ispconfig']) === ['proxmox','docker','ispconfig','ovh'], 'Nav order applies missing ids');
     assertDashboard(UiState::preferences($database, $other)['theme'] === 'dark', 'Preferences leaked across accounts');
+    assertDashboard(UiState::preferences($database, $other)['nav_order'] === [], 'Nav order isolated per user');
     rejectDashboard(fn () => UiState::savePreferences($database, $owner, ['poll_interval'=>1]));
     rejectDashboard(fn () => UiState::savePreferences($database, $owner, ['theme'=>'<script>']));
+    rejectDashboard(fn () => UiState::savePreferences($database, $owner, ['nav_order'=>['Bad-Id']]));
     $layout = [['id'=>'cpu', 'x'=>0, 'y'=>0, 'w'=>4, 'h'=>3]];
-    UiState::saveLayout($database, $owner, $layout);
+    $revision = UiState::saveLayout($database, $owner, $layout);
+    assertDashboard($revision === 1 && UiState::layoutRevision($database, $owner) === 1, 'Layout revision starts at 1');
     assertDashboard(UiState::layout($database, $owner) === $layout && UiState::layout($database, $other) === UiState::DEFAULT_LAYOUT, 'Owner layout persistence');
     rejectDashboard(fn () => UiState::saveLayout($database, $owner, [$layout[0], $layout[0]]));
     rejectDashboard(fn () => UiState::saveLayout($database, $owner, [array_replace($layout[0], ['x'=>11])]));
+    rejectDashboard(fn () => UiState::saveLayout($database, $owner, $layout, 0));
     UiState::saveLayout($database, $owner, []);
     assertDashboard(UiState::layout($database, $owner) === [], 'Intentionally empty layout');
+    $database->deleteSetting('dashboard_layout_templates');
+    $adminUsers = ['admin' => ['role' => 'admin', 'enabled' => true, 'password_hash' => password_hash('fixture-password', PASSWORD_DEFAULT)]];
+    $admin = new Auth($adminUsers, sys_get_temp_dir());
+    $_SESSION = ['user' => 'admin', 'credential' => Auth::credential($adminUsers['admin']), 'last_seen' => time()];
+    $_POST = ['confirm' => '1'];
+    $template = UiState::saveTemplate($database, $admin, 'Ops layout', $layout);
+    assertDashboard($template['name'] === 'Ops layout' && count(UiState::templates($database)) === 1, 'Admin template saved without secrets');
+    $viewerUsers = ['viewer' => ['role' => 'viewer', 'enabled' => true, 'password_hash' => password_hash('fixture-password', PASSWORD_DEFAULT)]];
+    $viewer = new Auth($viewerUsers, sys_get_temp_dir());
+    $_SESSION = ['user' => 'viewer', 'credential' => Auth::credential($viewerUsers['viewer']), 'last_seen' => time()];
+    $_POST = ['confirm' => '1'];
+    $applied = UiState::applyTemplate($database, $viewer, $template['id'], UiState::layoutRevision($database, 'viewer'));
+    assertDashboard($applied['layout'] === $layout && UiState::layout($database, 'viewer') === $layout, 'Template applied as user copy');
+    rejectDashboard(fn () => UiState::applyTemplate($database, $viewer, $template['id'], 0));
+    UiState::savePreferences($database, $owner, ['threshold_activity' => true, 'compare_previous' => true]);
+    assertDashboard(UiState::preferences($database, $owner)['threshold_activity'] === true, 'Threshold activity preference');
     $legacy=[$layout[0],['id'=>'retired-widget','x'=>0,'y'=>0,'w'=>6,'h'=>4],$layout[0],['id'=>'network','x'=>11,'y'=>0,'w'=>6,'h'=>4]];
     $database->saveSetting('dashboard:'.$owner,$legacy);
     assertDashboard(UiState::layout($database,$owner)===$layout,'Legacy IDs, duplicates and invalid coordinates ignored');
@@ -54,8 +76,17 @@ foreach ($databases as $database) {
     MetricStore::write($database, $other, $now, ['cpu_percent'=>13]);
     $series = MetricStore::series($database, [$owner], '15m')['series'];
     assertDashboard(count($series) === 1 && count($series[0]['points']) === 1 && $series[0]['points'][0]['y'] === 96.0, 'Metric upsert/unknown/owner provider projection');
-    assertDashboard(count(MetricStore::alerts($database, [$owner], UiState::preferences($database, $owner))) === 1, 'Fresh threshold alert');
-    assertDashboard(MetricStore::alerts($database,[$owner],UiState::preferences($database,$owner))[0]['url']==='?route='.$owner,'Threshold alert provider link');
+    $alerts = MetricStore::alerts($database, [$owner], UiState::preferences($database, $owner));
+    assertDashboard(count($alerts) === 1, 'Fresh threshold alert');
+    assertDashboard($alerts[0]['url']==='?route='.$owner,'Threshold alert provider link');
+    $beforeThreshold = count(array_filter($database->activity(50), static fn ($row) => ($row['action'] ?? '') === 'threshold_exceeded'));
+    MetricStore::recordThresholdActivity($database, $alerts, UiState::preferences($database, $owner));
+    MetricStore::recordThresholdActivity($database, $alerts, UiState::preferences($database, $owner));
+    $afterThreshold = count(array_filter($database->activity(50), static fn ($row) => ($row['action'] ?? '') === 'threshold_exceeded'));
+    assertDashboard($afterThreshold === $beforeThreshold + 1, 'Threshold activity deduped');
+    MetricStore::write($database, $owner, $now - 1000, ['cpu_percent' => 40]);
+    $compared = MetricStore::series($database, [$owner], '15m', true);
+    assertDashboard($compared['compare_previous'] === true, 'Compare previous flag');
     assertDashboard(MetricStore::series($database, [], '7d')['series'] === [], 'Disabled providers hidden from history');
     $counter = ['timestamp'=>$now-30, 'counters'=>['c'=>['in'=>100,'out'=>200,'read'=>300,'write'=>400,'cpu'=>100,'system'=>1000]]];
     MetricCollector::counterRates($database, $owner, $counter);
@@ -66,20 +97,67 @@ foreach ($databases as $database) {
     MetricCollector::counterRates($database, $owner, $counter);
     $rates = array_column(MetricStore::series($database, [$owner], '15m')['series'], null, 'metric');
     assertDashboard($rates['network_in_bps']['points'][0]['y'] === 10.0, 'Counter rate uses elapsed time');
-    RequestHistory::record($database, $owner, 'proxmox', 'GET', '/nodes?token=never-persist', 200, 1.25);
+    $historyId = RequestHistory::record(
+        $database,
+        $owner,
+        'proxmox',
+        'GET',
+        '/nodes?token=never-persist',
+        200,
+        1.25,
+        ResponseDiff::snapshotFromResult(['ok' => true, 'token' => 'never-export', 'nodes' => [1]])
+    );
     assertDashboard(RequestHistory::rows($database, $other) === [], 'History owner isolation');
     assertDashboard(RequestHistory::rows($database, $owner)[0]['endpoint'] === '/nodes', 'History discards query/credentials');
+    $snap = RequestHistory::snapshot($database, $owner, $historyId);
+    assertDashboard(is_string($snap) && str_contains($snap, '[redacted]') && !str_contains($snap, 'never-export'), 'History snapshot is redacted');
+    $historyId2 = RequestHistory::record(
+        $database,
+        $owner,
+        'proxmox',
+        'GET',
+        '/version',
+        200,
+        2.0,
+        ResponseDiff::snapshotFromResult(['ok' => true, 'version' => '1'])
+    );
+    $diff = ResponseDiff::compare(
+        (string) RequestHistory::snapshot($database, $owner, $historyId),
+        (string) RequestHistory::snapshot($database, $owner, $historyId2)
+    );
+    assertDashboard($diff !== [] && !str_contains(json_encode($diff), 'never-export'), 'Response diff has no secrets');
     $redacted = RequestHistory::redactHeaders(['Authorization' => 'Bearer never-export', 'X-Trace' => 'ok', 'x-api-key' => 'never-export']);
     assertDashboard($redacted['Authorization'] === '[redacted]' && $redacted['x-api-key'] === '[redacted]' && $redacted['X-Trace'] === 'ok', 'Header redaction masks secrets');
     assertDashboard(RequestHistory::redact(['nested' => ['password' => 'never-export', 'ok' => 1]])['nested']['password'] === '[redacted]', 'Nested field redaction');
     assertDashboard(RequestHistory::redact('Bearer never-export') === '[redacted]', 'Bearer string redaction');
     $collectionId = RawCollections::save($database, $owner, 'Nodes', 'proxmox', 'GET', '/nodes?token=strip');
-    assertDashboard(RawCollections::rows($database, $other) === [], 'Collection owner isolation');
+    assertDashboard(RawCollections::rows($database, $other) === [], 'Collection owner isolation for private');
     assertDashboard(RawCollections::rows($database, $owner)[0]['path'] === '/nodes' && RawCollections::rows($database, $owner)[0]['id'] === $collectionId, 'Collection stores path without query');
+    assertDashboard((RawCollections::rows($database, $owner)[0]['visibility'] ?? '') === 'private', 'Collection defaults to private');
     RawCollections::delete($database, $owner, $collectionId);
-    assertDashboard(RawCollections::rows($database, $owner) === [], 'Collection delete is owner-scoped');
-    foreach (['preferences:'.$owner,'dashboard:'.$owner,'metric-counters:'.$owner,'snippet:a_b%:one','snippet:A_B%:two','snippet:axbZ:other'] as $key) $database->deleteSetting($key);
-    foreach (['webui_metrics'=>'provider','webui_history'=>'owner','webui_raw_collections'=>'owner'] as $table=>$field) $database->getConnection()->prepare("DELETE FROM $table WHERE $field IN (?, ?)")->execute([$owner,$other]);
+    $teamId = RawCollections::save($database, $owner, 'Shared', 'proxmox', 'GET', '/cluster', 'team', true);
+    assertDashboard(count(RawCollections::rows($database, $other)) === 1 && RawCollections::rows($database, $other)[0]['id'] === $teamId, 'Team collection visible to other admin');
+    try {
+        RawCollections::save($database, $owner, 'Denied', 'proxmox', 'GET', '/x', 'team', false);
+        assertDashboard(false, 'Team visibility requires allowTeam');
+    } catch (RuntimeException $exception) {
+        assertDashboard($exception->getMessage() === 'raw_collection_team_forbidden', 'Team visibility forbidden without admin flag');
+    }
+    RawCollections::delete($database, $owner, $teamId);
+    assertDashboard(RawCollections::rows($database, $owner) === [] && RawCollections::rows($database, $other) === [], 'Collection delete is owner-scoped');
+    foreach ([
+        'preferences:'.$owner,'dashboard:'.$owner,'dashboard_revision:'.$owner,'dashboard:viewer','dashboard_revision:viewer',
+        'dashboard_layout_templates','metric-counters:'.$owner,'snippet:a_b%:one','snippet:A_B%:two','snippet:axbZ:other',
+        'threshold_dedupe:'.$owner.':cpu_percent',
+    ] as $key) {
+        $database->deleteSetting($key);
+    }
+    foreach (['webui_metrics'=>'provider','webui_history'=>'owner','webui_history_snapshots'=>'owner','webui_raw_collections'=>'owner'] as $table=>$field) {
+        try {
+            $database->getConnection()->prepare("DELETE FROM $table WHERE $field IN (?, ?)")->execute([$owner, $other]);
+        } catch (PDOException) {
+        }
+    }
     echo 'Dashboard database contracts passed: ' . $database->getDriverType() . "\n";
 }
 
@@ -106,6 +184,7 @@ $plan = ['steps'=>[
 ], 'join'=>['left'=>'nodes','left_field'=>'node','right'=>'logs','right_field'=>'container.name','mode'=>'inner']];
 $result = $runner->execute($plan);
 assertDashboard(count($result['rows']) === 1 && $result['rows'][0]['left']['node'] === 'api-web' && $result['limited'], 'Filtered cross-provider join with explicit truncation');
+assertDashboard(($result['concurrency'] ?? 0) === QueryPipeline::CONCURRENCY && ($result['max_concurrent'] ?? 0) <= QueryPipeline::CONCURRENCY, 'Query concurrency limit applied');
 assertDashboard(count($fixture->calls) === 2, 'Only planned SDK calls executed');
 rejectDashboard(fn () => $runner->validate(['steps'=>[['id'=>'a','provider'=>'proxmox','operation'=>'create_qemu']]]));
 rejectDashboard(fn () => $runner->validate(['steps'=>[['id'=>'a','provider'=>'nextcloud','operation'=>'status']]]));

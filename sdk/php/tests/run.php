@@ -37,7 +37,7 @@ check((new \Smf\Sdk\Providers\Proxmox([]))->hostRequest('arbitrary',[])->jsonSer
 $settings = [
     'proxmox' => ['auth' => ['token_id' => 'user@pve!api', 'token_secret' => 'pve']],
     'ispconfig' => ['auth' => ['username' => 'user', 'password' => 'password']],
-    'opengamepanel' => ['auth' => ['token' => 'token', 'bridge_key' => 'bridge']],
+    'opengamepanel' => ['auth' => ['username' => 'ogp', 'password' => 'secret', 'token' => 'token', 'bridge_key' => 'bridge']],
     'ovh' => ['auth' => ['application_key' => 'application', 'application_secret' => 'secret', 'consumer_key' => 'consumer']],
     'opensearch' => ['auth' => ['username' => 'search', 'password' => 'password']],
     'nextcloud' => ['auth' => ['username' => 'nextcloud', 'password' => 'password']],
@@ -49,7 +49,8 @@ $entries = array_map(static fn ($entry) => $entry + ['endpoint' => 'https://prov
 $fixture = new FixtureTransport();
 $registry = new ProviderRegistry(['providers' => $entries], static fn () => $fixture);
 check(count($registry->all()) === 9, 'registry initializes all providers');
-foreach ($registry->all() as $id => $provider) {
+foreach ($registry->all() as $runtimeKey => $provider) {
+    $id = ConfigLoader::providerType($runtimeKey);
     foreach ($catalog[$id]['operations'] as $name => $operation) {
         $words = explode('_', $name);
         $camel = array_shift($words) . implode('', array_map('ucfirst', $words));
@@ -87,6 +88,31 @@ $fixture->responses = [Response::http(200, '{"status":200,"message":[42]}')];
 $reply = $registry->get('opengamepanel')->rpc('bridge/status', ['token' => 'override', 'home' => 42]);
 parse_str($fixture->calls[0][2], $ogpArgs);
 check($reply->jsonSerialize()['data'] === [42] && $ogpArgs['token'] === 'token' && $ogpArgs['bridge_key'] === 'bridge', 'OGP bridge body auth');
+
+$fixture->calls = [];
+$token = str_repeat('ab', 32);
+$fixture->responses = [
+    Response::http(200, json_encode(['status' => '200', 'message' => $token], JSON_THROW_ON_ERROR)),
+    Response::http(200, '{"status":"200","message":"ok"}'),
+    Response::http(200, '{"status":"200","message":[{"home_id":1}]}'),
+];
+$ogp = new \Smf\Sdk\Providers\OpenGamePanel(
+    ['endpoint' => 'https://provider.test/api', 'auth' => ['username' => 'ogp', 'password' => 'secret']],
+    $fixture
+);
+$created = $ogp->createToken();
+check($created->jsonSerialize()['data'] === $token, 'OGP token/create returns 64-hex');
+parse_str($fixture->calls[0][2], $createArgs);
+check(($createArgs['user'] ?? '') === 'ogp' && ($createArgs['password'] ?? '') === 'secret' && !isset($createArgs['token']), 'OGP token/create uses user+password');
+check(str_ends_with($fixture->calls[0][1], '/ogp_api.php?token/create'), 'OGP token/create path');
+$tested = $ogp->testToken();
+check($tested->jsonSerialize()['success'] && str_ends_with($fixture->calls[1][1], '/ogp_api.php?token/test'), 'OGP token/test path');
+parse_str($fixture->calls[1][2], $testArgs);
+check(($testArgs['token'] ?? '') === $token, 'OGP token/test reuses session token');
+$listed = $ogp->listAgents();
+check($listed->jsonSerialize()['success'], 'OGP list after create');
+parse_str($fixture->calls[2][2], $listArgs);
+check(($listArgs['token'] ?? '') === $token && !isset($listArgs['password']), 'OGP list sends token only');
 
 $fixture->calls = [];
 $fixture->responses = [
@@ -127,4 +153,97 @@ if (class_exists(SoapClient::class)) {
     $reply = $registry->get('ispconfig')->getClient(['client_id' => 42])->jsonSerialize();
     check(!$reply['success'] && count($fixture->calls) === 1, 'SOAP login fault prevents the operation and logout');
 }
+$certbot = ConfigLoader::enabled(['providers' => ['letsencrypt' => [
+    'enabled' => true,
+    'protocol' => 'certbot',
+    'auth' => [],
+    'config_dir' => '/etc/letsencrypt',
+    'archive_dir' => '/etc/letsencrypt/archive',
+]]]);
+check(isset($certbot['letsencrypt:default']) && ($certbot['letsencrypt:default']['protocol'] ?? '') === 'certbot', 'certbot protocol without tokens');
+$ssh = ConfigLoader::enabled(['providers' => ['letsencrypt' => [
+    'enabled' => true,
+    'protocol' => 'ssh',
+    'auth' => [
+        'host' => 'certs.example',
+        'username' => 'root',
+        'password' => 'secret',
+        'fingerprint' => 'SHA256:' . str_repeat('A', 43),
+    ],
+    'config_dir' => '/etc/letsencrypt',
+    'archive_dir' => '/etc/letsencrypt/archive',
+]]]);
+check(isset($ssh['letsencrypt:default']) && ($ssh['letsencrypt:default']['protocol'] ?? '') === 'ssh', 'ssh certbot protocol validates');
+try {
+    ConfigLoader::enabled(['providers' => ['letsencrypt' => [
+        'enabled' => true,
+        'protocol' => 'ssh',
+        'auth' => ['host' => 'certs.example', 'username' => 'root', 'fingerprint' => 'SHA256:' . str_repeat('A', 43)],
+        'config_dir' => '/etc/letsencrypt',
+        'archive_dir' => '/etc/letsencrypt/archive',
+    ]]]);
+    check(false, 'ssh without password or key must fail');
+} catch (\InvalidArgumentException) {
+    check(true, 'ssh without password or key rejected');
+}
+$multi = ConfigLoader::enabled(['providers' => ['letsencrypt' => [
+    'instances' => [
+        'default' => [
+            'enabled' => true,
+            'display_name' => 'Lokal',
+            'protocol' => 'certbot',
+            'auth' => [],
+            'config_dir' => '/etc/letsencrypt',
+            'archive_dir' => '/etc/letsencrypt/archive',
+        ],
+        'edge-01' => [
+            'enabled' => true,
+            'display_name' => 'Edge SSH',
+            'protocol' => 'ssh',
+            'auth' => [
+                'host' => 'edge.example',
+                'username' => 'root',
+                'password' => 'secret',
+                'fingerprint' => 'SHA256:' . str_repeat('B', 43),
+            ],
+            'config_dir' => '/etc/letsencrypt',
+            'archive_dir' => '/etc/letsencrypt/archive',
+        ],
+        'offline' => [
+            'enabled' => false,
+            'display_name' => 'Offline',
+            'protocol' => 'certbot',
+            'auth' => [],
+            'config_dir' => '/etc/letsencrypt',
+            'archive_dir' => '/etc/letsencrypt/archive',
+        ],
+    ],
+]]]);
+check(isset($multi['letsencrypt:default'], $multi['letsencrypt:edge-01']) && !isset($multi['letsencrypt:offline']), 'two LE instances enabled, disabled skipped');
+check(($multi['letsencrypt:edge-01']['display_name'] ?? '') === 'Edge SSH', 'instance display_name retained');
+$multiRegistry = new ProviderRegistry(['providers' => ['letsencrypt' => [
+    'instances' => [
+        'default' => $multi['letsencrypt:default'],
+        'edge-01' => $multi['letsencrypt:edge-01'],
+    ],
+]]], static fn () => $fixture);
+check($multiRegistry->get('letsencrypt') !== null && $multiRegistry->get('letsencrypt', 'edge-01') !== null, 'registry type alias and instance lookup');
+check(count($multiRegistry->byType('letsencrypt')) === 2, 'byType returns both instances');
+try {
+    ConfigLoader::enabled(['providers' => ['letsencrypt' => [
+        'instances' => ['Bad_Slug' => [
+            'enabled' => true,
+            'display_name' => 'Bad',
+            'protocol' => 'certbot',
+            'auth' => [],
+            'config_dir' => '/etc/letsencrypt',
+            'archive_dir' => '/etc/letsencrypt/archive',
+        ]],
+    ]]]);
+    check(false, 'invalid instance slug must fail');
+} catch (\InvalidArgumentException) {
+    check(true, 'invalid instance slug rejected');
+}
+$allow = (new \Smf\Sdk\Providers\Proxmox([]))->hostRequest('certbot', [])->jsonSerialize();
+check(($allow['error'] ?? '') !== 'ssh_invalid', 'host runtime accepts certbot action name');
 fwrite(STDOUT, "PHP provider contracts passed.\n");

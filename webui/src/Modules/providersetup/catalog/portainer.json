@@ -1,5 +1,6 @@
 {
   "id": "portainer",
+  "summary_key": "summary_portainer",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,46 @@
       "hostname_prefix": "portainer"
     }
   },
-  "prerequisites": ["prereq_linux", "prereq_docker_engine"],
-  "ports": ["9000", "9443"],
-  "packages": ["pkg_portainer"],
-  "config_steps": ["step_portainer_install", "step_portainer_api_key", "step_portainer_endpoints"],
-  "smf_auth_fields": ["api_key"],
-  "links": [
-    {"anchor": "portainer", "label_key": "doc_section"}
-  ],
-  "notes": ["note_docker_multi", "note_docker_vs_portainer"]
+  "links": [{"anchor": "portainer", "label_key": "doc_section"}],
+  "notes": ["note_docker_multi", "note_docker_vs_portainer"],
+  "variants": [
+    {
+      "id": "ce_docker",
+      "label_key": "variant_portainer_ce",
+      "description_key": "variant_portainer_ce_help",
+      "purpose_key": "purpose_portainer_ce",
+      "software": [
+        {"name_key": "sw_docker_engine", "role_key": "sw_role_required", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_portainer", "role_key": "sw_role_required", "systems": ["any"]}
+      ],
+      "commands": [
+        {
+          "os": "unix",
+          "title_key": "cmd_title_install",
+          "shell": "sudo docker volume create portainer_data\nsudo docker run -d -p 8000:8000 -p 9443:9443 --name portainer --restart=always \\\n  -v /var/run/docker.sock:/var/run/docker.sock \\\n  -v portainer_data:/data \\\n  portainer/portainer-ce:latest"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_portainer_admin_title",
+          "body_key": "step_portainer_admin_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_portainer_key_title",
+          "body_key": "step_portainer_key_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_portainer_smf_title",
+          "body_key": "step_portainer_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["9443", "9000", "8000"],
+      "smf_auth_fields": ["api_key"],
+      "smf_hint_key": "hint_portainer_smf",
+      "notes": ["note_docker_vs_portainer", "note_docker_multi"]
+    }
+  ]
 }

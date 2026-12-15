@@ -39,6 +39,18 @@ impl Ovh<'_> {
             .await
     }
 
+    pub async fn list_vps_ips(&self, service: &str, query: Option<&Parameters>) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!("/vps/{}/ips", segment(service)),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
     pub async fn list_dedicated(&self, query: Option<&Parameters>) -> Response {
         self.0
             .request("GET", "/dedicated/server", None, query, None)
@@ -50,6 +62,44 @@ impl Ovh<'_> {
             .request(
                 "GET",
                 &format!("/dedicated/server/{}", segment(service)),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn get_dedicated_hardware(
+        &self,
+        service: &str,
+        query: Option<&Parameters>,
+    ) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!(
+                    "/dedicated/server/{}/specifications/hardware",
+                    segment(service)
+                ),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn get_dedicated_network(
+        &self,
+        service: &str,
+        query: Option<&Parameters>,
+    ) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!(
+                    "/dedicated/server/{}/specifications/network",
+                    segment(service)
+                ),
                 None,
                 query,
                 None,

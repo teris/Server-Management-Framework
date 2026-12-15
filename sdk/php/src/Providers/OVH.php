@@ -24,6 +24,11 @@ final class OVH extends Provider
         return $this->request('POST', '/vps/' . rawurlencode($service) . '/reboot', null, $query);
     }
 
+    public function listVpsIps(string $service, array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/vps/' . rawurlencode($service) . '/ips', null, $query);
+    }
+
     public function listDedicated(array $query = []): ResponseInterface
     {
         return $this->request('GET', '/dedicated/server', null, $query);
@@ -32,6 +37,16 @@ final class OVH extends Provider
     public function getDedicated(string $service, array $query = []): ResponseInterface
     {
         return $this->request('GET', '/dedicated/server/' . rawurlencode($service), null, $query);
+    }
+
+    public function getDedicatedHardware(string $service, array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/dedicated/server/' . rawurlencode($service) . '/specifications/hardware', null, $query);
+    }
+
+    public function getDedicatedNetwork(string $service, array $query = []): ResponseInterface
+    {
+        return $this->request('GET', '/dedicated/server/' . rawurlencode($service) . '/specifications/network', null, $query);
     }
 
     public function rebootDedicated(string $service, array $query = []): ResponseInterface

@@ -1,5 +1,6 @@
 {
   "id": "ovh",
+  "summary_key": "summary_ovh",
   "os_install": false,
   "automation": {
     "supported": false,
@@ -7,13 +8,40 @@
     "modes": [],
     "defaults": {}
   },
-  "prerequisites": ["prereq_ovh_account"],
-  "ports": [],
-  "packages": [],
-  "config_steps": ["step_ovh_app", "step_ovh_keys", "step_ovh_endpoint"],
-  "smf_auth_fields": ["application_key", "application_secret", "consumer_key"],
-  "links": [
-    {"anchor": "ovh", "label_key": "doc_section"}
-  ],
-  "notes": ["note_ovh_no_os"]
+  "links": [{"anchor": "ovh", "label_key": "doc_section"}],
+  "notes": ["note_ovh_no_os"],
+  "variants": [
+    {
+      "id": "api_console",
+      "label_key": "variant_ovh_api",
+      "description_key": "variant_ovh_api_help",
+      "purpose_key": "purpose_ovh_api",
+      "software": [
+        {"name_key": "sw_ovh_account", "role_key": "sw_role_required", "systems": ["any"]},
+        {"name_key": "sw_browser", "role_key": "sw_role_dependency", "systems": ["any"]}
+      ],
+      "commands": [],
+      "steps": [
+        {
+          "title_key": "step_ovh_create_app_title",
+          "body_key": "step_ovh_create_app_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_ovh_consumer_title",
+          "body_key": "step_ovh_consumer_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_ovh_smf_title",
+          "body_key": "step_ovh_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": [],
+      "smf_auth_fields": ["application_key", "application_secret", "consumer_key"],
+      "smf_hint_key": "hint_ovh_smf",
+      "notes": ["note_ovh_no_os"]
+    }
+  ]
 }

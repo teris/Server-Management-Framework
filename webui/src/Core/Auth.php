@@ -61,51 +61,62 @@ final class Auth
         unset($_SESSION['resource_draft'], $_SESSION['hosting_cloud_draft'], $_SESSION['connection_draft'], $_SESSION['resource_action'], $_SESSION['management_drafts'], $_SESSION['community_plans'], $_SESSION['query_draft']);
     }
 
-    public function login(mixed $username, mixed $password, string $address): bool
+    public const LOGIN_WINDOW_SECONDS = 300;
+    public const LOGIN_MAX_ATTEMPTS = 10;
+
+    /** @return 'ok'|'invalid'|'throttled' */
+    public function attemptLogin(mixed $username, mixed $password, string $address): string
     {
         if (!is_string($username) || !is_string($password) || strlen($username) > 128 || strlen($password) > 72 || str_contains($password, "\0")) {
-            return false;
+            return 'invalid';
         }
         if (!is_dir($this->stateDirectory) && !@mkdir($this->stateDirectory, 0700, true) && !is_dir($this->stateDirectory)) {
-            return false;
+            return 'invalid';
         }
         $file = @fopen($this->stateDirectory . '/login-' . hash('sha256', $address), 'c+');
         if ($file === false) {
-            return false;
+            return 'invalid';
         }
         try {
             if (!flock($file, LOCK_EX)) {
-                return false;
+                return 'invalid';
             }
             $window = json_decode(stream_get_contents($file), true) ?? [];
-            if (time() - ($window['start'] ?? 0) >= 300) {
+            if (time() - ($window['start'] ?? 0) >= self::LOGIN_WINDOW_SECONDS) {
                 $window = ['start' => time(), 'count' => 0];
             }
-            if ($window['count'] >= 10) {
-                return false;
+            if (($window['count'] ?? 0) >= self::LOGIN_MAX_ATTEMPTS) {
+                return 'throttled';
             }
-            $window['count']++;
+            $window['count'] = (int) ($window['count'] ?? 0) + 1;
             rewind($file);
             if (!ftruncate($file, 0) || fwrite($file, json_encode($window, JSON_THROW_ON_ERROR)) === false || !fflush($file)) {
-                return false;
+                return 'invalid';
             }
             $record = $this->users[$username] ?? [];
             $hash = $record['password_hash'] ?? null;
             $fallback = '$2y$10$VYieESruTmq5bQzCyzGrtOxKqWNjPs1JHQrj86EyQbgUW3M7kCxvi';
             $matches = password_verify($password, is_string($hash) ? $hash : $fallback);
             if (!$matches || !is_string($hash) || !isset(self::PERMISSIONS[$record['role'] ?? '']) || ($record['enabled'] ?? true) !== true) {
-                return false;
+                return 'invalid';
             }
-            session_regenerate_id(true);
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
             $_SESSION = [
                 'user' => $username,
                 'credential' => self::credential($record),
                 'last_seen' => time(),
             ];
-            return true;
+            return 'ok';
         } finally {
             fclose($file);
         }
+    }
+
+    public function login(mixed $username, mixed $password, string $address): bool
+    {
+        return $this->attemptLogin($username, $password, $address) === 'ok';
     }
 
     public function logout(): void

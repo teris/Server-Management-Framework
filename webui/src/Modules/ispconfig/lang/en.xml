@@ -31,6 +31,19 @@
   <operation_list_dns_zones>List dns zones</operation_list_dns_zones>
   <operation_update_website_ssl>Update website ssl</operation_update_website_ssl>
   <operation_get_website_ssl>Get website ssl</operation_get_website_ssl>
+  <operation_list_clients>List clients</operation_list_clients>
+  <operation_list_databases>List databases</operation_list_databases>
+  <operation_list_mailboxes>List mailboxes</operation_list_mailboxes>
+  <operation_list_mail_domains>List mail domains</operation_list_mail_domains>
+  <operation_get_mail_domain>Get mail domain</operation_get_mail_domain>
+  <operation_create_mail_domain>Create mail domain</operation_create_mail_domain>
+  <operation_update_mail_domain>Update mail domain</operation_update_mail_domain>
+  <operation_delete_mail_domain>Delete mail domain</operation_delete_mail_domain>
+  <operation_list_crons>List cron jobs</operation_list_crons>
+  <operation_get_cron>Get cron job</operation_get_cron>
+  <operation_create_cron>Create cron job</operation_create_cron>
+  <operation_update_cron>Update cron job</operation_update_cron>
+  <operation_delete_cron>Delete cron job</operation_delete_cron>
   <hc_wizard_description>Enter details, review the summary, then explicitly confirm.</hc_wizard_description>
   <hc_step_details>Settings</hc_step_details>
   <hc_step_review>Review</hc_step_review>
@@ -91,7 +104,9 @@
   <ic_entity_mailboxes>Mailboxes</ic_entity_mailboxes>
   <ic_entity_forwards>Forwarders</ic_entity_forwards>
   <ic_entity_zones>DNS zones</ic_entity_zones>
+  <ic_entity_cron>Cron jobs</ic_entity_cron>
   <ic_entity_servers>Servers</ic_entity_servers>
+  <ic_quick_actions>Quick actions</ic_quick_actions>
   <ic_entity_ownership>Customer ownership</ic_entity_ownership>
   <ic_read_failed>These records could not be read. Check remote API permissions and connectivity; a failed request is not an empty inventory.</ic_read_failed>
   <ic_invalid_target>The resource or identifier is invalid.</ic_invalid_target>

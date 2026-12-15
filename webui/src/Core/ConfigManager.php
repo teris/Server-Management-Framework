@@ -10,8 +10,13 @@ use Smf\Sdk\Registry\ProviderRegistry;
 final class ConfigManager
 {
     public const MASK = '***REDACTED***';
-    private const SAFE = ['enabled','endpoint','timeout','protocol','config_dir','archive_dir','socket','rpc_path','bridge_path','soap_uri','tls'];
+    private const SAFE = ['enabled','endpoint','timeout','protocol','config_dir','archive_dir','socket','rpc_path','bridge_path','soap_uri','tls','display_name'];
     public function __construct(private readonly string $path, private readonly string $example) {}
+
+    public function examplePath(): string
+    {
+        return $this->example;
+    }
 
     public function exists(): bool
     {
@@ -66,7 +71,10 @@ final class ConfigManager
             }
             $incoming = self::restoreMasks($incoming, json_decode($this->contents(), false, flags: JSON_THROW_ON_ERROR));
             $json = json_encode($incoming, JSON_THROW_ON_ERROR);
-            ConfigLoader::enabled(ConfigLoader::parse($json));
+            $parsed = ConfigLoader::normalize(ConfigLoader::parse($json));
+            ConfigLoader::enabled($parsed);
+            // Persist only the instances form after a successful save.
+            $json = json_encode($parsed, JSON_THROW_ON_ERROR);
             $temporary = tempnam($directory, '.providers-');
             if ($temporary === false) {
                 throw new RuntimeException('Cannot create a temporary configuration file.');
@@ -124,7 +132,8 @@ final class ConfigManager
                 }
                 $safe[$key] = $tls;
             } elseif (($key === 'enabled' && is_bool($value)) || ($key === 'timeout' && is_int($value))) $safe[$key] = $value;
-            elseif ($key === 'protocol' && in_array($value, ['json','soap','sentry','certbot'], true)) $safe[$key] = $value;
+            elseif ($key === 'display_name' && is_string($value) && $value !== '' && mb_strlen($value) <= 64) $safe[$key] = $value;
+            elseif ($key === 'protocol' && in_array($value, ['json','soap','sentry','certbot','ssh'], true)) $safe[$key] = $value;
             elseif (in_array($key, ['config_dir','archive_dir','socket','rpc_path','bridge_path'], true)) $safe[$key] = self::path($value);
             elseif ($key === 'soap_uri' && $value === 'urn:ISPConfig') $safe[$key] = $value;
             else $safe[$key] = self::MASK;
@@ -145,18 +154,151 @@ final class ConfigManager
         return $safe;
     }
 
+    /**
+     * Disabled stub without secrets: example structure minus auth/headers.
+     * Used when an admin resets a connection “to null”.
+     */
+    public static function resetEntry(?array $example = null): array
+    {
+        $entry = [
+            'enabled' => false,
+            'timeout' => 30,
+            'auth' => [],
+            'tls' => ['verify_ssl' => true],
+        ];
+        if (!is_array($example)) {
+            return $entry;
+        }
+        if (isset($example['timeout']) && is_int($example['timeout'])) {
+            $entry['timeout'] = $example['timeout'];
+        }
+        if (isset($example['instances']) && is_array($example['instances'])) {
+            $example = $example['instances']['default'] ?? (reset($example['instances']) ?: []);
+            if (!is_array($example)) {
+                $example = [];
+            }
+        }
+        if (isset($example['display_name']) && is_string($example['display_name']) && $example['display_name'] !== '') {
+            $entry['display_name'] = $example['display_name'];
+        }
+        foreach (['protocol', 'config_dir', 'archive_dir', 'socket', 'rpc_path', 'bridge_path', 'soap_uri'] as $key) {
+            if (isset($example[$key]) && is_string($example[$key]) && $example[$key] !== '') {
+                $entry[$key] = $example[$key];
+            }
+        }
+        if (isset($example['endpoint']) && is_string($example['endpoint']) && $example['endpoint'] !== '') {
+            $entry['endpoint'] = $example['endpoint'];
+        }
+        if (isset($example['tls']['verify_ssl']) && is_bool($example['tls']['verify_ssl'])) {
+            $entry['tls']['verify_ssl'] = $example['tls']['verify_ssl'];
+        }
+        return $entry;
+    }
+
     public function redacted(): string
     {
-        $document = json_decode($this->contents(), true, flags: JSON_THROW_ON_ERROR);
+        $document = ProviderInstances::normalizeDocument(json_decode($this->contents(), true, flags: JSON_THROW_ON_ERROR));
         foreach ($document as $key => &$value) {
             if ($key !== 'providers') { $value = self::MASK; continue; }
-            foreach ($value as &$entry) {
-                $entry = self::publicEntry($entry);
-                if (isset($entry['tls'])) $entry['tls'] = (object) $entry['tls'];
+            foreach ($value as &$wrapper) {
+                if (!is_array($wrapper) || !is_array($wrapper['instances'] ?? null)) {
+                    $wrapper = self::MASK;
+                    continue;
+                }
+                foreach ($wrapper['instances'] as &$entry) {
+                    $entry = self::publicEntry(is_array($entry) ? $entry : []);
+                    if (isset($entry['tls'])) $entry['tls'] = (object) $entry['tls'];
+                    if (isset($entry['auth'])) $entry['auth'] = (object) $entry['auth'];
+                }
+                unset($entry);
+                $wrapper['instances'] = (object) $wrapper['instances'];
+                $wrapper = (object) $wrapper;
             }
-            unset($entry); $value = (object) $value;
+            unset($wrapper); $value = (object) $value;
         }
         unset($value);
         return json_encode((object) $document, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+    }
+
+    /**
+     * Line-oriented diff of already-redacted JSON texts (no secrets).
+     * @return list<array{type:string,text:string}>
+     */
+    public static function redactedDiff(string $before, string $after): array
+    {
+        $left = preg_split("/\r\n|\n|\r/", rtrim($before)) ?: [];
+        $right = preg_split("/\r\n|\n|\r/", rtrim($after)) ?: [];
+        $max = max(count($left), count($right));
+        $rows = [];
+        for ($i = 0; $i < $max; $i++) {
+            $a = $left[$i] ?? null;
+            $b = $right[$i] ?? null;
+            if ($a === $b) {
+                if ($a !== null) {
+                    $rows[] = ['type' => 'same', 'text' => $a];
+                }
+                continue;
+            }
+            if ($a !== null) {
+                $rows[] = ['type' => 'remove', 'text' => $a];
+            }
+            if ($b !== null) {
+                $rows[] = ['type' => 'add', 'text' => $b];
+            }
+        }
+        return $rows;
+    }
+
+    /** Redact an arbitrary providers.json string the same way as redacted(). */
+    public static function redactDocument(string $json): string
+    {
+        try {
+            $document = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new JsonConfigError($json);
+        }
+        if (!is_array($document)) {
+            throw new RuntimeException('validation_failed');
+        }
+        foreach ($document as $key => &$value) {
+            if ($key !== 'providers') {
+                $value = self::MASK;
+                continue;
+            }
+            if (!is_array($value)) {
+                throw new RuntimeException('validation_failed');
+            }
+            foreach ($value as &$entry) {
+                if (!is_array($entry)) {
+                    throw new RuntimeException('validation_failed');
+                }
+                if (isset($entry['instances']) && is_array($entry['instances'])) {
+                    foreach ($entry['instances'] as &$instance) {
+                        if (!is_array($instance)) {
+                            throw new RuntimeException('validation_failed');
+                        }
+                        $instance = self::publicEntry($instance);
+                        if (isset($instance['tls'])) {
+                            $instance['tls'] = (object) $instance['tls'];
+                        }
+                        if (isset($instance['auth'])) {
+                            $instance['auth'] = (object) $instance['auth'];
+                        }
+                    }
+                    unset($instance);
+                    $entry['instances'] = (object) $entry['instances'];
+                    $entry = (object) $entry;
+                    continue;
+                }
+                $entry = self::publicEntry($entry);
+                if (isset($entry['tls'])) {
+                    $entry['tls'] = (object) $entry['tls'];
+                }
+            }
+            unset($entry);
+            $value = (object) $value;
+        }
+        unset($value);
+        return json_encode((object) $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
     }
 }

@@ -66,16 +66,37 @@ final class DatabaseManager
         }
         $signature = hash('sha256', $sql);
         try {
-            if ($this->setting('schema_signature') === $signature) return;
+            if ($this->setting('schema_signature') === $signature) {
+                $this->ensureSchemaPatches();
+                return;
+            }
         } catch (PDOException) {
             // First installation has no settings table yet.
         }
+        // Existing installs need new columns before SQL that creates indexes on them.
+        $this->ensureSchemaPatches();
         foreach (explode(';', $sql) as $statement) {
             if (trim($statement) !== '') {
                 $this->connection->exec($statement);
             }
         }
+        $this->ensureSchemaPatches();
         $this->saveSetting('schema_signature', $signature);
+    }
+
+    /** Idempotent column patches for existing installs (CREATE IF NOT EXISTS cannot add columns). */
+    private function ensureSchemaPatches(): void
+    {
+        try {
+            $this->connection->exec("ALTER TABLE webui_raw_collections ADD COLUMN visibility VARCHAR(16) NOT NULL DEFAULT 'private'");
+        } catch (\PDOException) {
+            // Column already present, or table not created yet on first install.
+        }
+        try {
+            $this->connection->exec('CREATE INDEX IF NOT EXISTS webui_raw_collections_visibility ON webui_raw_collections (visibility, created_at)');
+        } catch (\PDOException) {
+            // MySQL without IF NOT EXISTS or index already present.
+        }
     }
 
     public function setting(string $key, mixed $default = null): mixed
@@ -99,7 +120,7 @@ final class DatabaseManager
         }
     }
 
-    public function record(string $actor, string $provider, string $action, string $target, bool $success): void
+    public function record(string $actor, string $provider, string $action, string $target, bool $success, mixed $detail = null): void
     {
         $statement = $this->connection->prepare(
             'INSERT INTO webui_activity (id, actor, provider, action, target, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -108,6 +129,20 @@ final class DatabaseManager
             bin2hex(random_bytes(16)), substr($actor, 0, 128), substr($provider, 0, 32),
             substr($action, 0, 64), substr($target, 0, 255), $success ? 'success' : 'error', gmdate('Y-m-d H:i:s'),
         ]);
+        // Mirror into redacted audit trail (schema 8); never persist secrets.
+        try {
+            $payload = $detail === null ? [] : RequestHistory::redact($detail);
+            $json = json_encode($payload, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+            $this->connection->prepare(
+                'INSERT INTO webui_audit (id, actor, provider, action, target, status, detail_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                bin2hex(random_bytes(16)), substr($actor, 0, 128), substr($provider, 0, 32),
+                substr($action, 0, 64), substr($target, 0, 255), $success ? 'success' : 'error',
+                substr($json, 0, 65000), time(),
+            ]);
+        } catch (\Throwable) {
+            // Activity row remains authoritative if audit table is unavailable mid-migration.
+        }
     }
 
     public function activity(int $limit = 8): array

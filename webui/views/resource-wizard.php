@@ -11,6 +11,7 @@ $steps = $providerId === 'proxmox'
 <p class="alert"><?= $t($kind !== '' ? 'creation_notice_'.$kind : 'creation_notice_guest') ?></p>
 <ol class="steps" aria-label="<?= $t('resource_wizard') ?>"><?php foreach ($steps as $name=>$label): ?><li class="<?= $step === $name ? 'current' : '' ?>" <?= $step === $name ? 'aria-current="step"' : '' ?>><?= $t($label) ?></li><?php endforeach ?></ol>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
+<?php if (!empty($draftResumed)): ?><p class="alert" role="status"><?= $t('wizard_draft_resumed') ?></p><?php endif ?>
 <?php foreach ($warnings as $warning): ?><p class="alert"><?= $t($warning) ?></p><?php endforeach ?>
 <section class="panel wizard-panel">
 <?php if ($step === 'target'): ?>

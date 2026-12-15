@@ -8,7 +8,7 @@ use RuntimeException;
 
 final class AccountController
 {
-    public static function show(string $route, Auth $auth, UserStore $store, DatabaseManager $database, bool $submitted): void
+    public static function show(string $route, Auth $auth, UserStore $store, DatabaseManager $database, bool $submitted, string $stateDirectory = ''): void
     {
         $actor = $auth->username();
         if ($actor === '' || ($route === 'users' && !$auth->allows('users'))) {
@@ -18,8 +18,9 @@ final class AccountController
         $view = $_GET['view'] ?? '';
         $target = $route === 'profile' ? $actor : ($_GET['user'] ?? '');
         if (!is_string($target) || !is_string($view)) throw new RuntimeException('user_invalid');
-        if ($route === 'users' && !in_array($view, ['', 'create', 'edit', 'delete'], true)) throw new RuntimeException('user_invalid');
+        if ($route === 'users' && !in_array($view, ['', 'create', 'edit', 'delete', 'invite'], true)) throw new RuntimeException('user_invalid');
         $error = null;
+        $inviteOnce = null;
         $sessions = new SessionStore($database);
         if ($submitted) {
             try {
@@ -70,13 +71,54 @@ final class AccountController
                         $database->getConnection()->prepare('DELETE FROM webui_settings WHERE setting_key = ?')->execute(['language:' . $target]);
                         $notice = 'user_deleted';
                         $event = 'user_delete';
+                    } elseif ($action === 'invite') {
+                        if ($target === '' || $target === $actor) {
+                            throw new RuntimeException('user_invalid');
+                        }
+                        $store->get($target);
+                        $invite = PasswordInvite::issue($stateDirectory, $target, $actor);
+                        $database->record($actor, '', 'password_invite_issued', $target, true, ['invite_id' => $invite['id']]);
+                        $_SESSION['notice'] = 'invite_created';
+                        $_SESSION['invite_once'] = [
+                            'username' => $invite['username'],
+                            'url' => $invite['url'],
+                            'expires_at' => $invite['expires_at'],
+                            'id' => $invite['id'],
+                        ];
+                        header('Location: ' . View::url('users', ['view' => 'edit', 'user' => $target]), true, 303);
+                        return;
                     } elseif (in_array($action, ['create', 'update'], true)) {
-                        self::passwordsMatch();
-                        if ($action === 'create') $target = View::text('username');
+                        if ($action === 'create') {
+                            $target = View::text('username');
+                        }
+                        $withInvite = $action === 'create' && ($_POST['create_invite'] ?? '') === '1';
+                        if ($withInvite) {
+                            if (View::text('password') !== '' || View::text('password_confirm') !== '') {
+                                throw new RuntimeException('invite_password_conflict');
+                            }
+                            $password = bin2hex(random_bytes(24));
+                        } else {
+                            self::passwordsMatch();
+                            $password = View::text('password');
+                            if ($action === 'create' && $password === '') {
+                                throw new RuntimeException('password_policy');
+                            }
+                        }
                         $event = $store->save($target, self::fields() + [
-                            'role' => View::text('role'), 'enabled' => ($_POST['enabled'] ?? '') === '1', 'password' => View::text('password'),
+                            'role' => View::text('role'), 'enabled' => ($_POST['enabled'] ?? '') === '1', 'password' => $password,
                         ], $revision, $auth, $action === 'create');
                         $notice = 'user_saved';
+                        if ($withInvite) {
+                            $invite = PasswordInvite::issue($stateDirectory, $target, $actor);
+                            $database->record($actor, '', 'password_invite_issued', $target, true, ['invite_id' => $invite['id']]);
+                            $_SESSION['invite_once'] = [
+                                'username' => $invite['username'],
+                                'url' => $invite['url'],
+                                'expires_at' => $invite['expires_at'],
+                                'id' => $invite['id'],
+                            ];
+                            $notice = 'invite_created';
+                        }
                     } else {
                         throw new RuntimeException('action_forbidden');
                     }
@@ -110,8 +152,54 @@ final class AccountController
             $users = $store->all();
             $record = $view === 'create' ? ['username' => '', 'role' => 'viewer', 'enabled' => true, 'display_name' => '', 'email' => '', 'timezone' => 'Europe/Berlin']
                 : ($target !== '' ? $store->get($target) : null);
+            if (isset($_SESSION['invite_once']) && is_array($_SESSION['invite_once'])) {
+                $inviteOnce = $_SESSION['invite_once'];
+                unset($_SESSION['invite_once']);
+            }
             require dirname(__DIR__, 2) . '/views/users.php';
         }
+    }
+
+    public static function passwordSetup(Auth $auth, UserStore $store, DatabaseManager $database, string $stateDirectory, bool $submitted): void
+    {
+        if ($auth->role() !== null) {
+            header('Location: ' . View::url('profile'), true, 303);
+            return;
+        }
+        $token = is_string($_GET['token'] ?? null) ? trim($_GET['token']) : '';
+        if ($token === '' && is_string($_POST['token'] ?? null)) {
+            $token = trim($_POST['token']);
+        }
+        $error = null;
+        $invite = PasswordInvite::inspect($stateDirectory, $token);
+        if ($submitted) {
+            try {
+                if (!Csrf::valid($_POST['csrf'] ?? null)) {
+                    throw new RuntimeException('csrf_failed');
+                }
+                ActionPolicy::confirmation();
+                self::passwordsMatch();
+                $username = PasswordInvite::consume($stateDirectory, $token, View::text('password'), $store);
+                $database->record($username, '', 'password_invite_used', $username, true);
+                $_SESSION['notice'] = 'invite_password_saved';
+                header('Location: ?route=login', true, 303);
+                return;
+            } catch (\Throwable $exception) {
+                $error = $exception->getMessage() === 'password_policy'
+                    ? t('password_policy', ['min' => PasswordPolicy::minimumLength(), 'max' => PasswordPolicy::MAXIMUM_BYTES])
+                    : View::error($exception);
+                $invite = PasswordInvite::inspect($stateDirectory, $token);
+            }
+        }
+        $passwordPolicyError = false;
+        try {
+            $passwordMinimum = PasswordPolicy::minimumLength();
+        } catch (RuntimeException) {
+            $passwordMinimum = PasswordPolicy::DEFAULT_MINIMUM;
+            $passwordPolicyError = true;
+        }
+        $passwordPolicyText = t('password_policy', ['min' => $passwordMinimum, 'max' => PasswordPolicy::MAXIMUM_BYTES]);
+        require dirname(__DIR__, 2) . '/views/password-setup.php';
     }
 
     private static function fields(): array

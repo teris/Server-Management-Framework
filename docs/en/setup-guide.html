@@ -10,84 +10,135 @@
 <nav class="sidebar"><div class="sidebar-header"><h2>SMF · WebUI</h2></div><div class="sidebar-nav"><ul>
 <li><a href="index.html">Overview</a></li>
 <li><a href="sessions-connections.html">Connections</a></li>
+<li><a href="#overview">Flow</a></li>
+<li><a href="#matrix">Matrix</a></li>
 <li><a href="../de/setup-guide.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Set up services</h1><p>Install and bind providers to SMF—with or without Proxmox</p></header>
+<header class="header"><h1>Set up services</h1><p>Choose usage mode, install software, run commands, bind to SMF</p></header>
 
 <section class="section" id="overview">
-<h2>Overview</h2>
-<p>In the WebUI, <strong>Set up a service</strong> (<code>?route=providersetup</code>) opens a catalog of every provider. For each service:</p>
-<ul>
-<li><strong>Bind</strong> – already installed → connection wizard / duplicate draft</li>
-<li><strong>Manual</strong> – checklists (prerequisites, ports, packages, steps)</li>
-<li><strong>Automated</strong> – only when <code>automation.supported</code> and Proxmox is active: LXC/VM via the Proxmox API, then token steps and bind</li>
-</ul>
-<p>Playbooks stay optional and separate. Machine-readable content: <code>webui/src/Modules/providersetup/catalog/*.json</code>.</p>
-<p>Read-only mode (<code>SMF_WEBUI_READ_ONLY=1</code>) blocks provisioning. There is no blind remote root shell.</p>
+<h2>WebUI flow</h2>
+<p>Under <strong>Set up a service</strong> (<code>?route=providersetup</code>):</p>
+<ol>
+<li><strong>Pick a service</strong> – one of the nine providers.</li>
+<li><strong>Usage mode</strong> – e.g. local Certbot vs remote Sentry, Docker socket vs TCP/TLS.</li>
+<li><strong>Guide</strong> – required software per OS, install commands, numbered steps, SMF fields.</li>
+<li><strong>Bind</strong> – connection wizard / confirm; secrets never land in activity logs.</li>
+<li><strong>Optional auto</strong> – when Proxmox is connected and <code>automation.supported</code>: LXC/VM, then install in the guest and bind.</li>
+</ol>
+<p>Content model: <code>webui/src/Modules/providersetup/catalog/*.json</code> (variants with <code>software</code>, <code>commands</code>, <code>steps</code>). Read-only blocks provisioning. No blind remote root shell from SMF.</p>
 </section>
 
 <section class="section" id="proxmox">
 <h2>Proxmox VE</h2>
-<p>No auto-guest for Proxmox itself. API token (<code>user@realm!token</code> + secret), ACLs, endpoint <code>https://host:8006/api2/json</code>, connection test, confirm on save.</p>
+<p><strong>Usage:</strong> bind an API token (no auto guest for Proxmox itself).</p>
+<p><strong>Software:</strong> Proxmox VE (Debian-based), API port 8006.</p>
+<pre><code>pveum user add smf@pve --comment "SMF WebUI"
+pveum aclmod / -user smf@pve -role PVEAuditor
+pveum user token add smf@pve smf --privsep 0
+curl -k https://PVE-HOST:8006/api2/json/version</code></pre>
+<p>SMF: <code>token_id</code> (<code>user@realm!token</code>), <code>token_secret</code>, <code>endpoint</code> <code>https://host:8006/api2/json</code>.</p>
 </section>
 
 <section class="section" id="ispconfig">
 <h2>ISPConfig 3</h2>
-<p>Manual: official install, JSON API, remote user, firewall 8080. With Proxmox: provision LXC/VM, then install the panel and bind (<code>protocol=json</code>).</p>
+<p><strong>Usage:</strong> perfect-server/panel with JSON remote API.</p>
+<p><strong>Software:</strong> ISPConfig 3, Apache/Nginx, MariaDB, Postfix/Dovecot (Debian/Ubuntu). Follow the official HowtoForge guide for your distro.</p>
+<pre><code>curl -k https://ISP-HOST:8080/remote/json.php
+sudo ufw allow 8080/tcp
+sudo ufw allow 80,443/tcp</code></pre>
+<p>SMF: <code>endpoint</code> <code>…/remote/json.php</code>, <code>protocol=json</code>, remote user/password.</p>
 </section>
 
 <section class="section" id="opensearch">
 <h2>OpenSearch</h2>
-<p>Java 17+, <code>vm.max_map_count</code>, ports 9200/9600, security setup, user/token. Optional auto-guest via Proxmox, then cluster in the guest and SMF bind.</p>
+<p><strong>Software:</strong> OpenSearch, Java 17+, <code>vm.max_map_count=262144</code>.</p>
+<pre><code>echo "vm.max_map_count=262144" | sudo tee /etc/sysctl.d/99-opensearch.conf
+sudo sysctl --system
+# Add the package source from opensearch.org, then:
+sudo systemctl enable --now opensearch
+curl -k -u admin:ADMIN_PASSWORD https://localhost:9200</code></pre>
+<p>SMF: <code>https://HOST:9200</code>, username/password or token. Ports 9200/9600.</p>
 </section>
 
 <section class="section" id="docker">
 <h2>Docker Engine</h2>
-<p>Socket (local) or TCP/TLS (2375/2376) with certificates. Multiple hosts: duplicate draft under Connections, change endpoint, re-enter secrets, test. Can run alongside Portainer.</p>
+<p><strong>Usage modes:</strong> Unix socket (local) or TCP/TLS 2376 (remote).</p>
+<pre><code># Ubuntu example – install Engine
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+# … Docker APT repo from docs.docker.com …
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"</code></pre>
+<p>Socket: endpoint <code>/var/run/docker.sock</code>. TLS: <code>tcp://HOST:2376</code> + <code>ca_bundle</code>/<code>client_cert</code>/<code>client_key</code>. Multiple hosts: duplicate draft.</p>
 </section>
 
 <section class="section" id="portainer">
 <h2>Portainer</h2>
-<p>Install Portainer, API key, manage environments. SMF talks to Portainer. Multiple instances via duplicate draft like Docker.</p>
+<p><strong>Software:</strong> Docker Engine + Portainer CE/EE.</p>
+<pre><code>sudo docker volume create portainer_data
+sudo docker run -d -p 8000:8000 -p 9443:9443 --name portainer --restart=always \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v portainer_data:/data \
+  portainer/portainer-ce:latest</code></pre>
+<p>Create admin at <code>https://HOST:9443</code>, generate API key. SMF: endpoint + <code>api_key</code>.</p>
 </section>
 
 <section class="section" id="nextcloud">
 <h2>Nextcloud</h2>
-<p>Install, app password (not login password), HTTPS, verify_ssl. Optional Proxmox guest, then Nextcloud in the guest and bind.</p>
+<p><strong>Software:</strong> Nextcloud, PHP-FPM, MariaDB, Apache/Nginx (or Snap on Ubuntu).</p>
+<pre><code>sudo snap install nextcloud
+# or manual: docs.nextcloud.com → Installation</code></pre>
+<p>Create an app password under Security (not the login password). SMF: HTTPS URL, username, app password, <code>verify_ssl</code>.</p>
 </section>
 
 <section class="section" id="ovh">
 <h2>OVHcloud</h2>
-<p>No OS install. Create an application in the OVH API console, application key/secret/consumer key, regional base URL with <code>/1.0</code>.</p>
+<p>No OS install. <a href="https://api.ovh.com/createApp/">API console</a>: application key/secret, consumer key with rights, regional base URL ending in <code>/1.0</code>.</p>
 </section>
 
 <section class="section" id="opengamepanel">
 <h2>Open Game Panel</h2>
-<p>Panel + agents, API token, optional bridge key. With Proxmox optional guest; otherwise manual hosts.</p>
+<p><strong>Software:</strong> OGP website + Linux agent, MariaDB, web server. Upstream scripts on GitHub (OGP-Website / OGP-Agent-Linux).</p>
+<p>SMF: panel URL, <code>auth.username</code>/<code>auth.password</code> (required). Authentication via <code>POST /ogp_api.php?token/create</code> with <code>user</code>/<code>password</code> fields; verification with <code>token/test</code>. Optional existing API <code>token</code> and <code>bridge_key</code>.</p>
+<p>WebUI: agent and game-server list, detail with lifecycle (start/stop/restart/update/delete) including Confirm. Further RPC methods (users, LiteFM, addons, RCON, workshop) are available in the SDK and via the Raw API.</p>
 </section>
 
 <section class="section" id="letsencrypt">
 <h2>LetsEncrypt / Certbot</h2>
-<p><strong>sentry</strong>: remote inventory and renewal with optional <code>control_token</code>.</p>
-<p><strong>certbot</strong>: local on process PATH, absolute <code>config_dir</code> and <code>archive_dir</code>. Unix typically <code>/etc/letsencrypt</code>; Windows: absolute install paths, no Docker sockets.</p>
-<p>Archives store the public chain only (<code>fullchain</code>), not private keys in SMF exports.</p>
+<p><strong>Usage modes:</strong></p>
+<ul>
+<li><strong>Local Certbot</strong> – Certbot on the WebUI host; <code>protocol=certbot</code>, absolute <code>config_dir</code>/<code>archive_dir</code>. No inventory/control tokens.</li>
+<li><strong>Certbot over SSH</strong> – Certbot on a remote host; <code>protocol=ssh</code>, remote paths, SSH host/user, password or private key, and host fingerprint (TOFU probe). Allowlisted Certbot commands only—no free-form shell.</li>
+<li><strong>Remote Sentry</strong> – inventory/renewal API; <code>inventory_token</code>, optional <code>control_token</code>.</li>
+</ul>
+<pre><code># Debian/Ubuntu (local or remote host)
+sudo apt-get update &amp;&amp; sudo apt-get install -y certbot
+certbot --version
+sudo certbot certonly --standalone -d example.com
+sudo ls /etc/letsencrypt/live/ /etc/letsencrypt/archive/
+
+# Windows (local Certbot on the SMF host only)
+winget install -e --id Certbot.Certbot</code></pre>
+<p>Archives store the public chain (<code>fullchain</code>) only—no private keys in SMF exports. Ports 80/443 for HTTP-01; SSH also needs port 22.</p>
 </section>
 
 <section class="section" id="matrix">
 <h2>Provider matrix (setup)</h2>
 <table>
-<thead><tr><th>Provider</th><th>Manual</th><th>Auto (Proxmox)</th><th>Bind</th></tr></thead>
+<thead><tr><th>Provider</th><th>Usage modes</th><th>Manual + commands</th><th>Auto (Proxmox)</th><th>Bind</th></tr></thead>
 <tbody>
-<tr><td>proxmox</td><td>Token/ACL</td><td>no</td><td>yes</td></tr>
-<tr><td>ispconfig</td><td>yes</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>opensearch</td><td>yes</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>docker</td><td>yes (+ multi-host)</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>portainer</td><td>yes (+ multi)</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>nextcloud</td><td>yes</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>ovh</td><td>API keys</td><td>no</td><td>yes</td></tr>
-<tr><td>opengamepanel</td><td>yes</td><td>LXC/VM</td><td>yes</td></tr>
-<tr><td>letsencrypt</td><td>sentry/certbot</td><td>no</td><td>yes</td></tr>
+<tr><td>proxmox</td><td>API token</td><td>yes</td><td>no</td><td>yes</td></tr>
+<tr><td>ispconfig</td><td>Perfect server</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>opensearch</td><td>Single-node</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>docker</td><td>Socket / TLS</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>portainer</td><td>CE Docker</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>nextcloud</td><td>Standard</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>ovh</td><td>API console</td><td>yes (no shell)</td><td>no</td><td>yes</td></tr>
+<tr><td>opengamepanel</td><td>Panel+agent</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>letsencrypt</td><td>Certbot / SSH / Sentry</td><td>yes</td><td>no</td><td>yes</td></tr>
 </tbody>
 </table>
 </section>

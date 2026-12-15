@@ -145,20 +145,12 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"
 }
 
-check_prereqs() {
-  if [[ "${DRY_RUN}" -eq 1 ]]; then
-    log "Prerequisite check (dry-run): root not required; packages will be listed only."
-    return 0
-  fi
-  require_cmd apt-get
-  require_cmd sed
-  require_cmd systemctl
-}
-
-install_packages() {
-  [[ "${SKIP_PACKAGES}" -eq 1 ]] && { log "Skipping package install."; return 0; }
+package_list() {
   local packages=(
     nginx
+    curl
+    ca-certificates
+    rsync
     "php${PHP_SERIES}-fpm"
     "php${PHP_SERIES}-cli"
     "php${PHP_SERIES}-curl"
@@ -166,11 +158,56 @@ install_packages() {
     "php${PHP_SERIES}-mbstring"
     "php${PHP_SERIES}-xml"
     "php${PHP_SERIES}-sqlite3"
-    ca-certificates
   )
   [[ "${WITH_MYSQL}" -eq 1 ]] && packages+=("php${PHP_SERIES}-mysql")
   [[ "${WITH_PGSQL}" -eq 1 ]] && packages+=("php${PHP_SERIES}-pgsql")
   [[ "${COMPOSER}" -eq 1 ]] && packages+=(composer)
+  printf '%s\n' "${packages[@]}"
+}
+
+report_missing_packages() {
+  local pkg missing=()
+  while IFS= read -r pkg; do
+    [[ -z "${pkg}" ]] && continue
+    if ! dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q 'install ok installed'; then
+      missing+=("${pkg}")
+    fi
+  done < <(package_list)
+  if [[ "${#missing[@]}" -gt 0 ]]; then
+    log "Missing packages (will install unless --skip-packages): ${missing[*]}"
+  else
+    log "Required packages already installed."
+  fi
+}
+
+check_prereqs() {
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    log "Prerequisite check (dry-run): root not required; packages will be listed only."
+    log "Planned packages:"
+    package_list | sed 's/^/  - /'
+    return 0
+  fi
+  require_cmd apt-get
+  require_cmd sed
+  require_cmd systemctl
+  if ! command -v dpkg-query >/dev/null 2>&1; then
+    die "dpkg-query missing; this installer targets Debian/Ubuntu."
+  fi
+  report_missing_packages
+  local php_bin="php${PHP_SERIES}"
+  if command -v "${php_bin}" >/dev/null 2>&1; then
+    local ver
+    ver="$("${php_bin}" -r 'echo PHP_VERSION;')"
+    log "Detected ${php_bin} (${ver})"
+  else
+    log "PHP ${PHP_SERIES} binary not installed yet (will be provided by packages)."
+  fi
+}
+
+install_packages() {
+  [[ "${SKIP_PACKAGES}" -eq 1 ]] && { log "Skipping package install."; return 0; }
+  local packages=()
+  mapfile -t packages < <(package_list)
   log "Installing packages: ${packages[*]}"
   if [[ "${DRY_RUN}" -eq 1 ]]; then
     printf '+ apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y %s\n' "${packages[*]}"
@@ -195,6 +232,9 @@ ensure_user_and_dirs() {
   install -d -m 0755 "${INSTALL_ROOT}/releases"
   install -d -m 0750 -o smf -g smf "${DATA_ROOT}" "${CONFIG_DIR}" "${STATE_DIR}" "${LOG_ROOT}"
   install -d -m 0750 -o root -g root /etc/smf
+  touch "${LOG_ROOT}/php-error.log"
+  chown smf:smf "${LOG_ROOT}/php-error.log"
+  chmod 0640 "${LOG_ROOT}/php-error.log"
 }
 
 sync_release() {
@@ -208,7 +248,7 @@ sync_release() {
     log "Release directory exists; reusing (${RELEASE_DIR}). Use --force to resync."
   else
     mkdir -p "${RELEASE_DIR}"
-    # Copy only what the PHP WebUI needs; keep SDK headless and docs available.
+    # PHP WebUI tree only; never copy live secrets or non-PHP SDK UIs into the release.
     rsync -a --delete \
       --exclude '.git/' \
       --exclude 'sdk/python/' \
@@ -216,10 +256,14 @@ sync_release() {
       --exclude 'Client-Apps/' \
       --exclude 'var/' \
       --exclude '**/__pycache__/' \
+      --exclude 'config/providers.json' \
+      --exclude 'config/webui-users.json' \
+      --exclude 'config/*.env' \
+      --exclude 'config/.env*' \
       "${SOURCE}/" "${RELEASE_DIR}/"
   fi
   ln -sfn "${RELEASE_DIR}" "${CURRENT_LINK}"
-  # Application code readable by smf; private data stays under DATA_ROOT.
+  # Application code root-owned and world-readable; private data stays under DATA_ROOT.
   chown -R root:root "${RELEASE_DIR}"
   find "${RELEASE_DIR}" -type d -exec chmod 0755 {} +
   find "${RELEASE_DIR}" -type f -exec chmod 0644 {} +
@@ -402,9 +446,8 @@ EOF
 check_prereqs
 install_packages
 ensure_user_and_dirs
-# rsync may be missing before packages; ensure it for sync
 if [[ "${DRY_RUN}" -eq 0 ]]; then
-  command -v rsync >/dev/null 2>&1 || apt-get install -y rsync
+  require_cmd rsync
 fi
 sync_release
 write_private_config

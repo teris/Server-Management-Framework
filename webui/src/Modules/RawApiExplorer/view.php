@@ -74,19 +74,46 @@ $highlight = ['php' => 'php', 'python' => 'python', 'rust' => 'rust', 'curl' => 
 <label><?= $t('provider') ?><select name="provider" required><?php foreach ($providerRoutes as $id => $module): ?><option value="<?= $escape($id) ?>"><?= View::t('module_title', module: $module['language_module']) ?></option><?php endforeach ?></select></label>
 <label><?= $t('method') ?><select name="method"><?php foreach (['GET','POST','PUT','PATCH','DELETE','RPC'] as $verb): ?><option><?= $verb ?></option><?php endforeach ?></select></label>
 <label><?= $t('endpoint_or_rpc') ?><input name="endpoint" required placeholder="/version"></label>
+<label><?= $t('raw_collection_visibility') ?><select name="visibility"><option value="private"><?= $t('raw_collection_visibility_private') ?></option><option value="team"><?= $t('raw_collection_visibility_team') ?></option></select></label>
+<p class="muted"><?= $t('raw_collection_visibility_help') ?></p>
 <button type="submit"><?= $t('raw_collection_save') ?></button>
 </form>
 <?php endif ?>
-<div class="table-wrap"><table><thead><tr><th><?= $t('raw_collection_name') ?></th><th><?= $t('provider') ?></th><th><?= $t('method') ?></th><th><?= $t('endpoint_or_rpc') ?></th><th></th></tr></thead>
+<div class="table-wrap"><table><thead><tr><th><?= $t('raw_collection_name') ?></th><th><?= $t('raw_collection_visibility') ?></th><th><?= $t('provider') ?></th><th><?= $t('method') ?></th><th><?= $t('endpoint_or_rpc') ?></th><th></th></tr></thead>
 <tbody><?php foreach ($collections as $item): ?>
 <tr data-collection-row data-provider="<?= $escape($item['provider']) ?>" data-method="<?= $escape($item['method']) ?>" data-path="<?= $escape($item['path']) ?>">
-<td><?= $escape($item['name']) ?></td><td><?= $escape($item['provider']) ?></td><td><code><?= $escape($item['method']) ?></code></td><td><?= $escape($item['path']) ?></td>
+<td><?= $escape($item['name']) ?></td>
+<td><?= $t(($item['visibility'] ?? 'private') === 'team' ? 'raw_collection_visibility_team' : 'raw_collection_visibility_private') ?><?php if (empty($item['mine'])): ?> · <?= $escape((string) ($item['owner'] ?? '')) ?><?php endif ?></td>
+<td><?= $escape($item['provider']) ?></td><td><code><?= $escape($item['method']) ?></code></td><td><?= $escape($item['path']) ?></td>
 <td class="actions">
 <button type="button" class="secondary" data-collection-load><?= $t('raw_collection_load') ?></button>
+<?php if (!empty($item['mine'])): ?>
 <form method="post" class="inline"><?= Csrf::field() ?><input type="hidden" name="action" value="delete_collection"><input type="hidden" name="collection_id" value="<?= $escape($item['id']) ?>"><label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('confirmed_change') ?></label><button type="submit" class="secondary"><?= $t('delete') ?></button></form>
+<?php endif ?>
 </td>
 </tr>
 <?php endforeach ?></tbody></table></div>
 <?php if (!$collections): ?><p class="empty-note"><?= $t('raw_collections_empty') ?></p><?php endif ?>
 </section>
-<section class="panel resource-panel"><div class="section-heading"><h2><?= $t('workbench_history') ?></h2><span class="muted"><?= $t('workbench_history_notice') ?></span></div><div class="table-wrap"><table><thead><tr><th><?= $t('provider') ?></th><th><?= $t('method') ?></th><th><?= $t('endpoint_or_rpc') ?></th><th>HTTP</th><th><?= $t('workbench_duration') ?></th></tr></thead><tbody><?php foreach ($history as $item): ?><tr><td><?= $escape($item['provider']) ?></td><td><code><?= $escape($item['method']) ?></code></td><td><?= $escape($item['endpoint']) ?></td><td><?= $escape($item['status_code']) ?></td><td><?= $escape(number_format((float)$item['duration_ms'],1)) ?> ms</td></tr><?php endforeach ?></tbody></table></div><?php if (!$history): ?><p class="empty-note"><?= $t('no_activity') ?></p><?php endif ?></section>
+<section class="panel resource-panel"><div class="section-heading"><h2><?= $t('workbench_history') ?></h2><span class="muted"><?= $t('workbench_history_notice') ?></span></div>
+<?php
+$diffable = array_values(array_filter($history, static fn (array $item): bool => !empty($item['has_snapshot']) && !empty($item['id'])));
+?>
+<?php if (count($diffable) >= 2): ?>
+<form method="post" class="form-grid"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="response_diff">
+<label><?= $t('raw_diff_left') ?><select name="diff_left" required><?php foreach ($diffable as $item): ?><option value="<?= $escape($item['id']) ?>"><?= $escape($item['method'] . ' ' . $item['endpoint'] . ' · HTTP ' . $item['status_code']) ?></option><?php endforeach ?></select></label>
+<label><?= $t('raw_diff_right') ?><select name="diff_right" required><?php foreach (array_reverse($diffable) as $item): ?><option value="<?= $escape($item['id']) ?>"><?= $escape($item['method'] . ' ' . $item['endpoint'] . ' · HTTP ' . $item['status_code']) ?></option><?php endforeach ?></select></label>
+<button type="submit" class="secondary"><?= $t('raw_diff_compare') ?></button>
+</form>
+<p class="muted"><?= $t('raw_diff_help') ?></p>
+<?php endif ?>
+<?php if (is_array($responseDiff ?? null)): ?>
+<section class="panel"><h3><?= $t('raw_diff_title') ?></h3>
+<pre class="terminal-output config-diff" tabindex="0"><?php foreach ($responseDiff as $row):
+    $mark = $row['type'] === 'add' ? '+' : ($row['type'] === 'remove' ? '-' : ' ');
+    echo $escape($mark . $row['text']) . "\n";
+endforeach ?></pre>
+</section>
+<?php endif ?>
+<div class="table-wrap"><table><thead><tr><th><?= $t('provider') ?></th><th><?= $t('method') ?></th><th><?= $t('endpoint_or_rpc') ?></th><th>HTTP</th><th><?= $t('workbench_duration') ?></th><th><?= $t('raw_diff_snapshot') ?></th></tr></thead><tbody><?php foreach ($history as $item): ?><tr><td><?= $escape($item['provider']) ?></td><td><code><?= $escape($item['method']) ?></code></td><td><?= $escape($item['endpoint']) ?></td><td><?= $escape($item['status_code']) ?></td><td><?= $escape(number_format((float)$item['duration_ms'],1)) ?> ms</td><td><?= !empty($item['has_snapshot']) ? $t('enabled') : $t('disabled') ?></td></tr><?php endforeach ?></tbody></table></div><?php if (!$history): ?><p class="empty-note"><?= $t('no_activity') ?></p><?php endif ?></section>

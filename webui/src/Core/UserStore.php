@@ -168,4 +168,52 @@ final class UserStore
             return $users[$actor];
         });
     }
+
+    /**
+     * Sets a password after PasswordInvite validated the one-time token.
+     * Bumps session_version so existing sessions become invalid.
+     */
+    public function applyInvitePassword(string $username, string $password): array
+    {
+        if (!preg_match('/^[a-zA-Z0-9._-]{1,128}$/D', $username)) {
+            throw new RuntimeException('user_invalid');
+        }
+        $hash = self::password($password);
+        $lock = @fopen($this->path . '.lock', 'c');
+        if ($lock === false) {
+            throw new RuntimeException('users_unavailable');
+        }
+        try {
+            if (!flock($lock, LOCK_EX)) {
+                throw new RuntimeException('users_unavailable');
+            }
+            $source = $this->source();
+            $users = self::decode($source);
+            if (!isset($users[$username]) || !is_array($users[$username])) {
+                throw new RuntimeException('user_missing');
+            }
+            if (($users[$username]['enabled'] ?? true) !== true) {
+                throw new RuntimeException('invite_invalid');
+            }
+            $users[$username]['password_hash'] = $hash;
+            $users[$username]['session_version'] = bin2hex(random_bytes(16));
+            $temporary = tempnam(dirname($this->path), '.users-');
+            if ($temporary === false) {
+                throw new RuntimeException('users_unavailable');
+            }
+            try {
+                $json = json_encode((object) $users, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+                if (!chmod($temporary, 0600) || file_put_contents($temporary, $json) !== strlen($json) || !rename($temporary, $this->path)) {
+                    throw new RuntimeException('users_unavailable');
+                }
+            } finally {
+                if (is_file($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+            return $users[$username];
+        } finally {
+            fclose($lock);
+        }
+    }
 }

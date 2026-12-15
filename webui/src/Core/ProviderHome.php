@@ -4,15 +4,19 @@ declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
 use RuntimeException;
+use Smf\Sdk\Config\ConfigLoader;
 use Smf\Sdk\Registry\ProviderRegistry;
 
-/** Slim home views for OpenGamePanel and LetsEncrypt: tiles + confirmed SDK actions + Raw API. */
+/** Slim home + detail for OpenGamePanel and LetsEncrypt: tiles, warnings, confirmed SDK actions, Raw API. */
 final class ProviderHome
 {
     private const PROVIDERS = ['opengamepanel', 'letsencrypt'];
 
     private const ACTIONS = [
-        'opengamepanel' => ['start_game_server', 'stop_game_server', 'restart_game_server', 'game_server_status'],
+        'opengamepanel' => [
+            'start_game_server', 'stop_game_server', 'restart_game_server', 'install_game_server',
+            'game_server_status', 'delete_game_server', 'restart_agent',
+        ],
         'letsencrypt' => ['renew_certificate', 'archive_certificate', 'delete_certificate'],
     ];
 
@@ -22,6 +26,12 @@ final class ProviderHome
         if (!in_array($providerId, self::PROVIDERS, true) || !isset($providers[$providerId]) || !$registry->get($providerId)) {
             throw new RuntimeException('provider_not_found');
         }
+        $instanceContext = $route['instance_context'] ?? InstanceContext::resolve($providerId, $registry);
+        $instanceId = (string) ($instanceContext['instance'] ?? '');
+        if ($instanceId === '' || $registry->get($providerId, $instanceId) === null) {
+            throw new RuntimeException('provider_not_found');
+        }
+        $runtimeKey = ConfigLoader::runtimeKey($providerId, $instanceId);
         $view = $_GET['view'] ?? 'overview';
         if (!is_string($view)) {
             throw new RuntimeException('not_found');
@@ -31,7 +41,15 @@ final class ProviderHome
             return;
         }
         if ($view === 'action') {
-            self::action($providerId, $registry, $auth, $database);
+            self::action($providerId, $registry, $auth, $database, $instanceId);
+            return;
+        }
+        if ($providerId === 'opengamepanel' && $view === 'detail') {
+            self::ogpDetail($registry, $auth, $database, $providers, $instanceId);
+            return;
+        }
+        if ($providerId === 'opengamepanel' && $view === 'create') {
+            self::ogpCreate($registry, $auth, $database, $submitted, $instanceId);
             return;
         }
         if ($view !== '' && $view !== 'overview') {
@@ -39,77 +57,372 @@ final class ProviderHome
             throw new RuntimeException('not_found');
         }
         $refresh = ($_GET['refresh'] ?? '') === '1';
-        $snapshot = self::snapshot($providerId, $registry, $refresh);
+        $snapshot = self::snapshot($runtimeKey, $registry, $refresh);
+        $protocol = (string) ($snapshot['protocol'] ?? '');
+        $bridgeConfigured = $providerId === 'opengamepanel' && self::ogpBridgeConfiguredFromRegistry($registry, $providerId, $instanceId);
         $error = $snapshot['ok'] ? null : 'provider_error';
         $module = $providerId;
         require dirname(__DIR__, 2) . '/views/provider-home.php';
     }
 
+    private static function ogpBridgeConfiguredFromRegistry(ProviderRegistry $registry, string $type, string $instance): bool
+    {
+        // Bridge key presence is validated at connect time; home only needs a live provider.
+        return $registry->get($type, $instance) !== null;
+    }
+
+    /** @param array<string, mixed> $entry */
+    private static function ogpBridgeConfigured(array $entry): bool
+    {
+        $key = $entry['auth']['bridge_key'] ?? null;
+        return is_string($key) && $key !== '';
+    }
+
     public static function snapshot(string $providerId, ProviderRegistry $registry, bool $refresh = false): array
     {
-        return ReadCache::remember($providerId . ':home', static function () use ($providerId, $registry): array {
+        $type = ConfigLoader::providerType($providerId);
+        return ReadCache::remember($providerId . ':home', static function () use ($providerId, $type, $registry): array {
             $provider = $registry->get($providerId) ?? throw new RuntimeException('provider_not_found');
             try {
-                if ($providerId === 'opengamepanel') {
-                    $agents = Inventory::data($provider->listAgents());
-                    $rows = is_array($agents['servers'] ?? null) ? $agents['servers'] : (array_is_list($agents) ? $agents : []);
-                    $names = [];
-                    foreach ($rows as $row) {
-                        if (is_string($row) && $row !== '') {
-                            $names[] = $row;
-                        } elseif (is_array($row)) {
-                            $name = (string) ($row['name'] ?? $row['agent_name'] ?? $row['ip'] ?? $row['id'] ?? '');
-                            if ($name !== '') {
-                                $names[] = $name;
-                            }
-                        }
-                    }
-                    return [
-                        'ok' => true,
-                        'metrics' => [
-                            ['label' => 'overview_game_agents', 'value' => count($names)],
-                        ],
-                        'agents' => array_values(array_unique($names)),
-                    ];
+                if ($type === 'opengamepanel') {
+                    return self::ogpSnapshot($provider);
                 }
-                $certificates = Inventory::data($provider->listCertificates());
-                $list = $certificates['certificates'] ?? $certificates;
-                if (!array_is_list($list)) {
-                    throw new RuntimeException('provider_error');
-                }
-                $jobs = [];
-                try {
-                    $renewal = Inventory::data($provider->renewalJobs());
-                    $jobs = array_is_list($renewal) ? $renewal : (array_is_list($renewal['jobs'] ?? null) ? $renewal['jobs'] : []);
-                } catch (\Throwable) {
-                    $jobs = [];
-                }
-                $names = [];
-                foreach ($list as $row) {
-                    if (is_string($row) && $row !== '') {
-                        $names[] = $row;
-                    } elseif (is_array($row)) {
-                        $name = (string) ($row['name'] ?? $row['certificateId'] ?? $row['id'] ?? '');
-                        if ($name !== '') {
-                            $names[] = $name;
-                        }
-                    }
-                }
-                return [
-                    'ok' => true,
-                    'metrics' => [
-                        ['label' => 'overview_certificates', 'value' => count($list)],
-                        ['label' => 'home_renewal_jobs', 'value' => count($jobs)],
-                    ],
-                    'certificates' => array_values(array_unique($names)),
-                ];
+                return self::leSnapshot($provider);
             } catch (\Throwable) {
-                return ['ok' => false, 'metrics' => [], 'agents' => [], 'certificates' => []];
+                return [
+                    'ok' => false, 'metrics' => [], 'agents' => [], 'servers' => [],
+                    'certificates' => [], 'warnings' => [], 'protocol' => '',
+                ];
             }
         }, $refresh);
     }
 
-    private static function action(string $providerId, ProviderRegistry $registry, Auth $auth, DatabaseManager $database): void
+    private static function ogpSnapshot(object $provider): array
+    {
+        $agentsRaw = Inventory::data($provider->listAgents());
+        $agentRows = is_array($agentsRaw['servers'] ?? null) ? $agentsRaw['servers']
+            : (is_array($agentsRaw['message']['servers'] ?? null) ? $agentsRaw['message']['servers']
+            : (array_is_list($agentsRaw) ? $agentsRaw : []));
+        $agents = [];
+        foreach ($agentRows as $row) {
+            if (is_string($row) && $row !== '') {
+                $agents[] = ['id' => $row, 'name' => $row];
+            } elseif (is_array($row)) {
+                $id = (string) ($row['remote_server_id'] ?? $row['id'] ?? $row['agent_id'] ?? '');
+                $name = (string) ($row['name'] ?? $row['agent_name'] ?? $row['ip'] ?? $id);
+                if ($name !== '' || $id !== '') {
+                    $agents[] = ['id' => $id !== '' ? $id : $name, 'name' => $name !== '' ? $name : $id];
+                }
+            }
+        }
+        $gamesRaw = Inventory::data($provider->listGameServers([]));
+        $gameRows = is_array($gamesRaw['servers'] ?? null) ? $gamesRaw['servers']
+            : (is_array($gamesRaw['message'] ?? null) && array_is_list($gamesRaw['message']) ? $gamesRaw['message']
+            : (array_is_list($gamesRaw) ? $gamesRaw : []));
+        $servers = [];
+        foreach ($gameRows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $homeId = (string) ($row['home_id'] ?? $row['id'] ?? '');
+            if ($homeId === '') {
+                continue;
+            }
+            [$ip, $port, $ipId] = self::ogpAddress($row);
+            $servers[] = [
+                'home_id' => $homeId,
+                'name' => (string) ($row['home_name'] ?? $row['name'] ?? $homeId),
+                'game' => (string) ($row['game_name'] ?? $row['game_key'] ?? $row['mod_key'] ?? ''),
+                'ip' => $ip,
+                'port' => $port,
+                'server_id' => (string) ($row['remote_server_id'] ?? $row['server_id'] ?? ''),
+                'ip_id' => $ipId,
+                'mod_key' => (string) ($row['mod_key'] ?? ''),
+            ];
+        }
+        return [
+            'ok' => true,
+            'metrics' => [
+                ['label' => 'overview_game_agents', 'value' => count($agents)],
+                ['label' => 'home_game_servers', 'value' => count($servers)],
+            ],
+            'agents' => $agents,
+            'servers' => $servers,
+        ];
+    }
+
+    private static function leSnapshot(object $provider): array
+    {
+        $certificates = Inventory::data($provider->listCertificates());
+        $list = $certificates['certificates'] ?? $certificates;
+        if (!array_is_list($list)) {
+            throw new RuntimeException('provider_error');
+        }
+        $jobs = [];
+        try {
+            $renewal = Inventory::data($provider->renewalJobs());
+            $jobs = array_is_list($renewal) ? $renewal : (array_is_list($renewal['jobs'] ?? null) ? $renewal['jobs'] : []);
+        } catch (\Throwable) {
+            $jobs = [];
+        }
+        $rows = [];
+        $warnings = ['critical' => 0, 'warning' => 0, 'soon' => 0, 'unknown' => 0];
+        foreach ($list as $row) {
+            $entry = self::certificateRow($row);
+            if ($entry === null) {
+                continue;
+            }
+            $rows[] = $entry;
+            $level = $entry['level'];
+            $warnings[$level] = ($warnings[$level] ?? 0) + 1;
+        }
+        usort($rows, static function (array $a, array $b): int {
+            $order = ['critical' => 0, 'warning' => 1, 'soon' => 2, 'ok' => 3, 'unknown' => 4];
+            $cmp = ($order[$a['level']] ?? 9) <=> ($order[$b['level']] ?? 9);
+            return $cmp !== 0 ? $cmp : strcasecmp($a['name'], $b['name']);
+        });
+        return [
+            'ok' => true,
+            'metrics' => [
+                ['label' => 'overview_certificates', 'value' => count($rows)],
+                ['label' => 'home_renewal_jobs', 'value' => count($jobs)],
+                ['label' => 'home_le_expiring', 'value' => ($warnings['critical'] ?? 0) + ($warnings['warning'] ?? 0) + ($warnings['soon'] ?? 0)],
+            ],
+            'certificates' => $rows,
+            'warnings' => $warnings,
+        ];
+    }
+
+    /** @return ?array{name:string,expires_at:?string,days_left:?int,level:string} */
+    private static function certificateRow(mixed $row): ?array
+    {
+        if (is_string($row) && $row !== '') {
+            return ['name' => $row, 'expires_at' => null, 'days_left' => null, 'level' => 'unknown'];
+        }
+        if (!is_array($row)) {
+            return null;
+        }
+        $name = (string) ($row['name'] ?? $row['certificateId'] ?? $row['id'] ?? '');
+        if ($name === '') {
+            return null;
+        }
+        $expires = $row['expires_at'] ?? $row['expiry'] ?? $row['not_after'] ?? $row['valid_to'] ?? null;
+        $days = isset($row['days_left']) && is_numeric($row['days_left']) ? (int) $row['days_left'] : null;
+        $expiresAt = is_string($expires) && $expires !== '' ? $expires : null;
+        if ($days === null && $expiresAt !== null) {
+            $stamp = strtotime($expiresAt);
+            if ($stamp !== false) {
+                $days = (int) floor(($stamp - time()) / 86400);
+                $expiresAt = gmdate('c', $stamp);
+            }
+        }
+        $level = 'unknown';
+        if ($days !== null) {
+            $level = $days <= 7 ? 'critical' : ($days <= 14 ? 'warning' : ($days <= 30 ? 'soon' : 'ok'));
+        }
+        return ['name' => $name, 'expires_at' => $expiresAt, 'days_left' => $days, 'level' => $level];
+    }
+
+    /** @param array<string, mixed> $row @return array{0:string,1:string,2:string} */
+    private static function ogpAddress(array $row): array
+    {
+        $ip = (string) ($row['ip'] ?? $row['agent_ip'] ?? '');
+        $port = (string) ($row['port'] ?? $row['port_base'] ?? '');
+        $ipId = (string) ($row['ip_id'] ?? '');
+        if (($ip === '' || $port === '') && isset($row['ips']) && is_array($row['ips'])) {
+            foreach ($row['ips'] as $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                $candIp = (string) ($entry['ip'] ?? '');
+                $candPort = (string) ($entry['port'] ?? '');
+                if ($candIp === '') {
+                    continue;
+                }
+                $ip = $ip !== '' ? $ip : $candIp;
+                $port = $port !== '' ? $port : $candPort;
+                $ipId = $ipId !== '' ? $ipId : (string) ($entry['ip_id'] ?? '');
+                break;
+            }
+        }
+        return [$ip, $port, $ipId];
+    }
+
+    /** @param array<string, mixed> $providers */
+    private static function ogpDetail(ProviderRegistry $registry, Auth $auth, DatabaseManager $database, array $providers, string $instanceId = 'default'): void
+    {
+        $homeId = $_GET['home_id'] ?? '';
+        if (!is_string($homeId) || $homeId === '' || !preg_match('/^[A-Za-z0-9_.-]{1,64}$/D', $homeId)) {
+            throw new RuntimeException('resource_target_invalid');
+        }
+        $refresh = ($_GET['refresh'] ?? '') === '1';
+        $runtimeKey = ConfigLoader::runtimeKey('opengamepanel', $instanceId);
+        $snapshot = self::snapshot($runtimeKey, $registry, $refresh);
+        $server = null;
+        foreach ($snapshot['servers'] ?? [] as $row) {
+            if (($row['home_id'] ?? '') === $homeId) {
+                $server = $row;
+                break;
+            }
+        }
+        if ($server === null) {
+            $server = [
+                'home_id' => $homeId, 'name' => $homeId, 'game' => '', 'ip' => '', 'port' => '',
+                'server_id' => '', 'ip_id' => '', 'mod_key' => '',
+            ];
+        }
+        $status = null;
+        $statusError = null;
+        try {
+            $provider = $registry->get('opengamepanel', $instanceId) ?? throw new RuntimeException('provider_not_found');
+            $payload = array_filter([
+                'home_id' => $server['home_id'],
+                'ip_id' => $server['ip_id'] !== '' ? $server['ip_id'] : null,
+                'server_id' => $server['server_id'] !== '' ? $server['server_id'] : null,
+                'remote_server_id' => $server['server_id'] !== '' ? $server['server_id'] : null,
+                'ip' => $server['ip'] !== '' ? $server['ip'] : null,
+                'port' => $server['port'] !== '' ? $server['port'] : null,
+                'mod_key' => $server['mod_key'] !== '' ? $server['mod_key'] : null,
+            ], static fn ($v) => $v !== null && $v !== '');
+            $reply = $provider->gameServerStatus($payload)->jsonSerialize();
+            if ($reply['success']) {
+                $status = $reply['data'];
+            } else {
+                $statusError = View::error(new RuntimeException((string) ($reply['error'] ?? 'provider_error')));
+            }
+        } catch (\Throwable $exception) {
+            $statusError = View::error($exception);
+        }
+        $providerId = 'opengamepanel';
+        $module = 'opengamepanel';
+        $instanceContext = InstanceContext::resolve('opengamepanel', $registry);
+        $bridgeConfigured = self::ogpBridgeConfiguredFromRegistry($registry, 'opengamepanel', $instanceId);
+        $canWrite = $auth->allows('operate') && !ActionPolicy::readOnly();
+        $canOperate = $auth->allows('operate');
+        require dirname(__DIR__, 2) . '/views/provider-ogp-detail.php';
+    }
+
+    private static function ogpCreate(ProviderRegistry $registry, Auth $auth, DatabaseManager $database, bool $submitted, string $instanceId = 'default'): void
+    {
+        if (!$auth->allows('operate')) {
+            throw new RuntimeException('action_forbidden');
+        }
+        $provider = $registry->get('opengamepanel', $instanceId) ?? throw new RuntimeException('provider_not_found');
+        $runtimeKey = ConfigLoader::runtimeKey('opengamepanel', $instanceId);
+        $snapshot = self::snapshot($runtimeKey, $registry, false);
+        $agents = $snapshot['agents'] ?? [];
+        $remoteServerId = is_string($_POST['remote_server_id'] ?? $_GET['remote_server_id'] ?? null)
+            ? (string) ($_POST['remote_server_id'] ?? $_GET['remote_server_id']) : '';
+        $system = is_string($_POST['system'] ?? $_GET['system'] ?? null) ? (string) ($_POST['system'] ?? $_GET['system']) : 'linux';
+        $architecture = is_string($_POST['architecture'] ?? $_GET['architecture'] ?? null)
+            ? (string) ($_POST['architecture'] ?? $_GET['architecture']) : '64';
+        if (!in_array($system, ['linux', 'windows'], true)) {
+            $system = 'linux';
+        }
+        if (!in_array($architecture, ['32', '64'], true)) {
+            $architecture = '64';
+        }
+        $ips = [];
+        $games = [];
+        $error = null;
+        if ($remoteServerId !== '' && preg_match('/^[A-Za-z0-9_.-]{1,64}$/D', $remoteServerId)) {
+            try {
+                $ipRaw = Inventory::data($provider->listAgentIps(['remote_server_id' => $remoteServerId]));
+                $ipRows = is_array($ipRaw) ? (array_is_list($ipRaw) ? $ipRaw : (is_array($ipRaw['message'] ?? null) ? $ipRaw['message'] : [])) : [];
+                foreach ($ipRows as $row) {
+                    if (is_string($row) && $row !== '') {
+                        $ips[] = ['ip' => $row, 'ip_id' => ''];
+                    } elseif (is_array($row)) {
+                        $ip = (string) ($row['ip'] ?? '');
+                        if ($ip !== '') {
+                            $ips[] = ['ip' => $ip, 'ip_id' => (string) ($row['ip_id'] ?? '')];
+                        }
+                    }
+                }
+                $gameRaw = Inventory::data($provider->listGames(['system' => $system, 'architecture' => $architecture]));
+                $gameRows = is_array($gameRaw) ? (array_is_list($gameRaw) ? $gameRaw : (is_array($gameRaw['message'] ?? null) ? $gameRaw['message'] : [])) : [];
+                foreach ($gameRows as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $homeCfg = (string) ($row['home_cfg_id'] ?? '');
+                    if ($homeCfg === '') {
+                        continue;
+                    }
+                    $mods = [];
+                    foreach (is_array($row['mods'] ?? null) ? $row['mods'] : [] as $mod) {
+                        if (!is_array($mod)) {
+                            continue;
+                        }
+                        $modId = (string) ($mod['mod_cfg_id'] ?? '');
+                        if ($modId !== '') {
+                            $mods[] = [
+                                'mod_cfg_id' => $modId,
+                                'mod_key' => (string) ($mod['mod_key'] ?? $modId),
+                                'mod_name' => (string) ($mod['mod_name'] ?? $mod['mod_key'] ?? $modId),
+                            ];
+                        }
+                    }
+                    $games[] = [
+                        'home_cfg_id' => $homeCfg,
+                        'name' => (string) ($row['game_name'] ?? $row['name'] ?? $homeCfg),
+                        'mods' => $mods,
+                    ];
+                }
+            } catch (\Throwable $exception) {
+                $error = View::error($exception);
+            }
+        }
+        if ($submitted) {
+            try {
+                ActionPolicy::write($auth);
+                if (!Csrf::valid($_POST['csrf'] ?? null)) {
+                    throw new RuntimeException('csrf_failed');
+                }
+                $payload = [
+                    'remote_server_id' => View::text('remote_server_id'),
+                    'server_name' => View::text('server_name'),
+                    'home_cfg_id' => View::text('home_cfg_id'),
+                    'mod_cfg_id' => View::text('mod_cfg_id'),
+                    'ip' => View::text('ip'),
+                    'port' => View::text('port'),
+                    'control_password' => View::text('control_password'),
+                    'enable_ftp' => isset($_POST['enable_ftp']) ? '1' : '0',
+                    'ftp_password' => View::text('ftp_password'),
+                    'slots' => View::text('slots') !== '' ? View::text('slots') : '0',
+                    'affinity' => View::text('affinity') !== '' ? View::text('affinity') : '0',
+                    'nice' => View::text('nice') !== '' ? View::text('nice') : '0',
+                ];
+                foreach (['remote_server_id', 'server_name', 'home_cfg_id', 'mod_cfg_id', 'ip', 'port'] as $required) {
+                    if ($payload[$required] === '') {
+                        throw new RuntimeException('validation_failed');
+                    }
+                }
+                if (!preg_match('/^\d{1,5}$/D', $payload['port']) || (int) $payload['port'] < 1 || (int) $payload['port'] > 65535) {
+                    throw new RuntimeException('validation_failed');
+                }
+                $response = $provider->createGameServer($payload);
+                $success = $response->jsonSerialize()['success'];
+                $database->record($auth->username(), 'opengamepanel', 'create_game_server', $payload['server_name'], $success);
+                if (!$success) {
+                    throw new RuntimeException('provider_error');
+                }
+                ReadCache::clear();
+                header('Location: ' . View::url('opengamepanel', ['refresh' => '1']), true, 303);
+                return;
+            } catch (\Throwable $exception) {
+                if (in_array($exception->getMessage(), ['csrf_failed', 'action_forbidden', 'read_only_notice'], true)) {
+                    throw $exception;
+                }
+                $error = View::error($exception);
+            }
+        }
+        $module = 'opengamepanel';
+        $canWrite = $auth->allows('operate') && !ActionPolicy::readOnly();
+        require dirname(__DIR__, 2) . '/views/provider-ogp-create.php';
+    }
+
+    private static function action(string $providerId, ProviderRegistry $registry, Auth $auth, DatabaseManager $database, string $instanceId = 'default'): void
     {
         if (!$auth->allows('operate')) {
             throw new RuntimeException('action_forbidden');
@@ -119,7 +432,7 @@ final class ProviderHome
             throw new RuntimeException('action_forbidden');
         }
         $fields = [];
-        foreach (['home_id', 'ip_id', 'server_id', 'name', 'certificateId', 'dryRun'] as $name) {
+        foreach (['home_id', 'ip_id', 'server_id', 'ip', 'port', 'mod_key', 'remote_server_id', 'name', 'certificateId', 'dryRun', 'type'] as $name) {
             $value = $_GET[$name] ?? ($_POST[$name] ?? '');
             if (!is_string($value)) {
                 throw new RuntimeException('resource_target_invalid');
@@ -133,7 +446,7 @@ final class ProviderHome
                 if (!Csrf::valid($_POST['csrf'] ?? null)) {
                     throw new RuntimeException('csrf_failed');
                 }
-                if ($action === 'game_server_status') {
+                if (in_array($action, ['game_server_status'], true)) {
                     ActionPolicy::confirmation();
                 } else {
                     ActionPolicy::write($auth);
@@ -145,16 +458,22 @@ final class ProviderHome
                     || time() - $intent['created'] > 600) {
                     throw new RuntimeException('draft_expired');
                 }
-                if ($action === 'delete_certificate' && !hash_equals($target['name'], View::text('target_name'))) {
+                if (in_array($action, ['delete_certificate', 'delete_game_server', 'remove_agent'], true)
+                    && !hash_equals($target['name'], View::text('target_name'))) {
                     throw new RuntimeException('confirmation_required');
                 }
                 unset($_SESSION['provider_home_action']);
-                $provider = $registry->get($providerId) ?? throw new RuntimeException('provider_not_found');
+                $provider = $registry->get($providerId, $instanceId) ?? throw new RuntimeException('provider_not_found');
                 $response = match ($action) {
-                    'start_game_server' => $provider->startGameServer(self::ogpPayload($fields)),
-                    'stop_game_server' => $provider->stopGameServer(self::ogpPayload($fields)),
-                    'restart_game_server' => $provider->restartGameServer(self::ogpPayload($fields)),
-                    'game_server_status' => $provider->gameServerStatus(self::ogpPayload($fields)),
+                    'start_game_server' => $provider->startGameServer(self::ogpPayload($fields, $action)),
+                    'stop_game_server' => $provider->stopGameServer(self::ogpPayload($fields, $action)),
+                    'restart_game_server' => $provider->restartGameServer(self::ogpPayload($fields, $action)),
+                    'install_game_server' => $provider->installGameServer(self::ogpPayload($fields, $action) + (
+                        $fields['type'] !== '' ? ['type' => $fields['type']] : ['type' => 'steam']
+                    )),
+                    'game_server_status' => $provider->gameServerStatus(self::ogpPayload($fields, $action)),
+                    'delete_game_server' => $provider->deleteGameServer(self::ogpPayload($fields, $action)),
+                    'restart_agent' => $provider->restartAgent(['remote_server_id' => $fields['remote_server_id'] !== '' ? $fields['remote_server_id'] : $fields['server_id']]),
                     'renew_certificate' => $provider->renewCertificate([
                         'certificateId' => $fields['certificateId'] !== '' ? $fields['certificateId'] : $fields['name'],
                         'dryRun' => $fields['dryRun'] === '1',
@@ -163,12 +482,16 @@ final class ProviderHome
                     'delete_certificate' => $provider->deleteCertificate($fields['name']),
                 };
                 $success = $response->jsonSerialize()['success'];
+                // Audit stores action + target id only; secrets never enter record().
                 $database->record($auth->username(), $providerId, $action, $target['name'], $success);
                 if (!$success) {
                     throw new RuntimeException('provider_error');
                 }
                 ReadCache::clear();
-                header('Location: ' . View::url($providerId), true, 303);
+                $redirect = $providerId === 'opengamepanel' && $fields['home_id'] !== ''
+                    ? View::url($providerId, ['view' => 'detail', 'home_id' => $fields['home_id']])
+                    : View::url($providerId);
+                header('Location: ' . $redirect, true, 303);
                 return;
             } catch (\Throwable $exception) {
                 if (in_array($exception->getMessage(), ['csrf_failed', 'action_forbidden'], true)) {
@@ -187,21 +510,25 @@ final class ProviderHome
             'name' => $target['name'],
         ];
         $_SESSION['provider_home_action'] = $intent;
-        $deleteLike = $action === 'delete_certificate';
+        $deleteLike = in_array($action, ['delete_certificate', 'delete_game_server', 'remove_agent'], true);
         $readOnlyAction = $action === 'game_server_status';
         require dirname(__DIR__, 2) . '/views/provider-home-confirm.php';
     }
 
-    private static function ogpPayload(array $fields): array
+    private static function ogpPayload(array $fields, string $action = ''): array
     {
         $payload = [];
-        foreach (['home_id', 'ip_id', 'server_id'] as $key) {
-            if ($fields[$key] !== '') {
+        foreach (['home_id', 'ip_id', 'server_id', 'ip', 'port', 'mod_key', 'remote_server_id'] as $key) {
+            if (($fields[$key] ?? '') !== '') {
                 $payload[$key] = $fields[$key];
             }
         }
         if ($payload === []) {
             throw new RuntimeException('resource_target_invalid');
+        }
+        if (in_array($action, ['start_game_server', 'stop_game_server', 'restart_game_server', 'install_game_server'], true)
+            && (($payload['ip'] ?? '') === '' || ($payload['port'] ?? '') === '')) {
+            throw new RuntimeException('ogp_ip_port_required');
         }
         return $payload;
     }
@@ -209,7 +536,11 @@ final class ProviderHome
     private static function actionTarget(string $providerId, string $action, array $fields): array
     {
         if ($providerId === 'opengamepanel') {
-            $id = $fields['home_id'] !== '' ? $fields['home_id'] : ($fields['server_id'] !== '' ? $fields['server_id'] : $fields['ip_id']);
+            if ($action === 'restart_agent') {
+                $id = $fields['remote_server_id'] !== '' ? $fields['remote_server_id'] : $fields['server_id'];
+            } else {
+                $id = $fields['home_id'] !== '' ? $fields['home_id'] : ($fields['server_id'] !== '' ? $fields['server_id'] : $fields['ip_id']);
+            }
             if ($id === '') {
                 throw new RuntimeException('resource_target_invalid');
             }

@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
-use Smf\WebUi\Core\{ActionPolicy, Csrf, LanguageManager, View};
+use Smf\WebUi\Core\{ActionPolicy, Csrf, InstanceContext, LanguageManager, View};
 $escape = View::escape(...); $t = View::t(...);
-$actionLinks = static function (array $row) use ($providerId, $environment, $auth, $escape, $t): void {
+$instanceContext = $route['instance_context'] ?? $instanceContext ?? ['instance' => 'default', 'display_name' => '', 'options' => []];
+$instanceBase = ['instance' => $instanceContext['instance'] ?? 'default'];
+$actionLinks = static function (array $row) use ($providerId, $environment, $auth, $escape, $t, $instanceBase): void {
     if (!$auth->allows('operate') || ($row['template'] ?? false)) return;
     foreach (['start', 'shutdown', 'reboot', 'delete'] as $action) {
-        $arguments = ['view' => 'action', 'action' => $action, 'id' => $row['id']];
+        $arguments = $instanceBase + ['view' => 'action', 'action' => $action, 'id' => $row['id']];
         if ($providerId === 'proxmox') $arguments += ['kind' => $row['type'], 'node' => $row['node']];
         elseif ($providerId === 'portainer') $arguments['environment'] = $environment;
         $running = $row['status'] === 'running';
@@ -17,19 +19,21 @@ $actionLinks = static function (array $row) use ($providerId, $environment, $aut
         }
     }
 };
-$envQuery = $environment !== '' ? ['environment' => $environment] : [];
+$envQuery = $instanceBase + ($environment !== '' ? ['environment' => $environment] : []);
 ?>
 <div class="page-heading">
-<div><p class="eyebrow"><?= $t('workspace') ?> / <?= View::t('module_title', module: $route['language_module']) ?></p><h1><?= View::t('module_title', module: $route['language_module']) ?></h1><p class="muted"><?= View::t('workspace_description', module: $route['language_module']) ?></p></div>
+<div><p class="eyebrow"><?= $t('workspace') ?> / <?= View::t('module_title', module: $route['language_module']) ?></p><h1><?= View::t('module_title', module: $route['language_module']) ?></h1><p class="muted"><?= View::t('workspace_description', module: $route['language_module']) ?></p>
+<?= InstanceContext::switcherHtml($providerId, $instanceContext) ?>
+</div>
 <div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url($providerId, ['refresh' => '1'] + $envQuery)) ?>">↻ <?= $t('refresh') ?></a>
-<?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a class="button" href="<?= $escape(View::url($providerId, ['view' => 'create'])) ?>">＋ <?= $t('new_guest') ?></a>
-<?php elseif ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a class="button" href="<?= $escape(View::url($providerId, ['view' => 'create', 'kind' => 'container', 'target' => $environment])) ?>">＋ <?= $t('new_container') ?></a><?php endif ?>
+<?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a class="button" href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create'])) ?>">＋ <?= $t('new_guest') ?></a>
+<?php elseif ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a class="button" href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'container', 'target' => $environment])) ?>">＋ <?= $t('new_container') ?></a><?php endif ?>
 </div></div>
 <nav class="tabs" aria-label="<?= $t('resources') ?>"><a class="active" href="<?= $escape(View::url($providerId, $envQuery)) ?>"><?= $t('overview') ?></a>
-<?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a href="<?= $escape(View::url($providerId, ['view' => 'create', 'kind' => 'lxc'])) ?>"><?= $t('new_lxc') ?></a><?php endif ?>
-<?php if ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a href="<?= $escape(View::url($providerId, ['view' => 'create', 'kind' => 'stack', 'target' => $environment])) ?>"><?= $t('new_stack') ?></a><?php endif ?>
-<?php if($providerId==='proxmox'): ?><a href="?route=proxmox&amp;view=community"><?= $t('pve_community') ?></a><a href="?route=proxmox&amp;view=templates"><?= $t('pve_templates') ?></a><?php endif ?>
-<?php if ($auth->allows('configure')): ?><a href="<?= $escape(View::url($providerId, ['view' => 'api'])) ?>"><?= $t('api_tools') ?></a><?php endif ?></nav>
+<?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'lxc'])) ?>"><?= $t('new_lxc') ?></a><?php endif ?>
+<?php if ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'stack', 'target' => $environment])) ?>"><?= $t('new_stack') ?></a><?php endif ?>
+<?php if($providerId==='proxmox'): ?><a href="<?= $escape(View::url('proxmox', $instanceBase + ['view' => 'community'])) ?>"><?= $t('pve_community') ?></a><a href="<?= $escape(View::url('proxmox', $instanceBase + ['view' => 'templates'])) ?>"><?= $t('pve_templates') ?></a><?php endif ?>
+<?php if ($auth->allows('configure')): ?><a href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'api'])) ?>"><?= $t('api_tools') ?></a><?php endif ?></nav>
 <?php foreach ($snapshot['warnings'] ?? [] as $warning): ?><p class="alert"><?= $t($warning) ?></p><?php endforeach ?>
 <?php if (!$snapshot['ok']): ?><section class="panel empty-state"><h2><?= $t('unavailable') ?></h2><p><?= $t('provider_error') ?></p></section>
 <?php elseif ($detail): ?>
@@ -85,8 +89,8 @@ $envQuery = $environment !== '' ? ['environment' => $environment] : [];
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
 <section class="panel resource-panel"><div class="section-heading"><h2><?= $t('containers') ?></h2></div>
 <label class="search-field"><span class="sr-only"><?= $t('search') ?></span><input type="search" data-resource-search="container-table" placeholder="<?= $t('search_placeholder') ?>"></label>
-<div class="table-wrap"><table id="container-table"><thead><tr><th><?= $t('name') ?></th><th><?= $t('image') ?></th><th><?= $t('state') ?></th><th><?= $t('ports') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
-<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable"><?= $escape($row['image']) ?></td><td><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td><?= $escape($row['ports'] ?: '—') ?></td><td><a class="table-link" href="<?= $escape(View::url('docker', ['view' => 'detail', 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
+<div class="table-wrap"><table id="container-table" class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('image') ?></th><th><?= $t('state') ?></th><th><?= $t('ports') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
+<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable" data-label="<?= $escape($t('image')) ?>"><?= $escape($row['image']) ?></td><td data-label="<?= $escape($t('state')) ?>"><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td data-label="<?= $escape($t('ports')) ?>"><?= $escape($row['ports'] ?: '—') ?></td><td data-label="<?= $escape($t('details')) ?>"><a class="table-link" href="<?= $escape(View::url('docker', ['view' => 'detail', 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
 </tbody></table></div><?php if (!$containers): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
 <?php else: ?>
 <div class="metric-grid"><section class="metric-card"><span><?= $t('environments') ?></span><strong><?= count($snapshot['environments']) ?></strong></section><section class="metric-card"><span><?= $t('containers') ?></span><strong><?= $snapshot['running'] === null ? '—' : $snapshot['running'] + $snapshot['stopped'] ?></strong></section><section class="metric-card"><span><?= $t('running') ?></span><strong><?= $snapshot['running'] ?? '—' ?></strong></section><section class="metric-card"><span><?= $t('stopped') ?></span><strong><?= $snapshot['stopped'] ?? '—' ?></strong></section></div>
@@ -96,8 +100,8 @@ $envQuery = $environment !== '' ? ['environment' => $environment] : [];
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
 <section class="panel resource-panel"><div class="section-heading"><h2><?= $t('containers') ?></h2><?php if ($environment !== '' && $auth->allows('operate')): ?><a class="text-link" href="<?= $escape(View::url('portainer', ['view' => 'create', 'kind' => 'container', 'target' => $environment])) ?>">＋ <?= $t('new_container') ?></a><?php endif ?></div>
 <label class="search-field"><span class="sr-only"><?= $t('search') ?></span><input type="search" data-resource-search="container-table" placeholder="<?= $t('search_placeholder') ?>"></label>
-<div class="table-wrap"><table id="container-table"><thead><tr><th><?= $t('name') ?></th><th><?= $t('image') ?></th><th><?= $t('state') ?></th><th><?= $t('ports') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
-<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable"><?= $escape($row['image']) ?></td><td><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td><?= $escape($row['ports'] ?: '—') ?></td><td><a class="table-link" href="<?= $escape(View::url('portainer', ['view' => 'detail', 'environment' => $environment, 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
+<div class="table-wrap"><table id="container-table" class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('image') ?></th><th><?= $t('state') ?></th><th><?= $t('ports') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
+<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable" data-label="<?= $escape($t('image')) ?>"><?= $escape($row['image']) ?></td><td data-label="<?= $escape($t('state')) ?>"><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td data-label="<?= $escape($t('ports')) ?>"><?= $escape($row['ports'] ?: '—') ?></td><td data-label="<?= $escape($t('details')) ?>"><a class="table-link" href="<?= $escape(View::url('portainer', ['view' => 'detail', 'environment' => $environment, 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
 </tbody></table></div><?php if (!$containers): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
 <section class="panel"><div class="section-heading"><h2><?= $t('stacks') ?></h2><?php if ($environment !== '' && $auth->allows('operate')): ?><a class="text-link" href="<?= $escape(View::url('portainer', ['view' => 'create', 'kind' => 'stack', 'target' => $environment])) ?>">＋ <?= $t('new_stack') ?></a><?php endif ?></div>
 <p class="muted"><?= $t('stack_wizard_hint') ?></p>

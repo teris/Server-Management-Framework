@@ -1,5 +1,6 @@
 {
   "id": "proxmox",
+  "summary_key": "summary_proxmox",
   "os_install": true,
   "automation": {
     "supported": false,
@@ -7,13 +8,63 @@
     "modes": [],
     "defaults": {}
   },
-  "prerequisites": ["prereq_pve_cluster", "prereq_api_user"],
-  "ports": ["8006"],
-  "packages": ["pkg_proxmox_ve"],
-  "config_steps": ["step_pve_token", "step_pve_acl", "step_pve_endpoint"],
-  "smf_auth_fields": ["token_id", "token_secret"],
-  "links": [
-    {"anchor": "proxmox", "label_key": "doc_section"}
-  ],
-  "notes": ["note_pve_no_auto"]
+  "links": [{"anchor": "proxmox", "label_key": "doc_section"}],
+  "notes": ["note_pve_no_auto"],
+  "variants": [
+    {
+      "id": "api_token",
+      "label_key": "variant_pve_token",
+      "description_key": "variant_pve_token_help",
+      "purpose_key": "purpose_pve_token",
+      "software": [
+        {"name_key": "sw_proxmox_ve", "role_key": "sw_role_required", "systems": ["debian"]},
+        {"name_key": "sw_pve_api", "role_key": "sw_role_required", "systems": ["any"]}
+      ],
+      "commands": [
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install",
+          "shell": "# Offizielle ISO oder:\n# https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_12_Bookworm\necho \"deb [arch=amd64] http://download.proxmox.com/debian/pve bookworm pve-no-subscription\" | sudo tee /etc/apt/sources.list.d/pve-install-repo.list\nsudo apt-get update\nsudo apt-get install -y proxmox-ve"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_pve_ui_title",
+          "body_key": "step_pve_ui_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_pve_token_cli_title",
+          "body_key": "step_pve_token_cli_body",
+          "commands": [
+            {
+              "os": "unix",
+              "title_key": "cmd_title_token",
+              "shell": "pveum user add smf@pve --comment \"SMF WebUI\"\npveum aclmod / -user smf@pve -role PVEAuditor\npveum user token add smf@pve smf --privsep 0"
+            }
+          ]
+        },
+        {
+          "title_key": "step_pve_endpoint_title",
+          "body_key": "step_pve_endpoint_body",
+          "commands": [
+            {
+              "os": "any",
+              "title_key": "cmd_title_curl_test",
+              "shell": "curl -k https://PVE-HOST:8006/api2/json/version"
+            }
+          ]
+        },
+        {
+          "title_key": "step_pve_smf_title",
+          "body_key": "step_pve_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["8006"],
+      "smf_auth_fields": ["token_id", "token_secret"],
+      "smf_hint_key": "hint_pve_smf",
+      "notes": ["note_pve_no_auto"]
+    }
+  ]
 }

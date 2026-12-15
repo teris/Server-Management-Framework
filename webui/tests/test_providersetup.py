@@ -27,15 +27,29 @@ class ProviderSetupTests(unittest.TestCase):
             self.assertIn('data-setup-auto="1"', open_page)
             _, ovh_page = admin.request("route=providersetup&provider=ovh")
             self.assertIn("data-setup-auto-blocked", ovh_page)
-            _, le_page = admin.request(
+            _, le_pick = admin.request(
                 "route=providersetup&provider=letsencrypt&path=manual"
             )
-            self.assertIn("sentry", le_page.lower())
+            self.assertIn("data-setup-variant=", le_pick)
+            self.assertIn("certbot", le_pick.lower())
+            self.assertIn("ssh", le_pick.lower())
+            self.assertIn("sentry", le_pick.lower())
+            _, le_page = admin.request(
+                "route=providersetup&provider=letsencrypt&path=manual&variant=certbot_local"
+            )
+            self.assertIn("apt-get install", le_page)
             self.assertIn("certbot", le_page.lower())
-            _, docker_manual = admin.request(
+            self.assertIn("winget install", le_page)
+            _, docker_pick = admin.request(
                 "route=providersetup&provider=docker&path=manual"
             )
+            self.assertIn("data-setup-variant=", docker_pick)
+            _, docker_manual = admin.request(
+                "route=providersetup&provider=docker&path=manual&variant=tcp_tls"
+            )
             self.assertIn("2376", docker_manual)
+            _, le_provider = admin.request("route=providersetup&provider=letsencrypt")
+            self.assertIn("data-setup-variant=", le_provider)
             _, bind_page = admin.request(
                 "route=providersetup&provider=proxmox&path=bind"
             )

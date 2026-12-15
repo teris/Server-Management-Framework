@@ -90,3 +90,6 @@ $_POST = ['confirm' => '1'];
 ActionPolicy::write($auth);
 putenv('SMF_WEBUI_READ_ONLY');
 fwrite(STDOUT, "WebUI language, database, wizard and action-policy contracts passed.\n");
+require __DIR__ . '/audit_contract.php';
+require __DIR__ . '/security_contract.php';
+require __DIR__ . '/lang_parity_contract.php';

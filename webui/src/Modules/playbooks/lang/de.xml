@@ -4,15 +4,36 @@
   <module_description>Einzeln bestätigte Abläufe über aktivierte Dienste.</module_description>
   <pb_description>Dienste bewusst kombinieren, jeden Schritt prüfen und Fehler nachvollziehen.</pb_description>
   <pb_new>Neue Vorlage</pb_new>
+  <pb_catalog>Vorlagenkatalog</pb_catalog>
+  <pb_catalog_help>Nur Vorlagen mit aktivierten Pflicht-Providern sind startbar. DNS-Provider wählst du im nächsten Schritt bewusst.</pb_catalog_help>
   <pb_template>LXC mit DNS und optionaler Zertifikatsprüfung</pb_template>
+  <pb_template_lxc_dns>LXC mit DNS und optionaler Zertifikatsprüfung</pb_template_lxc_dns>
+  <pb_template_lxc_dns_help>Proxmox-LXC anlegen, gewählten DNS-A-Eintrag setzen, optional Let’s-Encrypt-Bestand lesen.</pb_template_lxc_dns_help>
+  <pb_template_website_dns>ISPConfig-Website mit DNS</pb_template_website_dns>
+  <pb_template_website_dns_help>Website in ISPConfig anlegen und A-Eintrag beim gewählten DNS-Provider setzen. Keine Magie: Zone und Provider wählst du selbst.</pb_template_website_dns_help>
+  <pb_template_dns_cert>DNS-A und Zertifikatsbestand</pb_template_dns_cert>
+  <pb_template_dns_cert_help>A-Eintrag beim gewählten DNS-Provider anlegen und anschließend den Let’s-Encrypt-Bestand lesen – ohne Ausstellung.</pb_template_dns_cert_help>
+  <pb_template_missing>Nicht startbar. Es fehlen: {providers}</pb_template_missing>
   <pb_step>Schritt {step}</pb_step>
+  <pb_step_progress>Schrittfortschritt</pb_step_progress>
+  <pb_step_state_done>Erledigt</pb_step_state_done>
+  <pb_step_state_current>Aktuell</pb_step_state_current>
+  <pb_step_state_pending>Ausstehend</pb_step_state_pending>
+  <pb_step_state_failed>Fehlgeschlagen</pb_step_state_failed>
+  <pb_step_state_waiting>Wartet</pb_step_state_waiting>
+  <pb_step_state_running>Läuft</pb_step_state_running>
+  <pb_step_state_aborted>Nicht ausgeführt</pb_step_state_aborted>
+  <pb_abort_help>Abbruch nach Teilfehler: bereits erfolgreiche Schritte bleiben bestehen. Nachfolgende Schritte wurden nicht ausgeführt und nicht still übersprungen. Rückgängig nur manuell.</pb_abort_help>
+  <pb_results>Schritt-Ergebnisse</pb_results>
   <pb_dns>DNS-Provider</pb_dns>
+  <pb_dns_ip>IPv4 für DNS-A</pb_dns_ip>
+  <pb_website>Website</pb_website>
   <pb_zone>Vorhandene DNS-Zone</pb_zone>
   <pb_domain>Vollständiger DNS-Name</pb_domain>
   <pb_certificate>Zertifikatsbestand anschließend abfragen</pb_certificate>
-  <pb_certificate_help>Optional: benötigt den aktivierten, verbundenen Let’s-Encrypt-Provider. Es wird nur der Bestand abgefragt – keine Ausstellung und keine Gültigkeitsbewertung.</pb_certificate_help>
-  <pb_choose_help>Wähle zuerst Node und einen DNS-fähigen Provider. Unterstützt sind aktivierte ISPConfig- und OVH-Verbindungen.</pb_choose_help>
-  <pb_missing_providers>Blockiert: Proxmox und mindestens ein DNS-fähiger Provider müssen eingerichtet und aktiviert sein. Vor dem Start werden alle gewählten Dienste lesend geprüft.</pb_missing_providers>
+  <pb_certificate_help>Optional bzw. Vorlage dns-cert: benötigt den aktivierten, verbundenen Let’s-Encrypt-Provider. Es wird nur der Bestand abgefragt – keine Ausstellung und keine Gültigkeitsbewertung.</pb_certificate_help>
+  <pb_choose_help>Wähle zuerst die benötigten Ziele. DNS-Provider werden nie fest verdrahtet – du wählst ISPConfig oder OVH, sofern aktiv.</pb_choose_help>
+  <pb_missing_providers>Blockiert: Pflicht-Provider und mindestens ein DNS-fähiger Provider müssen eingerichtet und aktiviert sein. Vor dem Start werden alle gewählten Dienste lesend geprüft.</pb_missing_providers>
   <pb_preflight>Verbindungsprüfung</pb_preflight>
   <pb_disabled>Das Playbooks-Modul ist deaktiviert.</pb_disabled>
   <pb_choose_dns>Wähle einen aktivierten DNS-Provider.</pb_choose_dns>
@@ -20,7 +41,7 @@
   <pb_provider_failed>Der Provider-Aufruf wurde nicht erfolgreich bestätigt.</pb_provider_failed>
   <pb_zone_invalid>Die Zone ist nicht verfügbar, wurde geändert oder passt nicht zum DNS-Namen.</pb_zone_invalid>
   <pb_invalid>Prüfe die Eingaben für dieses Playbook.</pb_invalid>
-  <pb_static_ip>Für den DNS-Eintrag ist eine statische IPv4-Adresse mit Präfix am LXC erforderlich.</pb_static_ip>
+  <pb_static_ip>Für den DNS-Eintrag ist eine gültige IPv4-Adresse erforderlich.</pb_static_ip>
   <pb_dns_exists>Ein passender A-Eintrag existiert bereits. Er wird nicht automatisch überschrieben.</pb_dns_exists>
   <pb_not_found>Dieses Playbook ist nicht verfügbar oder gehört nicht zu diesem Konto.</pb_not_found>
   <pb_conflict>Der Lauf oder die Konfiguration wurde geändert. Lade die Seite neu und prüfe den aktuellen Schritt.</pb_conflict>
@@ -34,6 +55,7 @@
   <pb_step_0>LXC erstellen (nicht automatisch starten)</pb_step_0>
   <pb_step_1>DNS-A-Eintrag anlegen</pb_step_1>
   <pb_step_2>Zertifikatsbestand abfragen</pb_step_2>
+  <pb_step_website>ISPConfig-Website anlegen</pb_step_website>
   <pb_step_impact>Nur dieser Schritt wird ausgeführt. Vorhandene Ressourcen werden nicht automatisch zurückgerollt.</pb_step_impact>
   <pb_ovh_impact>Der A-Eintrag wird angelegt und die OVH-Zone veröffentlicht. Dabei können auch andere ausstehende Änderungen dieser Zone veröffentlicht werden.</pb_ovh_impact>
   <pb_execute_step>Diesen Schritt ausführen</pb_execute_step>

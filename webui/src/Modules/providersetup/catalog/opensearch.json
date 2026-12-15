@@ -1,5 +1,6 @@
 {
   "id": "opensearch",
+  "summary_key": "summary_opensearch",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,67 @@
       "hostname_prefix": "opensearch"
     }
   },
-  "prerequisites": ["prereq_linux", "prereq_java17", "prereq_vm_max_map"],
-  "ports": ["9200", "9600"],
-  "packages": ["pkg_opensearch"],
-  "config_steps": ["step_os_install", "step_os_security", "step_os_user", "step_os_bind"],
-  "smf_auth_fields": ["username", "password", "token"],
-  "links": [
-    {"anchor": "opensearch", "label_key": "doc_section"}
-  ],
-  "notes": []
+  "links": [{"anchor": "opensearch", "label_key": "doc_section"}],
+  "notes": [],
+  "variants": [
+    {
+      "id": "single_node",
+      "label_key": "variant_os_single",
+      "description_key": "variant_os_single_help",
+      "purpose_key": "purpose_os_single",
+      "software": [
+        {"name_key": "sw_opensearch", "role_key": "sw_role_required", "systems": ["debian", "ubuntu", "rhel"]},
+        {"name_key": "sw_java17", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu", "rhel"]}
+      ],
+      "commands": [
+        {
+          "os": "unix",
+          "title_key": "cmd_title_sysctl",
+          "shell": "echo \"vm.max_map_count=262144\" | sudo tee /etc/sysctl.d/99-opensearch.conf\nsudo sysctl --system"
+        },
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install",
+          "shell": "curl -fsSL https://artifacts.opensearch.org/publickeys/opensearch.pgp | sudo gpg --dearmor -o /usr/share/keyrings/opensearch.gpg\necho \"deb [signed-by=/usr/share/keyrings/opensearch.gpg] https://artifacts.opensearch.org/releases/bundle/opensearch/2.x/apt stable main\" | sudo tee /etc/apt/sources.list.d/opensearch-2.x.list\nsudo apt-get update\nsudo apt-get install -y opensearch"
+        },
+        {
+          "os": "ubuntu",
+          "title_key": "cmd_title_install",
+          "shell": "curl -fsSL https://artifacts.opensearch.org/publickeys/opensearch.pgp | sudo gpg --dearmor -o /usr/share/keyrings/opensearch.gpg\necho \"deb [signed-by=/usr/share/keyrings/opensearch.gpg] https://artifacts.opensearch.org/releases/bundle/opensearch/2.x/apt stable main\" | sudo tee /etc/apt/sources.list.d/opensearch-2.x.list\nsudo apt-get update\nsudo apt-get install -y opensearch"
+        },
+        {
+          "os": "rhel",
+          "title_key": "cmd_title_install",
+          "shell": "sudo dnf install -y java-17-openjdk-headless\n# OpenSearch RPM-Repo laut https://opensearch.org/docs/latest/install-and-configure/install-opensearch/rpm/\nsudo systemctl enable --now opensearch"
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_os_start_title",
+          "body_key": "step_os_start_body",
+          "commands": [
+            {
+              "os": "unix",
+              "title_key": "cmd_title_enable",
+              "shell": "sudo systemctl enable --now opensearch\ncurl -k -u admin:ADMIN_PASSWORD https://localhost:9200"
+            }
+          ]
+        },
+        {
+          "title_key": "step_os_user_title",
+          "body_key": "step_os_user_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_os_smf_title",
+          "body_key": "step_os_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["9200", "9600"],
+      "smf_auth_fields": ["username", "password", "token"],
+      "smf_hint_key": "hint_os_smf",
+      "notes": []
+    }
+  ]
 }

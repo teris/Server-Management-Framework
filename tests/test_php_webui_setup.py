@@ -43,6 +43,9 @@ class PhpWebuiSetupTests(unittest.TestCase):
         self.assertIn("--dry-run", text)
         self.assertIn("providers.example.json", text)
         self.assertIn("Never pass passwords as argv", text)
+        self.assertIn("curl", text)
+        self.assertIn("--exclude 'config/providers.json'", text)
+        self.assertIn("--exclude 'config/webui-users.json'", text)
         self.assertNotIn("\r\n", text)
 
     def test_bash_syntax(self):
@@ -79,6 +82,7 @@ class PhpWebuiSetupTests(unittest.TestCase):
         combined = result.stdout + result.stderr
         self.assertIn("dry-run", combined.lower())
         self.assertIn("php8.4-fpm", combined)
+        self.assertIn("curl", combined)
         self.assertIn("providers.json", combined)
         self.assertIn("Next steps", combined)
 

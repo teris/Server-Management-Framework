@@ -20,9 +20,8 @@ class PlaybookApi(FixtureHandler):
         if not custom:
             return super().answer()
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
-        self.server.requests.append(
-            {"method": self.command, "path": self.path, "body": body}
-        )
+        entry = {"method": self.command, "path": self.path, "body": body}
+        self.server.requests.append(entry)
         records = getattr(self.server, "dns_records", [])
         if path == "/isp":
             action = url.query
@@ -41,11 +40,21 @@ class PlaybookApi(FixtureHandler):
                 "dns_a_get": records,
             }.get(action, 19)
             if action == "dns_a_add":
-                params = json.loads(body)["params"]
-                self.server.dns_records = records + [
-                    {"id": 19, "name": params["name"], "data": params["data"]}
-                ]
-            result = {"code": "ok", "response": data}
+                if getattr(self.server, "fail_dns_write", False):
+                    entry["failed"] = True
+                    result = {
+                        "code": "remote_fault",
+                        "response": False,
+                        "message": "dns write denied",
+                    }
+                    data = None
+                else:
+                    params = json.loads(body)["params"]
+                    self.server.dns_records = records + [
+                        {"id": 19, "name": params["name"], "data": params["data"]}
+                    ]
+            if data is not None:
+                result = {"code": "ok", "response": data}
         elif path == "/ovh/auth/time":
             result = int(time.time())
         elif path == "/ovh/auth/currentCredential":
@@ -173,13 +182,12 @@ def mutations(app):
     return [
         request
         for request in app.fixture.requests
-        if (
-            request["method"] != "GET"
-            and (
-                "/pve/nodes/node-a/lxc" in request["path"]
-                or "/record" in request["path"]
-                or "/refresh" in request["path"]
-            )
+        if not request.get("failed")
+        and request["method"] != "GET"
+        and (
+            "/pve/nodes/node-a/lxc" in request["path"]
+            or "/record" in request["path"]
+            or "/refresh" in request["path"]
+            or "?dns_a_add" in request["path"]
         )
-        or "?dns_a_add" in request["path"]
     ]

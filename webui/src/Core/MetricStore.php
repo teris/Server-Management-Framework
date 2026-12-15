@@ -68,22 +68,58 @@ final class MetricStore
         self::write($database,$provider,$timestamp,$values);
     }
 
-    public static function series(DatabaseManager $database, array $providers, string $timeframe): array
+    public static function series(DatabaseManager $database, array $providers, string $timeframe, bool $comparePrevious = false): array
     {
         if (!isset(self::WINDOWS[$timeframe])) throw new RuntimeException('ui_state_invalid');
-        if (!$providers) return ['series'=>[],'from'=>time()-self::WINDOWS[$timeframe],'to'=>time()];
-        $window = self::WINDOWS[$timeframe]; $bucket = max(15,(int)ceil($window/240)); $from=time()-$window;
-        $group = $database->getDriverType()==='mysql' ? 'FLOOR(sampled_at / ?)' : 'CAST(sampled_at / ? AS BIGINT)';
-        $sql = 'SELECT provider, metric, ' . $group . ' AS bucket, AVG(metric_value) AS value FROM webui_metrics WHERE sampled_at >= ? AND provider IN (' . implode(',',array_fill(0,count($providers),'?')) . ') GROUP BY provider, metric, bucket ORDER BY bucket';
-        $statement=$database->getConnection()->prepare($sql); $statement->execute([$bucket,$from,...$providers]);
-        $series=[];
+        $window = self::WINDOWS[$timeframe];
+        $to = time();
+        $from = $to - $window;
+        if (!$providers) {
+            return ['series'=>[],'series_previous'=>[],'from'=>$from,'to'=>$to,'compare_previous'=>$comparePrevious,'compare_available'=>false,'bucket_seconds'=>max(15,(int)ceil($window/240))];
+        }
+        $current = self::aggregate($database, $providers, $from, $to, $window, true);
+        $previous = [];
+        $compareAvailable = false;
+        if ($comparePrevious) {
+            $previousRaw = self::aggregate($database, $providers, $from - $window, $from, $window, false);
+            foreach ($previousRaw as $row) {
+                $points = [];
+                foreach ($row['points'] as $point) {
+                    $points[] = ['x' => $point['x'] + $window * 1000, 'y' => $point['y']];
+                }
+                if ($points !== []) {
+                    $compareAvailable = true;
+                }
+                $previous[] = ['provider' => $row['provider'], 'metric' => $row['metric'], 'points' => $points, 'previous' => true];
+            }
+        }
+        return [
+            'series' => $current,
+            'series_previous' => $previous,
+            'from' => $from,
+            'to' => $to,
+            'bucket_seconds' => max(15, (int) ceil($window / 240)),
+            'compare_previous' => $comparePrevious,
+            'compare_available' => $compareAvailable,
+        ];
+    }
+
+    private static function aggregate(DatabaseManager $database, array $providers, int $from, int $to, int $window, bool $includeEnd): array
+    {
+        $bucket = max(15, (int) ceil($window / 240));
+        $group = $database->getDriverType() === 'mysql' ? 'FLOOR(sampled_at / ?)' : 'CAST(sampled_at / ? AS BIGINT)';
+        $bound = $includeEnd ? '<=' : '<';
+        $sql = 'SELECT provider, metric, ' . $group . ' AS bucket, AVG(metric_value) AS value FROM webui_metrics WHERE sampled_at >= ? AND sampled_at ' . $bound . ' ? AND provider IN (' . implode(',', array_fill(0, count($providers), '?')) . ') GROUP BY provider, metric, bucket ORDER BY bucket';
+        $statement = $database->getConnection()->prepare($sql);
+        $statement->execute([$bucket, $from, $to, ...$providers]);
+        $series = [];
         foreach ($statement->fetchAll() as $row) {
-            $key=$row['provider'].':'.$row['metric'];
-            $series[$key] ??= ['provider'=>$row['provider'],'metric'=>$row['metric'],'points'=>[]];
-            $series[$key]['points'][]=['x'=>(int)$row['bucket']*$bucket*1000,'y'=>(float)$row['value']];
+            $key = $row['provider'] . ':' . $row['metric'];
+            $series[$key] ??= ['provider' => $row['provider'], 'metric' => $row['metric'], 'points' => []];
+            $series[$key]['points'][] = ['x' => (int) $row['bucket'] * $bucket * 1000, 'y' => (float) $row['value']];
         }
         ksort($series);
-        return ['series'=>array_values($series),'from'=>$from,'to'=>time(),'bucket_seconds'=>$bucket];
+        return array_values($series);
     }
 
     public static function alerts(DatabaseManager $database,array $providers,array $preferences): array
@@ -93,8 +129,42 @@ final class MetricStore
         $statement=$database->getConnection()->prepare($sql);$statement->execute([time()-max(120,3*$preferences['poll_interval']),...$providers]);
         $thresholds=['cpu_percent'=>$preferences['cpu_alert'],'memory_percent'=>$preferences['memory_alert'],'storage_percent'=>$preferences['storage_alert']];$seen=[];$alerts=[];
         foreach($statement->fetchAll() as $row){$key=$row['provider'].':'.$row['metric'];if(isset($seen[$key])||!isset($thresholds[$row['metric']]))continue;$seen[$key]=true;
-            if($row['metric_value']>=$thresholds[$row['metric']])$alerts[]=['provider'=>$row['provider'],'metric'=>$row['metric'],'value'=>(float)$row['metric_value'],'threshold'=>$thresholds[$row['metric']],'url'=>View::url($row['provider'])];
+            if($row['metric_value']>=$thresholds[$row['metric']])$alerts[]=['provider'=>$row['provider'],'metric'=>$row['metric'],'value'=>(float)$row['metric_value'],'threshold'=>$thresholds[$row['metric']],'url'=>View::url($row['provider']),'sampled_at'=>(int)$row['sampled_at']];
         }
         return $alerts;
+    }
+
+    /** Optional activity rows for threshold breaches; deduped per provider/metric for one hour. */
+    public static function recordThresholdActivity(DatabaseManager $database, array $alerts, array $preferences): void
+    {
+        if (($preferences['threshold_activity'] ?? false) !== true || $alerts === []) {
+            return;
+        }
+        foreach ($alerts as $alert) {
+            $provider = $alert['provider'] ?? '';
+            $metric = $alert['metric'] ?? '';
+            if (!is_string($provider) || !is_string($metric) || $provider === '' || $metric === '') {
+                continue;
+            }
+            $key = 'threshold_dedupe:' . $provider . ':' . $metric;
+            $previous = $database->setting($key, null);
+            $now = time();
+            if (is_array($previous)
+                && is_int($previous['at'] ?? null)
+                && $now - (int) $previous['at'] < 3600
+                && is_numeric($previous['value'] ?? null)
+                && abs((float) $previous['value'] - (float) $alert['value']) < 0.5) {
+                continue;
+            }
+            $database->record(
+                'system',
+                $provider,
+                'threshold_exceeded',
+                $metric,
+                true,
+                ['value' => $alert['value'], 'threshold' => $alert['threshold'], 'url' => $alert['url'] ?? View::url($provider)]
+            );
+            $database->saveSetting($key, ['at' => $now, 'value' => (float) $alert['value']]);
+        }
     }
 }

@@ -5,8 +5,11 @@
     const ids = JSON.parse(root.dataset.providerIds); const state = new Map(); const charts = new Map();
     const status = document.querySelector('[data-inventory-status]');
     const defaults = JSON.parse(root.dataset.defaultLayout); const grid = GridStack.init({ column: 12, cellHeight: 64, margin: 8, handle: '.widget-handle', staticGrid: true, nonce: document.querySelector('meta[name="csp-nonce"]').content, columnOpts: { breakpointForWindow: true, breakpoints: [{ w: 700, c: 1 }, { w: 1050, c: 6 }] } }, '#dashboard-grid');
-    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = false; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; const failures = new Set();
+    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = false; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; let layoutRevision = Number(root.dataset.layoutRevision || 0); let comparePrevious = !!preferences.compare_previous; const failures = new Set(); const timeouts = new Set(); const pending = new Set();
+    const inventoryTimeoutMs = Math.min(60000, Math.max(8000, (Number(preferences.poll_interval) || 15) * 1000));
     const groups = { cpu: ['cpu_percent'], memory: ['memory_percent'], storage: ['storage_percent'], io: ['disk_read_bps', 'disk_write_bps'], network: ['network_in_bps', 'network_out_bps'], latency: ['latency_ms'] };
+    const compareToggle = document.querySelector('[data-compare-previous]');
+    if (compareToggle) compareToggle.checked = comparePrevious;
     const colors = ['#7aa7ff', '#43d6b7', '#b795fa', '#f4b65b', '#ef839b', '#7bd5ee'];
     const lightColors = ['#2359b5', '#087d66', '#7550af', '#976200', '#b9405e', '#13758f'];
     function activeNodes(selector) { return [...document.querySelectorAll(selector)].filter(element => !element.closest('template')); }
@@ -37,11 +40,25 @@
         ids.forEach(id => {
             const card = document.querySelector('[data-provider-id="' + id + '"]');
             if (card) {
-                card.querySelector('[data-provider-read-error]').hidden = !failures.has(id);
+                const readError = card.querySelector('[data-provider-read-error]');
+                if (timeouts.has(id)) {
+                    readError.hidden = false;
+                    readError.textContent = t('dashboard_provider_timeout');
+                } else if (failures.has(id)) {
+                    readError.hidden = false;
+                    readError.textContent = t('dashboard_provider_stale');
+                } else {
+                    readError.hidden = true;
+                }
                 card.querySelector('[data-provider-threshold-note]').hidden = !(metricResult?.alerts || []).some(alert => alert.provider === id);
             }
             const target = document.querySelector('[data-provider-issues="' + id + '"]');
-            if (target && failures.has(id)) { const issue = document.createElement('p'); issue.className = 'overview-issue critical'; issue.textContent = t('dashboard_provider_stale'); target.replaceChildren(issue); }
+            if (target && (failures.has(id) || timeouts.has(id))) {
+                const issue = document.createElement('p');
+                issue.className = 'overview-issue critical';
+                issue.textContent = t(timeouts.has(id) ? 'dashboard_provider_timeout' : 'metrics_stale');
+                target.replaceChildren(issue);
+            }
         });
         const issues = activeNodes('.overview-issue').length; document.querySelectorAll('[data-issue-count]').forEach(element => { element.textContent = issues; });
         document.querySelectorAll('[data-no-issues]').forEach(element => { element.hidden = issues > 0; element.textContent = t(!ids.length ? 'dashboard_no_providers' : failures.size ? 'dashboard_issues_unavailable' : ids.some(id => effectiveHealth(id) === 'pending') ? 'dashboard_issues_pending' : 'overview_no_issues'); }); filterProblems(); document.querySelectorAll('[data-no-capacity]').forEach(element => { element.hidden = !document.querySelector('[data-capacity-row]'); }); times(root);
@@ -56,15 +73,21 @@
         const palette = document.documentElement.dataset.theme === 'light' ? lightColors : colors;
         document.querySelectorAll('canvas[data-metric-chart]').forEach(canvas => {
             const group = canvas.dataset.metricChart;
-            const datasets = (metricResult?.series || []).filter(item => groups[group].includes(item.metric)).map((item, index) => ({ label: t('provider_' + item.provider) + ' · ' + t('metric_' + item.metric), data: item.points, borderColor: palette[index % palette.length], backgroundColor: palette[index % palette.length] + '18', pointRadius: item.points.length < 3 ? 2 : 0, borderWidth: 1.5, tension: 0.2, fill: false, spanGaps: false }));
+            const current = (metricResult?.series || []).filter(item => groups[group].includes(item.metric));
+            const previous = (metricResult?.series_previous || []).filter(item => groups[group].includes(item.metric));
+            const datasets = current.map((item, index) => ({ label: t('provider_' + item.provider) + ' · ' + t('metric_' + item.metric), data: item.points, borderColor: palette[index % palette.length], backgroundColor: palette[index % palette.length] + '18', pointRadius: item.points.length < 3 ? 2 : 0, borderWidth: 1.5, tension: 0.2, fill: false, spanGaps: false }));
+            previous.forEach((item, index) => {
+                datasets.push({ label: t('provider_' + item.provider) + ' · ' + t('metric_' + item.metric) + ' · ' + t('metrics_compare_series'), data: item.points, borderColor: palette[index % palette.length], backgroundColor: 'transparent', borderDash: [6, 4], pointRadius: 0, borderWidth: 1.25, tension: 0.2, fill: false, spanGaps: false });
+            });
             const coverage = Object.entries(metricResult?.coverage || {}).filter(([id]) => group !== 'latency' && (group !== 'storage' || id === 'proxmox'));
             const partial = coverage.some(([, item]) => item.partial);
             const hasPoints = datasets.some(item => item.data.length);
+            const compareEmpty = comparePrevious && hasPoints && current.some(item => item.points.length) && !previous.some(item => item.points.length);
             const empty = canvas.parentElement.querySelector('[data-chart-empty]');
             empty.hidden = hasPoints;
             empty.textContent = t(!ids.length ? 'dashboard_no_providers' : metricsFailed ? 'metrics_load_failed' : partial ? 'metrics_empty_partial' : metricResult && !coverage.length && group !== 'latency' ? 'metrics_unsupported' : 'metrics_empty');
             const note = canvas.closest('.widget-body').querySelector('[data-metric-coverage]');
-            note.textContent = metricsFailed && hasPoints ? t('metrics_stale') : partial ? t('metrics_partial') : t('metrics_retention');
+            note.textContent = metricsFailed && hasPoints ? t('metrics_stale') : compareEmpty ? t('metrics_compare_empty') : partial ? t('metrics_partial') : t('metrics_retention');
             if (!metricResult) return;
             let chart = charts.get(canvas);
             if (!chart) { chart = new Chart(canvas, { type: 'line', data: { datasets }, options: chartOptions(group) }); charts.set(canvas, chart); }
@@ -84,14 +107,79 @@
     }
     async function loadMetrics() {
         const sequence = ++metricsSequence;
-        try { const result = await api('metrics', undefined, { timeframe }); if (sequence !== metricsSequence) return true; metricResult = result; metricsFailed = false; renderCharts(); return true; }
+        try {
+            const result = await api('metrics', undefined, { timeframe, compare_previous: comparePrevious ? '1' : '0' });
+            if (sequence !== metricsSequence) return true; metricResult = result; metricsFailed = false; renderCharts(); return true;
+        }
         catch (error) { if (sequence !== metricsSequence) return true; metricsFailed = true; renderCharts(); toast(error.message); return false; }
     }
+    compareToggle?.addEventListener('change', async () => {
+        comparePrevious = compareToggle.checked;
+        try { await savePreferences({ compare_previous: comparePrevious }); await loadMetrics(); } catch (error) { toast(error.message); }
+    });
+    function updateInventoryStatus() {
+        if (!status) return;
+        const loaded = state.size;
+        const timedOut = timeouts.size;
+        const failedCount = failures.size;
+        if (pending.size) {
+            status.hidden = !ids.length;
+            status.textContent = t('background_loading_partial', { loaded: String(loaded), total: String(ids.length) });
+            return;
+        }
+        if (!timedOut && !failedCount) {
+            status.hidden = true;
+            return;
+        }
+        status.hidden = false;
+        if (loaded > 0 && (timedOut || failedCount)) status.textContent = t(timedOut ? 'background_timeout' : 'background_partial');
+        else if (timedOut) status.textContent = t('background_timeout');
+        else status.textContent = t('background_failed');
+    }
     async function reload(force = false) {
-        if (busy || !grid.engine.nodes.length) return; busy = true; manualRefresh = force; updateRefreshStatus(); if (force || !state.size) { status.hidden = !ids.length; status.textContent = t('background_loading'); } let failed = false;
-        await Promise.all(ids.map(async id => { try { const url = new URL('/', location.origin); url.searchParams.set('route','inventory'); url.searchParams.set('provider',id); if (force) url.searchParams.set('refresh','1'); const response = await fetch(url); if (response.status === 401) { location.assign('/'); return; } if (!response.ok) throw new Error(t('request_failed')); const result = await response.json(); state.set(id,result); failures.delete(id); renderState(); } catch { failed = true; failures.add(id); renderState(); } }));
-        failed = !await loadMetrics() || failed || metricsFailed;
-        status.hidden = !failed; if (failed) status.textContent = t('background_failed'); busy = false; manualRefresh = false; updateRefreshStatus();
+        if (busy || !grid.engine.nodes.length) return; busy = true; manualRefresh = force; updateRefreshStatus();
+        timeouts.clear(); pending.clear();
+        if (force || !state.size) { status.hidden = !ids.length; status.textContent = t('background_loading'); }
+        let failed = false;
+        await Promise.all(ids.map(async id => {
+            pending.add(id);
+            updateInventoryStatus();
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), inventoryTimeoutMs);
+            try {
+                const url = new URL('/', location.origin);
+                url.searchParams.set('route', 'inventory');
+                url.searchParams.set('provider', id);
+                if (force) url.searchParams.set('refresh', '1');
+                const response = await fetch(url, { signal: controller.signal });
+                if (response.status === 401) { location.assign('/'); return; }
+                if (!response.ok) throw new Error(t('request_failed'));
+                const result = await response.json();
+                state.set(id, result);
+                failures.delete(id);
+                timeouts.delete(id);
+                renderState();
+            } catch (error) {
+                failed = true;
+                if (error && error.name === 'AbortError') {
+                    timeouts.add(id);
+                    failures.delete(id);
+                } else {
+                    failures.add(id);
+                    timeouts.delete(id);
+                }
+                renderState();
+            } finally {
+                clearTimeout(timer);
+                pending.delete(id);
+                updateInventoryStatus();
+            }
+        }));
+        failed = !await loadMetrics() || failed || metricsFailed || timeouts.size > 0;
+        updateInventoryStatus();
+        if (!status.hidden && !timeouts.size && !failures.size && failed) status.textContent = t('background_failed');
+        busy = false; manualRefresh = false; updateRefreshStatus();
+        document.dispatchEvent(new CustomEvent('smf:inventory-refreshed'));
     }
     const auto = document.querySelector('[data-dashboard-auto]');
     function updateRefreshStatus() {
@@ -120,8 +208,52 @@
     document.querySelector('[data-widget-add]').addEventListener('click',() => add(document.querySelector('[data-widget-library]').value));
     document.querySelector('[data-widget-reset]').addEventListener('click',() => apply(defaults));
     document.querySelector('[data-widget-cancel]').addEventListener('click',() => { apply(original); setEditing(false); });
-    document.querySelector('[data-widget-save]').addEventListener('click',async () => { try { await api('ui-state',{action:'layout',layout:JSON.stringify(layout())}); setEditing(false); toast(t('layout_saved')); } catch (error) { toast(error.message); } });
+    function confirmed() { return document.querySelector('[data-layout-confirm]')?.checked === true; }
+    function refreshTemplateOptions(templates) {
+        const select = document.querySelector('[data-layout-template]'); if (!select) return;
+        const current = select.value;
+        select.replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: t('layout_template_select') }));
+        (templates || []).forEach(row => {
+            const option = document.createElement('option'); option.value = row.id; option.textContent = row.name; select.append(option);
+        });
+        if ([...select.options].some(option => option.value === current)) select.value = current;
+    }
+    document.querySelector('[data-widget-save]').addEventListener('click',async () => {
+        try {
+            const result = await api('ui-state',{action:'layout',layout:JSON.stringify(layout()),revision:String(layoutRevision)});
+            layoutRevision = result.layout_revision ?? layoutRevision + 1;
+            setEditing(false); toast(t('layout_saved'));
+        } catch (error) { toast(error.message); }
+    });
+    document.querySelector('[data-layout-template-apply]')?.addEventListener('click', async () => {
+        const id = document.querySelector('[data-layout-template]')?.value;
+        if (!id) return;
+        if (!confirmed()) { toast(t('confirmation_required')); return; }
+        try {
+            const result = await api('ui-state', { action: 'layout_template_apply', id, revision: String(layoutRevision), confirm: '1' });
+            layoutRevision = result.layout_revision ?? layoutRevision + 1;
+            apply(result.layout || []); setEditing(false); toast(t('layout_template_applied'));
+        } catch (error) { toast(error.message); }
+    });
+    document.querySelector('[data-layout-template-save]')?.addEventListener('click', async () => {
+        const name = document.querySelector('[data-layout-template-name]')?.value?.trim() || '';
+        if (!confirmed()) { toast(t('confirmation_required')); return; }
+        try {
+            const result = await api('ui-state', { action: 'layout_template_save', name, layout: JSON.stringify(layout()), confirm: '1' });
+            refreshTemplateOptions(result.templates); toast(t('layout_template_saved'));
+        } catch (error) { toast(error.message); }
+    });
+    document.querySelector('[data-layout-template-delete]')?.addEventListener('click', async () => {
+        const id = document.querySelector('[data-layout-template]')?.value;
+        if (!id) return;
+        if (!confirmed()) { toast(t('confirmation_required')); return; }
+        try {
+            const result = await api('ui-state', { action: 'layout_template_delete', id, confirm: '1' });
+            refreshTemplateOptions(result.templates); toast(t('layout_template_deleted'));
+        } catch (error) { toast(error.message); }
+    });
     root.addEventListener('click',event => { const button = event.target.closest('[data-widget-remove]'); if (!button || !editing) return; const element = button.closest('.grid-stack-item'); element.querySelectorAll('canvas').forEach(canvas => { charts.get(canvas)?.destroy(); charts.delete(canvas); }); grid.removeWidget(element); updateLibrary(); });
     grid.on('resizestop',() => charts.forEach(chart => chart.resize())); document.addEventListener('smf:theme',renderCharts);
+    refreshTemplateOptions(JSON.parse(root.dataset.templates || '[]'));
     renderState(); autoRefresh(); reload(root.dataset.refresh === '1');
 })();

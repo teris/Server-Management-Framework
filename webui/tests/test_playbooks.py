@@ -56,6 +56,7 @@ class PlaybookTests(unittest.TestCase):
             enable(admin)
             status, page = admin.request("route=playbooks")
             self.assertEqual(status, 200)
+            self.assertIn("data-playbook-template", page)
             self.assertIn("data-playbook-blocked", page)
             self.assertIn('href="?route=playbooks"', page)
             _, settings = admin.request("route=settings")
@@ -72,7 +73,7 @@ class PlaybookTests(unittest.TestCase):
             admin = Browser(app.base)
             admin.login()
             enable(admin)
-            base = "route=playbooks&node=node-a&dns=" + dns
+            base = "route=playbooks&template=lxc-dns&node=node-a&dns=" + dns
             _, page = admin.request(base)
             _, review = admin.request(base, plan_form(page, dns))
             self.assertIn("data-playbook-review", review)
@@ -168,7 +169,7 @@ class PlaybookTests(unittest.TestCase):
             admin = Browser(app.base)
             admin.login()
             enable(admin)
-            route = "route=playbooks&node=node-a&dns=ispconfig"
+            route = "route=playbooks&template=lxc-dns&node=node-a&dns=ispconfig"
             _, page = admin.request(route)
             app.fixture.fail_health = True
             status, failed = admin.request(route, plan_form(page))
@@ -195,6 +196,58 @@ class PlaybookTests(unittest.TestCase):
                     ],
                     0,
                 )
+
+    def test_partial_failure_keeps_prior_steps_visible(self):
+        with configured(dns="ispconfig") as app:
+            admin = Browser(app.base)
+            admin.login()
+            enable(admin)
+            base = "route=playbooks&template=lxc-dns&node=node-a&dns=ispconfig"
+            _, page = admin.request(base)
+            _, review = admin.request(base, plan_form(page))
+            _, page = admin.request(
+                base,
+                {
+                    "csrf": hidden(review, "csrf"),
+                    "action": "start",
+                    "draft_token": hidden(review, "draft_token"),
+                    "confirm": "1",
+                },
+            )
+            with closing(sqlite3.connect(app.directory / "webui.sqlite3")) as db:
+                run_id = db.execute("SELECT id FROM webui_playbook_runs").fetchone()[0]
+            route = "route=playbooks&run=" + run_id
+            app.fixture.task_running = False
+            _, page = admin.request(
+                route,
+                {
+                    "csrf": hidden(page, "csrf"),
+                    "action": "step",
+                    "revision": hidden(page, "revision"),
+                    "confirm": "1",
+                },
+            )
+            _, page = admin.request(
+                route, {"csrf": hidden(page, "csrf"), "action": "poll"}
+            )
+            self.assertIn("DNS-A-Eintrag anlegen", page)
+            self.assertIn('data-step-state="done"', page)
+            app.fixture.fail_dns_write = True
+            status, failed = admin.request(
+                route,
+                {
+                    "csrf": hidden(page, "csrf"),
+                    "action": "step",
+                    "revision": hidden(page, "revision"),
+                    "confirm": "1",
+                },
+            )
+            self.assertEqual(status, 400)
+            self.assertIn("data-playbook-partial", failed)
+            self.assertIn('data-step-state="failed"', failed)
+            self.assertIn('data-step-state="done"', failed)
+            self.assertIn('data-step-state="aborted"', failed)
+            self.assertEqual(len(mutations(app)), 1)
 
 
 if __name__ == "__main__":

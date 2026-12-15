@@ -1,5 +1,6 @@
 {
   "id": "ispconfig",
+  "summary_key": "summary_ispconfig",
   "os_install": true,
   "automation": {
     "supported": true,
@@ -12,13 +13,70 @@
       "hostname_prefix": "ispconfig"
     }
   },
-  "prerequisites": ["prereq_debian_ubuntu", "prereq_root_ssh", "prereq_dns"],
-  "ports": ["80", "443", "8080", "22"],
-  "packages": ["pkg_ispconfig"],
-  "config_steps": ["step_isp_install", "step_isp_remote_user", "step_isp_json", "step_isp_firewall"],
-  "smf_auth_fields": ["username", "password"],
-  "links": [
-    {"anchor": "ispconfig", "label_key": "doc_section"}
-  ],
-  "notes": []
+  "links": [{"anchor": "ispconfig", "label_key": "doc_section"}],
+  "notes": [],
+  "variants": [
+    {
+      "id": "perfect_server",
+      "label_key": "variant_isp_perfect",
+      "description_key": "variant_isp_perfect_help",
+      "purpose_key": "purpose_isp_perfect",
+      "software": [
+        {"name_key": "sw_ispconfig", "role_key": "sw_role_required", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_apache_nginx", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_mariadb", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu"]},
+        {"name_key": "sw_postfix_dovecot", "role_key": "sw_role_dependency", "systems": ["debian", "ubuntu"]}
+      ],
+      "commands": [
+        {
+          "os": "debian",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# ISPConfig „Perfect Server“-Anleitung für deine Debian-Version folgen:\n# https://www.howtoforge.com/perfect-server-debian/\n# Danach Panel unter https://SERVER:8080 erreichbar."
+        },
+        {
+          "os": "ubuntu",
+          "title_key": "cmd_title_install_hint",
+          "shell": "# ISPConfig „Perfect Server“-Anleitung für deine Ubuntu-Version folgen:\n# https://www.howtoforge.com/perfect-server-ubuntu/\n# Danach Panel unter https://SERVER:8080 erreichbar."
+        }
+      ],
+      "steps": [
+        {
+          "title_key": "step_isp_remote_title",
+          "body_key": "step_isp_remote_body",
+          "commands": []
+        },
+        {
+          "title_key": "step_isp_json_title",
+          "body_key": "step_isp_json_body",
+          "commands": [
+            {
+              "os": "any",
+              "title_key": "cmd_title_curl_test",
+              "shell": "curl -k https://ISP-HOST:8080/remote/json.php"
+            }
+          ]
+        },
+        {
+          "title_key": "step_isp_firewall_title",
+          "body_key": "step_isp_firewall_body",
+          "commands": [
+            {
+              "os": "unix",
+              "title_key": "cmd_title_firewall",
+              "shell": "sudo ufw allow 8080/tcp\nsudo ufw allow 80,443/tcp\nsudo ufw allow 22/tcp"
+            }
+          ]
+        },
+        {
+          "title_key": "step_isp_smf_title",
+          "body_key": "step_isp_smf_body",
+          "commands": []
+        }
+      ],
+      "ports": ["80", "443", "8080", "22"],
+      "smf_auth_fields": ["username", "password"],
+      "smf_hint_key": "hint_isp_smf",
+      "notes": []
+    }
+  ]
 }

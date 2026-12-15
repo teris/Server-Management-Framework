@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS webui_history (
     duration_ms DOUBLE PRECISION NOT NULL,
     created_at BIGINT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS webui_history_snapshots (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    owner VARCHAR(128) NOT NULL,
+    body_text TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    FOREIGN KEY (id) REFERENCES webui_history (id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS webui_metrics (
     id VARCHAR(32) NOT NULL PRIMARY KEY,
     provider VARCHAR(32) NOT NULL,
@@ -169,7 +176,7 @@ CREATE TABLE IF NOT EXISTS webui_host_job_plans (
     FOREIGN KEY (job_id) REFERENCES webui_host_jobs (id) ON DELETE CASCADE
 );
 
--- Owner-scoped Raw API request bookmarks (name, provider, method, path only).
+-- Owner-scoped Raw API request bookmarks (name, provider, method, path, visibility - never headers or secrets).
 CREATE TABLE IF NOT EXISTS webui_raw_collections (
     id VARCHAR(32) NOT NULL PRIMARY KEY,
     owner VARCHAR(128) NOT NULL,
@@ -177,6 +184,49 @@ CREATE TABLE IF NOT EXISTS webui_raw_collections (
     provider VARCHAR(32) NOT NULL,
     method VARCHAR(8) NOT NULL,
     path VARCHAR(255) NOT NULL,
+    visibility VARCHAR(16) NOT NULL DEFAULT 'private',
     created_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS webui_raw_collections_owner ON webui_raw_collections (owner, created_at);
+CREATE INDEX IF NOT EXISTS webui_raw_collections_visibility ON webui_raw_collections (visibility, created_at);
+
+-- Owner-scoped navigation favorites.
+CREATE TABLE IF NOT EXISTS webui_favorites (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    owner VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    label VARCHAR(255) NOT NULL,
+    url VARCHAR(512) NOT NULL,
+    created_at BIGINT NOT NULL
+);
+
+-- Provider action audit trail.
+CREATE TABLE IF NOT EXISTS webui_audit (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    actor VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    detail_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_audit_actor ON webui_audit (actor, created_at);
+CREATE INDEX IF NOT EXISTS webui_audit_provider ON webui_audit (provider, created_at);
+CREATE INDEX IF NOT EXISTS webui_audit_status ON webui_audit (status, created_at);
+
+-- Async background job tracking.
+CREATE TABLE IF NOT EXISTS webui_async_jobs (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    owner VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    state VARCHAR(24) NOT NULL,
+    detail_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    finished_at BIGINT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_async_jobs_owner ON webui_async_jobs (owner, created_at);
+CREATE INDEX IF NOT EXISTS webui_async_jobs_state ON webui_async_jobs (state, updated_at);

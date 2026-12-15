@@ -68,12 +68,18 @@
 <li><code>SMF_WEBUI_READ_ONLY</code> erst auf <code>0</code> setzen, wenn Schreibzugriffe gewünscht sind.</li>
 <li>Hinter TLS-Proxy: <code>SMF_WEBUI_SECURE_COOKIE=1</code>.</li>
 <li>PHP-Laufzeitmatrix: 8.3 / 8.4 / 8.5 (8.6 vorbereitet) – siehe CONTRIBUTING.</li>
+<li id="dx-473">DX: Router in <code>FrontController</code>, Modul-Scaffold <code>php webui/bin/create-module.php</code>, Manifest-Contract und Provider-Home-Smoke (<code>test_provider_homes.py</code> / optional Playwright).</li>
 </ol>
 </section>
 
 <section class="section" id="extend">
 <h2>Erweiterbarkeit</h2>
 <p>Andere Distros: Paketnamen und PHP-FPM-Pfade anpassen; Layout und ENV-Namen bleiben. CI prüft Syntax (<code>bash -n</code>) und optional ShellCheck auf Ubuntu-Runnern.</p>
+</section>
+
+<section class="section" id="setup-477">
+<h2>WebUI 4.7.7</h2>
+<p>Setup meldet fehlende Pakete vor <code>apt-get</code>, installiert <code>curl</code>/<code>rsync</code> mit, schließt Live-Secrets (<code>providers.json</code>, <code>webui-users.json</code>, <code>*.env</code>) vom Release-Rsync aus und setzt Log-Rechte unter <code>/var/log/smf</code>. Nachweis: <code>tests/test_php_webui_setup.py</code>, Workflow <code>security.yml</code>.</p>
 </section>
 </main>
 </body>

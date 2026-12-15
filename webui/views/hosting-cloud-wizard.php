@@ -8,6 +8,7 @@ $h = static fn (string $key, array $parameters = []): string => View::t($key, $p
 <div class="page-heading"><div><p class="eyebrow"><?= $h('module_title') ?></p><h1><?= $h('hc_create_' . $kind) ?></h1><p class="muted"><?= $h('hc_wizard_description') ?></p></div></div>
 <ol class="steps" aria-label="<?= $t('resource_wizard') ?>"><?php foreach (['edit'=>'resource_basics','review'=>'resource_review'] as $name=>$label): ?><li class="<?= $step === $name ? 'current' : '' ?>" <?= $step === $name ? 'aria-current="step"' : '' ?>><?= $t($label) ?></li><?php endforeach ?></ol>
 <?php if ($errorKey): ?><p role="alert" class="alert error"><?= $h($errorKey) ?></p><?php endif ?>
+<?php if (!empty($draftResumed)): ?><p class="alert" role="status"><?= $t('wizard_draft_resumed') ?></p><?php endif ?>
 <?php if (ActionPolicy::readOnly()): ?><p class="alert"><?= $h('read_only_notice') ?></p><?php endif ?>
 <?php if ($fields): ?>
 <section class="panel wizard-panel">

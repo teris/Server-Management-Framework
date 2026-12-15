@@ -1,6 +1,6 @@
 # Server Management Framework
 
-Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.2.1**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.6.2**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
 
 HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig, Nextcloud und OVH mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
 

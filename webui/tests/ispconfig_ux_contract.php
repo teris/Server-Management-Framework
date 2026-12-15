@@ -15,6 +15,12 @@ $rows=[];for($i=80;$i>=1;$i--)$rows[]=['client_id'=>$i,'company_name'=>'Customer
 $page=IspconfigWorkspace::paginate('clients',$rows,'person71',20,50);ispUxCheck($page['total']===1&&$page['page']===0&&$page['rows'][0]['client_id']===71,'global search before page');
 $page=IspconfigWorkspace::paginate('clients',$rows,'',1,25);ispUxCheck($page['rows'][0]['client_id']===26&&$page['pages']===4,'deterministic natural sort');
 $page=IspconfigWorkspace::paginate('clients',$rows,'missing',99,999);ispUxCheck($page['rows']===[]&&$page['page']===0&&$page['size']===25,'empty clamp and bounded page size');
+$labelMaps=['websites'=>['11'=>'fixture.example.test'],'owners'=>['42'=>['label'=>'Fixture customer','id'=>'7']],'servers'=>['1'=>'fixture-host'],'clients'=>[],'databaseUsers'=>[]];
+$assigned=IspconfigWorkspace::assignment($labelMaps,'ftp',['parent_domain_id'=>11,'sys_groupid'=>42]);
+ispUxCheck($assigned===['entity'=>'websites','id'=>'11','label'=>'fixture.example.test'],'website assignment prefers domain name');
+$owned=IspconfigWorkspace::assignment($labelMaps,'websites',['parent_domain_id'=>0,'sys_groupid'=>42]);
+ispUxCheck($owned===['entity'=>'clients','id'=>'7','label'=>'Fixture customer'],'owner assignment resolves customer name');
+ispUxCheck(IspconfigWorkspace::assignment($labelMaps,'clients',['sys_groupid'=>42])===null,'clients have no assignment column target');
 $records=IspconfigDnsWizard::suggestions('new.example.test',['ipv4'=>'192.0.2.45','ipv6'=>'2001:db8::45','www'=>'1','mail'=>'mail.example.test']);
 ispUxCheck(array_column($records,'type')===['A','AAAA','CNAME','MX'],'independent contextual proposals');
 ispUxCheck(count(IspconfigDnsWizard::suggestions('example.test',['ipv4'=>'192.0.2.45']))===1,'no invented MX or alias');

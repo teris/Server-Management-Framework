@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 9,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -81,6 +81,33 @@
           "storage": "bigint"
         }
       }
+    },
+    "webui_history_snapshots": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "body_text": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "foreign_keys": [
+        {
+          "columns": ["id"],
+          "references": "webui_history(id)",
+          "on_delete": "cascade"
+        }
+      ]
     },
     "webui_metrics": {
       "columns": {
@@ -584,6 +611,10 @@
           "type": "string",
           "length": 255
         },
+        "visibility": {
+          "type": "string",
+          "length": 16
+        },
         "created_at": {
           "type": "integer",
           "storage": "bigint"
@@ -596,6 +627,149 @@
         [
           "owner",
           "created_at"
+        ]
+      ]
+    },
+    "webui_favorites": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "label": {
+          "type": "string",
+          "length": 255
+        },
+        "url": {
+          "type": "string",
+          "length": 512
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    "webui_audit": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "actor": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "action": {
+          "type": "string",
+          "length": 64
+        },
+        "target": {
+          "type": "string",
+          "length": 255
+        },
+        "status": {
+          "type": "string",
+          "length": 24
+        },
+        "detail_json": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "actor",
+          "created_at"
+        ],
+        [
+          "provider",
+          "created_at"
+        ],
+        [
+          "status",
+          "created_at"
+        ]
+      ]
+    },
+    "webui_async_jobs": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "owner": {
+          "type": "string",
+          "length": 128
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "action": {
+          "type": "string",
+          "length": 64
+        },
+        "target": {
+          "type": "string",
+          "length": 255
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "detail_json": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "finished_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "owner",
+          "created_at"
+        ],
+        [
+          "state",
+          "updated_at"
         ]
       ]
     }

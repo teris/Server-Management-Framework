@@ -25,6 +25,14 @@ CREATE TABLE IF NOT EXISTS webui_history (
     created_at BIGINT NOT NULL,
     KEY webui_history_owner_time (owner, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+CREATE TABLE IF NOT EXISTS webui_history_snapshots (
+    id VARCHAR(32) NOT NULL,
+    owner VARCHAR(128) NOT NULL,
+    body_text TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (id) REFERENCES webui_history (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS webui_metrics (
     id VARCHAR(32) NOT NULL PRIMARY KEY,
     provider VARCHAR(32) NOT NULL,
@@ -172,7 +180,7 @@ CREATE TABLE IF NOT EXISTS webui_host_job_plans (
     FOREIGN KEY (job_id) REFERENCES webui_host_jobs (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
--- Owner-scoped Raw API request bookmarks (name, provider, method, path only).
+-- Owner-scoped Raw API request bookmarks (name, provider, method, path, visibility - never headers or secrets).
 CREATE TABLE IF NOT EXISTS webui_raw_collections (
     id VARCHAR(32) NOT NULL,
     owner VARCHAR(128) NOT NULL,
@@ -180,7 +188,53 @@ CREATE TABLE IF NOT EXISTS webui_raw_collections (
     provider VARCHAR(32) NOT NULL,
     method VARCHAR(8) NOT NULL,
     path VARCHAR(255) NOT NULL,
+    visibility VARCHAR(16) NOT NULL DEFAULT 'private',
     created_at BIGINT NOT NULL,
     PRIMARY KEY (id),
-    KEY webui_raw_collections_owner (owner, created_at)
+    KEY webui_raw_collections_owner (owner, created_at),
+    KEY webui_raw_collections_visibility (visibility, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Owner-scoped navigation favorites.
+CREATE TABLE IF NOT EXISTS webui_favorites (
+    id VARCHAR(32) NOT NULL,
+    owner VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    label VARCHAR(255) NOT NULL,
+    url VARCHAR(512) NOT NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Provider action audit trail.
+CREATE TABLE IF NOT EXISTS webui_audit (
+    id VARCHAR(32) NOT NULL,
+    actor VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    detail_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_audit_actor (actor, created_at),
+    KEY webui_audit_provider (provider, created_at),
+    KEY webui_audit_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Async background job tracking.
+CREATE TABLE IF NOT EXISTS webui_async_jobs (
+    id VARCHAR(32) NOT NULL,
+    owner VARCHAR(128) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    action VARCHAR(64) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    state VARCHAR(24) NOT NULL,
+    detail_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    finished_at BIGINT NULL,
+    PRIMARY KEY (id),
+    KEY webui_async_jobs_owner (owner, created_at),
+    KEY webui_async_jobs_state (state, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

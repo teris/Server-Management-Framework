@@ -262,6 +262,7 @@ class IspconfigHarness(Harness):
             "mail_forward_get",
             "dns_zone_get",
             "domains_domain_get",
+            "sites_cron_get",
         }
         return [
             r

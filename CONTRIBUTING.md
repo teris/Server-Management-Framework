@@ -26,7 +26,9 @@ php webui/bin/create-module.php my_module [provider_id] ["Anzeigename"]
 Vorlage: `webui/src/Modules/_template/` (vom `ModuleLoader` ignoriert). Jedes Modul braucht `module.json`, `routes.php`, `lang/de.xml` und `lang/en.xml`. Der Einstieg ist `FrontController` (`webui/src/Core/FrontController.php`), aufgerufen aus `webui/public/index.php`.
 
 HTTP-Charaktertests: `webui/tests/test_router_characterization.py`. Manifest-Contract: `webui/tests/modules_manifest_contract.php`.
+Provider-Home-Smoke (HTTP): `webui/tests/test_provider_homes.py`. Optional Playwright-Matrix: `webui/browser_tests/test_provider_homes_browser.py`.
+Die PHP-Fixture (`workspace_fixture.py`) schließt `php.log` vor dem Temp-Cleanup – erforderlich für Windows.
 
 ## Prüfung
 
-Führe vor einem Pull Request die [Prüfungen im README](README.md#prüfung-und-migration) aus. Verwende für Tests lokale Fixtures und getrennte Testzugänge. Playwright-Browser-Tests liegen unter `webui/browser_tests/`.
+Führe vor einem Pull Request die [Prüfungen im README](README.md#prüfung-und-migration) aus. Verwende für Tests lokale Fixtures und getrennte Testzugänge. Playwright-Browser-Tests liegen unter `webui/browser_tests/`. CI hält die Suite auf PHP **8.3 / 8.4 / 8.5** (8.6 vorbereitet).

@@ -8,7 +8,7 @@ use Smf\Sdk\Registry\ProviderRegistry;
 
 final class IspconfigCrud
 {
-    public const PREFIXES=['clients'=>'client','websites'=>'sites_web_domain','domains'=>'domains_domain','ftp'=>'sites_ftp_user','ssh'=>'sites_shell_user','databases'=>'sites_database','database_users'=>'sites_database_user','mail_domains'=>'mail_domain','mailboxes'=>'mail_user','forwards'=>'mail_forward','zones'=>'dns_zone'];
+    public const PREFIXES=['clients'=>'client','websites'=>'sites_web_domain','domains'=>'domains_domain','ftp'=>'sites_ftp_user','ssh'=>'sites_shell_user','databases'=>'sites_database','database_users'=>'sites_database_user','mail_domains'=>'mail_domain','mailboxes'=>'mail_user','forwards'=>'mail_forward','zones'=>'dns_zone','cron'=>'sites_cron'];
     public const DNS_TYPES=['a','aaaa','caa','cname','mx','ns','ptr','srv','txt','ds','sshfp','tlsa','naptr','dname'];
     public static function canEdit(string $entity,Auth $auth): bool{return $auth->allows('operate')&&($entity!=='clients'||$auth->allows('configure'))&&($entity==='dns_records'||isset(self::PREFIXES[$entity]));}
     private static function data(Provider $provider,string $method,array $payload): mixed

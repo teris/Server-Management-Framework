@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
 use RuntimeException;
+use Smf\Sdk\Config\ConfigLoader;
 use Smf\Sdk\Registry\ProviderRegistry;
 
 final class WorkspaceController
@@ -12,6 +13,12 @@ final class WorkspaceController
     {
         $providerId = $route['provider'];
         if (!isset($providers[$providerId]) || !$registry->get($providerId)) throw new RuntimeException('provider_not_found');
+        $instanceContext = $route['instance_context'] ?? InstanceContext::resolve($providerId, $registry);
+        $instanceId = (string) ($instanceContext['instance'] ?? '');
+        if ($instanceId === '' || $registry->get($providerId, $instanceId) === null) {
+            throw new RuntimeException('provider_not_found');
+        }
+        $runtimeKey = ConfigLoader::runtimeKey($providerId, $instanceId);
         $view = $_GET['view'] ?? '';
         if ($view === 'api') {
             ProviderController::show($route, $auth, $catalog, $submitted);
@@ -25,7 +32,7 @@ final class WorkspaceController
             ResourceActions::show($providerId, $registry, $inventory, $auth, $database);
             return;
         }
-        $snapshot = $inventory->snapshot($providerId, ($_GET['refresh'] ?? '') === '1');
+        $snapshot = $inventory->snapshot($runtimeKey, ($_GET['refresh'] ?? '') === '1');
         if ($providerId === 'proxmox' && $view === 'templates') {
             $snapshot['guests'] = array_values(array_filter($snapshot['guests'] ?? [], static fn ($row) => !empty($row['template'])));
             $snapshot['running'] = 0;
@@ -71,7 +78,7 @@ final class WorkspaceController
             if ($environment !== '') {
                 try {
                     $inventory->metadata('portainer', $environment);
-                    $containers = $inventory->containers($environment);
+                    $containers = $inventory->containers($environment, $runtimeKey);
                     $stacks = $inventory->stacks($environment);
                 } catch (\Throwable $exception) {
                     $error = View::error($exception);
@@ -87,7 +94,7 @@ final class WorkspaceController
             $detail = ResourceActions::find($providerId, $parameters, $inventory);
             if (in_array($providerId, ['docker', 'portainer'], true)) {
                 try {
-                    $provider = $registry->get($providerId) ?? throw new RuntimeException('provider_not_found');
+                    $provider = $registry->get($providerId, $instanceId) ?? throw new RuntimeException('provider_not_found');
                     $logs = ContainerWorkspace::logs($provider, $detail['id'], $providerId === 'docker' ? '' : $environment);
                 } catch (\Throwable $exception) {
                     $logs = '';

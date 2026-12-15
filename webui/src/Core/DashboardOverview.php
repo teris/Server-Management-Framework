@@ -4,20 +4,26 @@ declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
 use RuntimeException;
+use Smf\Sdk\Config\ConfigLoader;
 use Smf\Sdk\Contracts\ResponseInterface;
 use Smf\Sdk\Registry\ProviderRegistry;
 
 /** Read-only dashboard projection. No totals are inferred from inaccessible data. */
 final class DashboardOverview
 {
-    public static function workspaceUrl(string $id, string $view = ''): string
+    public static function workspaceUrl(string $id, string $view = '', ?string $instance = null): string
     {
-        $params = match ($id) {
+        $type = ConfigLoader::providerType($id);
+        $instance = $instance ?? (ConfigLoader::splitRuntimeKey($id)['instance'] ?? null);
+        $params = match ($type) {
             'nextcloud' => ['view' => $view !== '' ? $view : 'users'],
             'ovh' => ['view' => in_array($view, ['overview', 'vps', 'dedicated', 'domains', 'ips'], true) ? $view : 'overview'],
             default => $view !== '' ? ['view' => $view] : [],
         };
-        return View::url($id, $params);
+        if (is_string($instance) && $instance !== '') {
+            $params['instance'] = $instance;
+        }
+        return View::url($type, $params);
     }
     public function __construct(private readonly ProviderRegistry $registry, private readonly Inventory $inventory) {}
 
@@ -29,14 +35,16 @@ final class DashboardOverview
     public function snapshot(string $id, bool $refresh = false): array
     {
         return ReadCache::remember('overview-v1:' . $id, function () use ($id): array {
-            $result = ['ok' => true, 'health' => 'healthy', 'permission_limited' => false, 'metrics' => [], 'issues' => [], 'capacities' => [], 'totals' => []];
+            $type = ConfigLoader::providerType($id);
+            $result = ['ok' => true, 'health' => 'healthy', 'permission_limited' => false, 'metrics' => [], 'issues' => [], 'capacities' => [], 'totals' => [],
+                'provider_type' => $type, 'instance_id' => ConfigLoader::instanceId($id)];
             try {
                 $provider = $this->registry->get($id) ?? throw new RuntimeException('provider_not_found');
                 $probe = ProviderHealth::check($id, $this->registry);
                 $result['duration_ms'] = $probe['duration_ms'];
                 $result['http_status'] = $probe['status'];
                 if (!$probe['ok']) throw new RuntimeException($probe['error']);
-                switch ($id) {
+                switch ($type) {
                     case 'proxmox':
                         $snapshot = $this->inventory->snapshot($id);
                         if (!$snapshot['ok']) throw new RuntimeException('provider_error');
@@ -84,7 +92,7 @@ final class DashboardOverview
                         }
                         break;
                     case 'ispconfig':
-                        $snapshot = HostingCloudWorkspace::snapshot($id, $provider);
+                        $snapshot = HostingCloudWorkspace::snapshot($type, $provider, 0, '', ConfigLoader::instanceId($id));
                         self::metric($result, 'overview_websites', count($snapshot['websites']));
                         self::metric($result, 'overview_active_sites', count(array_filter($snapshot['websites'], static fn ($row) => $row['active'])));
                         self::metric($result, 'overview_inactive_sites', count(array_filter($snapshot['websites'], static fn ($row) => !$row['active'])));
@@ -93,7 +101,7 @@ final class DashboardOverview
                         $result['totals']['websites'] = count($snapshot['websites']);
                         break;
                     case 'nextcloud':
-                        $result['url']=self::workspaceUrl($id);
+                        $result['url']=self::workspaceUrl($id, '', ConfigLoader::instanceId($id));
                         $status = self::data($provider->status());
                         self::metric($result, 'overview_version', $status['versionstring'] ?? $status['version'] ?? null, 'text');
                         if (!empty($status['maintenance'])) self::issue($result, 'overview_maintenance');
@@ -156,10 +164,10 @@ final class DashboardOverview
                         foreach (['listVps' => ['overview_vps', 'vps'], 'listDedicated' => ['overview_dedicated', 'dedicated'], 'listDomains' => ['overview_domains', 'domains'], 'listIps' => ['overview_ips', 'ips']] as $method => $meta) {
                             self::optional($result, function () use ($provider, $method, $meta, &$result): void {
                                 self::metric($result, $meta[0], count(self::data($provider->{$method}())));
-                                $result['metrics'][array_key_last($result['metrics'])]['url'] = self::workspaceUrl('ovh', $meta[1]);
+                                $result['metrics'][array_key_last($result['metrics'])]['url'] = self::workspaceUrl($id, $meta[1]);
                             });
                         }
-                        $result['url'] = self::workspaceUrl('ovh');
+                        $result['url'] = self::workspaceUrl($id);
                         break;
                     case 'opengamepanel':
                         $agents = self::data($provider->listAgents());

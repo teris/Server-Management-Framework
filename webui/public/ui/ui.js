@@ -15,7 +15,27 @@
     let toastTimer;
     function toast(message) { const element = document.querySelector('#ui-toast'); element.textContent = message; element.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { element.hidden = true; }, 5000); }
     async function savePreferences(values) { const result = await api('ui-state', { action: 'preferences', preferences: JSON.stringify(values) }); Object.assign(preferences, result.preferences); return result; }
-    function times(root = document) { root.querySelectorAll('time[data-timestamp]').forEach(element => { const date = new Date(element.dataset.timestamp.replace(' ', 'T') + 'Z'); if (!Number.isNaN(date.getTime())) element.textContent = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short', timeZone: document.documentElement.dataset.timezone || 'Europe/Berlin' }).format(date); }); }
+    function times(root = document) {
+        root.querySelectorAll('time[data-timestamp]').forEach(element => {
+            const raw = String(element.dataset.timestamp || '').trim();
+            if (!raw) return;
+            let date;
+            if (/^\d{9,13}$/.test(raw)) {
+                const n = Number(raw);
+                date = new Date(raw.length <= 10 ? n * 1000 : n);
+            } else if (/[Tt]|Z$|[+-]\d{2}:?\d{2}$/.test(raw)) {
+                date = new Date(raw);
+            } else {
+                date = new Date(raw.replace(' ', 'T') + 'Z');
+            }
+            if (!Number.isNaN(date.getTime())) {
+                element.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
+                    dateStyle: 'short', timeStyle: 'short',
+                    timeZone: document.documentElement.dataset.timezone || 'Europe/Berlin',
+                }).format(date);
+            }
+        });
+    }
     function highlight(root = document) {
         root.querySelectorAll('code[data-highlight]').forEach(code => {
             if (code.dataset.highlighted) return;

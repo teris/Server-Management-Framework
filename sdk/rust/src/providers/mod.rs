@@ -25,11 +25,12 @@ pub struct Provider {
     id: String,
     config: ProviderConfig,
     transport: Option<UnifiedRestClient>,
+    ogp_token: std::sync::Mutex<Option<String>>,
 }
 
 impl Provider {
     pub(crate) fn new(id: String, config: ProviderConfig) -> Result<Self, ConfigError> {
-        let transport = if config.protocol.as_deref() == Some("certbot") {
+        let transport = if matches!(config.protocol.as_deref(), Some("certbot" | "ssh")) {
             None
         } else {
             Some(UnifiedRestClient::new(&config)?)
@@ -38,6 +39,7 @@ impl Provider {
             id,
             config,
             transport,
+            ogp_token: std::sync::Mutex::new(None),
         })
     }
 
@@ -117,13 +119,12 @@ impl Provider {
             return Response::failure("Expected an origin-relative endpoint");
         }
         let Some(transport) = &self.transport else {
-            return certbot::run(
-                &self.config,
-                method,
-                endpoint.split('?').next().unwrap_or(""),
-                payload,
-            )
-            .await;
+            let path = endpoint.split('?').next().unwrap_or("");
+            return if self.config.protocol.as_deref() == Some("ssh") {
+                certbot::run_ssh(&self.config, method, path, payload).await
+            } else {
+                certbot::run(&self.config, method, path, payload).await
+            };
         };
         let url = format!("{}{endpoint}", self.base());
         let Some(mut url) = Url::parse(&url).ok() else {
@@ -272,29 +273,37 @@ impl Provider {
         {
             let bridge = operation.starts_with("bridge/");
             let path = if bridge {
-                let Some(key) = auth.get("bridge_key") else {
+                if !auth.contains_key("bridge_key") {
                     return Response::failure("OGP bridge is not configured");
-                };
-                parameters.insert("bridge_key".into(), json!(key));
+                }
                 self.config
                     .bridge_path
                     .as_deref()
                     .unwrap_or("/smf_ogp_bridge.php")
             } else {
-                parameters.remove("bridge_key");
                 self.config.rpc_path.as_deref().unwrap_or("/ogp_api.php")
             };
-            parameters.insert("token".into(), json!(auth["token"]));
-            let url = Url::parse(&format!("{}{path}?{operation}", self.base()))
-                .expect("validated origin");
+            for key in ["token", "bridge_key", "user", "password", "username"] {
+                parameters.remove(key);
+            }
             let headers = self.headers(Some(&Headers::from([(
                 "content-type".into(),
                 "application/x-www-form-urlencoded".into(),
             )])));
-            let response = self
-                .transport
-                .as_ref()
-                .expect("OGP transport")
+            let transport = self.transport.as_ref().expect("OGP transport");
+            if operation == "token/create" {
+                return self.ogp_create_token().await;
+            }
+            let Some(token) = self.ogp_session_token().await else {
+                return Response::failure("OGP authentication failed");
+            };
+            parameters.insert("token".into(), json!(token));
+            if bridge {
+                parameters.insert("bridge_key".into(), json!(auth["bridge_key"]));
+            }
+            let url = Url::parse(&format!("{}{path}?{operation}", self.base()))
+                .expect("validated origin");
+            let response = transport
                 .send(
                     Method::POST,
                     url,
@@ -340,6 +349,66 @@ impl Provider {
         let response = self.ispconfig(operation, &arguments).await;
         self.ispconfig("logout", &session).await;
         response
+    }
+
+    async fn ogp_session_token(&self) -> Option<String> {
+        if let Some(token) = self.ogp_token.lock().expect("ogp token").clone() {
+            return Some(token);
+        }
+        if let Some(token) = self.config.auth.get("token").filter(|value| !value.is_empty()) {
+            *self.ogp_token.lock().expect("ogp token") = Some(token.clone());
+            return Some(token.clone());
+        }
+        let created = self.ogp_create_token().await;
+        if created.success {
+            if let Some(token) = created.data.as_str() {
+                return Some(token.to_owned());
+            }
+        }
+        None
+    }
+
+    async fn ogp_create_token(&self) -> Response {
+        let auth = &self.config.auth;
+        let (Some(user), Some(password)) = (auth.get("username"), auth.get("password")) else {
+            return Response::failure("OGP username and password are required");
+        };
+        let path = self.config.rpc_path.as_deref().unwrap_or("/ogp_api.php");
+        let parameters = Parameters::from_iter([
+            ("user".into(), json!(user)),
+            ("password".into(), json!(password)),
+        ]);
+        let headers = self.headers(Some(&Headers::from([(
+            "content-type".into(),
+            "application/x-www-form-urlencoded".into(),
+        )])));
+        let url = Url::parse(&format!("{}{path}?token/create", self.base())).expect("validated origin");
+        let created = unwrap(
+            self.transport
+                .as_ref()
+                .expect("OGP transport")
+                .send(
+                    Method::POST,
+                    url,
+                    Some(form(&parameters).into_bytes()),
+                    headers,
+                )
+                .await,
+            "status",
+            "200",
+            "message",
+            "OGP",
+        );
+        if created.success {
+            if let Some(token) = created.data.as_str() {
+                if token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    *self.ogp_token.lock().expect("ogp token") = Some(token.to_owned());
+                    return created;
+                }
+            }
+        }
+        *self.ogp_token.lock().expect("ogp token") = None;
+        created.reject("OGP authentication failed")
     }
 
     async fn ispconfig(&self, operation: &str, parameters: &Parameters) -> Response {

@@ -38,9 +38,9 @@ final class HostingCloudWorkspace
         return is_array($rows) ? array_values(array_filter($rows, 'is_string')) : [];
     }
 
-    public static function summary(string $id, ProviderRegistry $registry): array
+    public static function summary(string $id, ProviderRegistry $registry, ?string $instance = null): array
     {
-        $provider = $registry->get($id);
+        $provider = $instance ? $registry->get($id, $instance) : $registry->get($id);
         if (!$provider || !isset(self::KINDS[$id])) {
             return ['ok' => false, 'error' => 'provider_not_found'];
         }
@@ -56,9 +56,10 @@ final class HostingCloudWorkspace
         }
     }
 
-    public static function snapshot(string $id, Provider $provider, int $offset = 0, string $search = ''): array
+    public static function snapshot(string $id, Provider $provider, int $offset = 0, string $search = '', ?string $instance = null): array
     {
-        return ReadCache::remember('hosting:' . $id . ':' . $offset . ':' . $search,
+        $cacheId = $instance ? ($id . ':' . $instance) : $id;
+        return ReadCache::remember('hosting:' . $cacheId . ':' . $offset . ':' . $search,
             static fn () => self::loadSnapshot($id, $provider, $offset, $search));
     }
 
@@ -108,7 +109,7 @@ final class HostingCloudWorkspace
         return $result;
     }
 
-    private static function choices(string $id, Provider $provider): array
+    public static function choices(string $id, Provider $provider): array
     {
         if ($id === 'nextcloud') {
             $groups = self::identifiers(self::data($provider->listGroups(['limit' => 100, 'offset' => 0])), 'groups');
@@ -305,7 +306,9 @@ final class HostingCloudWorkspace
         $fields = $values = [];
         $errorKey = null;
         $draft = null;
+        $draftResumed = false;
         $step = 'edit';
+        $revision = $inventory->configurationRevision();
         try {
             $choices = self::choices($providerId, $provider);
             $fields = self::fields($providerId, $kind, $choices);
@@ -313,8 +316,14 @@ final class HostingCloudWorkspace
             $values = array_map(static fn ($field) => $field['default'] ?? '', $fields);
             $previous = $_SESSION['hosting_cloud_draft'][$providerId] ?? null;
             if ($previous && $previous['kind'] === $kind && $previous['actor'] === $auth->username()
-                && time() - $previous['created'] <= 600) {
+                && time() - $previous['created'] <= WizardDraftStore::TTL) {
                 $values = $previous['values'];
+            } else {
+                $resumed = WizardDraftStore::resumeValues($database, $auth, 'hosting', $providerId, $revision, $kind, null);
+                if ($resumed !== null) {
+                    $values = array_replace($values, $resumed['values']);
+                    $draftResumed = true;
+                }
             }
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $action = View::text('action');
@@ -322,7 +331,7 @@ final class HostingCloudWorkspace
                     ActionPolicy::write($auth);
                     $draft = $_SESSION['hosting_cloud_draft'][$providerId] ?? null;
                     if (!$draft || $draft['actor'] !== $auth->username() || $draft['provider'] !== $providerId || $draft['kind'] !== $kind
-                        || time() - $draft['created'] > 600 || !hash_equals($draft['token'], View::text('draft_token'))) {
+                        || time() - $draft['created'] > WizardDraftStore::TTL || !hash_equals($draft['token'], View::text('draft_token'))) {
                         throw new RuntimeException('hc_draft_expired');
                     }
                     // Revalidate provider-side choices; never trust a submitted payload.
@@ -331,6 +340,7 @@ final class HostingCloudWorkspace
                         self::data($provider->getUsers($recipe['target']));
                     }
                     unset($_SESSION['hosting_cloud_draft'][$providerId]);
+                    WizardDraftStore::forget($database, $auth, 'hosting', $providerId);
                     $reply = $kind === 'membership'
                         ? $provider->addUserToGroup($recipe['target'], $recipe['payload'])
                         : $provider->{$recipe['operation']}($recipe['payload']);
@@ -357,6 +367,8 @@ final class HostingCloudWorkspace
                     'created' => time(), 'token' => bin2hex(random_bytes(24)), 'target' => $recipe['target'],
                 ];
                 $_SESSION['hosting_cloud_draft'][$providerId] = $draft;
+                WizardDraftStore::remember($database, $auth, 'hosting', $draft, $revision);
+                $draftResumed = false;
                 $step = 'review';
             }
         } catch (RuntimeException $exception) {

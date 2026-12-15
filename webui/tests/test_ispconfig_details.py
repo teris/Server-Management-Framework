@@ -80,11 +80,25 @@ class IspconfigDetailTests(unittest.TestCase):
                 400,
             )
             status, page = client.request("route=ispconfig")
+            self.assertEqual(status, 200)
+            self.assertNotIn("<strong>—</strong>", page)
+            self.assertIn("<strong>1</strong>", page)
             self.assertEqual(
                 client.request("route=ispconfig", {"csrf": hidden(page, "csrf")})[0],
                 405,
             )
             self.assertEqual(client.request("route=ispconfig", {"csrf": "bad"})[0], 403)
+            _, ftp = client.request("route=ispconfig&view=resources&entity=ftp")
+            self.assertIn("fixture.example.test", ftp)
+            self.assertIn("fixture-host", ftp)
+            self.assertNotIn("Website #11", ftp)
+            self.assertNotIn("Kundengruppe #42", ftp)
+            self.assertNotIn("Customer group #42", ftp)
+            _, sites = client.request("route=ispconfig&view=resources&entity=websites")
+            self.assertIn("Fixture customer", sites)
+            self.assertIn("fixture-host", sites)
+            self.assertNotIn("Kundengruppe #42", sites)
+            self.assertNotIn("Customer group #42", sites)
             for file in (app.directory / "state/read-cache").rglob("*.json"):
                 self.assertNotIn("never-show-secret", file.read_text())
                 self.assertNotIn("never-show-finance", file.read_text())

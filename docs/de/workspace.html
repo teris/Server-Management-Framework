@@ -245,12 +245,47 @@ python -m unittest discover -s webui/browser_tests -v</code>
 </section>
 <section class="section" id="ovh-416"><h2>WebUI 4.1.6: OVH-Workspace und schlanke Provider-Homes</h2>
 <p>OVH nutzt <code>OvhWorkspace</code> mit Tabs Überblick, VPS, Dedicated, Domains/DNS und IPs. Kacheln und Listen kommen aus typisierten SDK-Methoden (<code>listVps</code>, <code>listDedicated</code>, <code>listDomains</code>, <code>listDnsZones</code>, <code>listIps</code> u. a.). Schreibaktionen (Reboot, DNS Create/Update/Delete/Refresh, Failover-Umzug, Virtual MAC) laufen über Confirm, CSRF, <code>ActionPolicy::write</code> und invalidieren den ReadCache. Zone-Refresh zeigt einen Impact-Hinweis und läuft nie still.</p>
-<p>OpenGamePanel und Let&#x27;s Encrypt nutzen <code>ProviderHome</code>: Metrik-Kacheln, 3–5 geführte Aktionen und Link zur Raw-API. Deaktivierte Provider zeigen für ovh/opengamepanel/letsencrypt/docker dieselbe CTA-Seite wie die übrigen Module. Dashboard-Karten verlinken OVH-Metriken direkt auf die Tabs.</p>
+<p>OpenGamePanel und Let&#x27;s Encrypt nutzen <code>ProviderHome</code>: Metrik-Kacheln, Listen und Link zur Raw-API. OGP zeigt Agenten und Gameserver mit Detailseite (Lifecycle Start/Stopp/Neustart/Update/Löschen inkl. Confirm). Let&#x27;s Encrypt zeigt Ablaufkalender (≤7/14/30 Tage) und geführte Renew/Archive/Delete; Protokoll-Hinweise für certbot/ssh/sentry. Schreibaktionen schreiben in den Audit-Trail ohne Secrets und leeren den ReadCache. Deaktivierte Provider zeigen dieselbe CTA wie die übrigen Module.</p>
+<section class="section" id="ogp-le-4511"><h3>WebUI 4.5.11 – OGP-Detail &amp; LE-Kalender</h3>
+<p>SDK-Parity für OGP-RPC (Agenten, Gameserver, User, LiteFM, Addons, RCON, Workshop). Keine Pseudo-Features ohne typisierte Methode.</p></section>
+<section class="section" id="le-wizard-4512"><h3>WebUI 4.5.12 – LE Connection-Wizard (Protokoll-UI)</h3>
+<p>Beim Wechsel von <code>certbot</code>/<code>ssh</code>/<code>sentry</code> lädt der Assistent die Felder neu: lokal ohne Tokens (nur Certbot-PATH-Prüfung), SSH mit Passwort oder Privatschlüssel, Fingerprint-Probe inkl. Bestätigung (TOFU) und anschließender Remote-<code>certbot --version</code>-Prüfung; Sentry weiter mit Inventar-/Steuerungs-Token. Nachweise: <code>webui/tests/letsencrypt_wizard_contract.php</code>.</p></section>
+<section class="section" id="ogp-460"><h3>WebUI 4.6.0 – OGP ohne Pflicht-Bridge</h3>
+<p>Listen, Erstellen und Start/Stopp/Neustart/Update laufen über <code>ogp_api.php</code>. Status ohne Bridge aus Inventar und Agent-Erreichbarkeit. Create-Wizard wählt Agent, IP sowie Spiel/Mod aus der API. Manuelle Home-/IP-/Server-ID-Formulare entfallen. Löschen bleibt optional über SMF-OGP-Bridge. LE-SSH auto-probt den Fingerprint beim Verbindungstest.</p></section>
+<section class="section" id="le-ssh-461"><h3>WebUI 4.6.1 – LE-SSH Certbot-PATH</h3>
+<p>Remote-<code>certbot</code> wird per <code>bash -lc</code> mit Login-/Standard-PATH ausgeführt (inkl. <code>/snap/bin</code>), damit die Verbindungprüfung nicht fälschlich „certbot fehlt“ meldet, obwohl die Login-Shell Certbot findet.</p></section>
+<section class="section" id="le-ssh-462"><h3>WebUI 4.6.2 – LE-SSH absolute Certbot-Binaries</h3>
+<p>Die Remote-Prüfung nutzt <code>/bin/bash -c</code> und sucht <code>/usr/bin/certbot</code>, <code>/snap/bin/certbot</code> u. a. direkt. Schlägt die Prüfung fehl, zeigt die UI Diagnosezeilen (PATH/SMF_*).</p></section>
+<section class="section" id="le-ssh-463"><h3>WebUI 4.6.3 – LE-SSH Timeout &amp; Fehlerzuordnung</h3>
+<p>Remote-<code>certbot --version</code> läuft mit angereichertem PATH, absoluten Fallback-Pfaden und optionalem <code>timeout</code>. Hänger erzeugen <code>pve_ssh_timeout</code>/<code>pve_ssh_failed</code> statt „SSH-Laufzeit fehlt“. Der bestätigte Fingerprint kommt aus der Session-Probe (Schutz vor <code>+</code>→Leerzeichen in Form-POST). Diagnose: <code>error=</code>, <code>exit=</code>, <code>SMF_*</code>.</p></section>
+<section class="section" id="le-ssh-466"><h3>WebUI 4.6.6 – LE-SSH Channel &amp; Diagnose</h3>
+<p>Remote-Ausgabe wird ohne stdout/stderr-Deadlock gelesen; Handshake-/OS-Fehler als <code>ssh_unreachable</code>/<code>ssh_timeout</code>. Fingerprint-Normalisierung (<code>+</code>). UI zeigt zusätzlich <code>detail=</code> (Exception-Typ, ohne Secrets).</p></section>
 <p>Nachweise: <code>webui/tests/ovh_provider_home_contract.php</code> (Tabs, CSRF, Read-Only, DE/EN, Deep-Links).</p>
 </section>
 <section class="section" id="ovh-417"><h2>WebUI 4.1.7: OVH-IP-Blöcke und Virtual MACs</h2>
 <p>Die IP-Übersicht lädt je Block <code>getIps</code> (Typ, Additional IP, Beschreibung, <code>routedTo</code>). Virtual MACs und zugehörige Adressen kommen vom gerouteten Dedicated-Server über <code>listVirtualMacs</code> und <code>listVirtualMacAddresses</code>. IPv4-Blöcke /24…/32 werden in Einzeladressen aufgelöst und mit MAC verknüpft; größere bzw. IPv6-Blöcke werden nicht vollständig expandiert – dort erscheinen nur bekannte MAC-Adressen.</p>
 <p>Neue typisierte SDK-Methoden: <code>getVirtualMac</code>, <code>listVirtualMacAddresses</code> (PHP/Python/Rust, operations.json).</p>
-</section></main>
+</section>
+<section class="section" id="ovh-454"><h2>WebUI 4.5.4: OVH Anzeigenamen, Details und DNS-Zielvorschläge</h2>
+<p>VPS-/Dedicated-Listen zeigen Anzeigename, Status, Primär-IP und Modell/Standort; die Service-Kennung bleibt sekundär. Detailansichten nutzen <code>getVps</code>/<code>listVpsIps</code> bzw. <code>getDedicated</code>/<code>getDedicatedHardware</code>/<code>getDedicatedNetwork</code> für OS, RAM/CPU, IPs und Gateway (ReadCache).</p>
+<p>DNS-Records listen Subdomain/Typ/Ziel zuerst; die Datensatz-ID ist nachrangig. Beim Anlegen erscheinen Zielvorschläge aus OVH-IP-Inventar und ISPConfig-Website-IPs (sofern verbunden). Bestellungen neuer Dienste bleiben OVH-Manager/Raw-API. Nachweise: <code>webui/tests/ovh_provider_home_contract.php</code>.</p>
+</section>
+<section class="section" id="ovh-475"><h2>WebUI 4.7.5: OVH DNS-Bulk und Dangerous Actions</h2>
+<p>DNS-Zonen bieten eine Tabellenform für Bulk-Create (bis 20 Zeilen). Ein Confirm listet alle Zeilen; danach laufen <code>createDnsRecords</code> sequentiell und abschließend ein <code>refreshDns</code>, sofern mindestens ein Eintrag erfolgreich war. Teilfehler erscheinen pro Zeile; erfolgreiche Records bleiben. Reboots verlangen die genaue Service-Kennung. Rescue/Reinstall bleiben ohne Fake-Buttons – Hinweis auf OVH-Manager/Raw-API, weil das PHP-SDK keine typisierten Methoden dafür hat. DNS-Zielvorschläge schließen Proxmox-LXC/VM-IPs aus Guest-Configs ein, wenn Proxmox aktiv ist. Kein neuer Cloud/Object-Storage-Tab. Nachweise: <code>webui/tests/ovh_provider_home_contract.php</code>.</p>
+</section>
+<section class="section" id="first-class-450"><h2>WebUI 4.5.0: ISPConfig/Nextcloud, Schnellsuche, Audit</h2>
+<p>ISPConfig und Nextcloud sind First-Class-Workspaces mit Metrik-Überblick, Entity-/App-Tabs, Suche und bestätigten Mutationen (CSRF, Confirm, <code>SMF_WEBUI_READ_ONLY</code>, Cache-Invalidierung). ISPConfig zeigt Zuordnung und Zielserver als Kunden-/Website-/Servernamen (keine Roh-IDs); die Übersicht zählt alle Kacheln über gecachte Collections. PHP-SDK ergänzt Listen/CRUD für Mail-Domains, Cronjobs sowie Nextcloud enable/disable User, Apps-Status und Capabilities; Python/Rust bleiben unverändert.</p>
+<p>Die Command Palette (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd>) sucht ausschließlich im SDK-Lesecache (inkl. OVH/ISPConfig) ohne Live-Polls, zeigt Provider-Badges und anpinnbare Favoriten (<code>webui_favorites</code>, Schema 8) inkl. Dashboard-Widget.</p>
+<p>Admin-Route <code>?route=audit</code>: filterbares Audit-Log und Job-Historie (<code>webui_audit</code>, <code>webui_async_jobs</code>) mit rekursiver Secret-Redaction und CSV/JSON-Export. Nachweise: <code>webui/tests/audit_contract.php</code>, <code>webui/tests/test_audit.py</code>.</p>
+</section>
+<section class="section" id="security-451"><h2>WebUI 4.5.1: CSP, JSON-API-Fehler, Read-Only-Banner</h2>
+<p>Security-Header setzt der FrontController: CSP ohne <code>unsafe-inline</code> (Scripts/Styles mit Request-Nonce), plus <code>X-Frame-Options</code>, <code>nosniff</code> und <code>Referrer-Policy</code>. API-ähnliche Routen (<code>ui-state</code>, <code>analytics-api</code>, <code>community-api</code>) antworten bei CSRF-/Auth-Fehlern einheitlich als JSON (<code>success</code>/<code>code</code>/<code>error</code>).</p>
+<p>Im Lesemodus (<code>SMF_WEBUI_READ_ONLY≠0</code>) erscheint ein Banner mit Hilfe „Warum gesperrt?“; Schreibpfade bleiben über <code>ActionPolicy::write</code> gesperrt. Fehlgeschlagene Logins nach Throttle liefern HTTP 429 und <code>login_throttled</code>. Nachweise: <code>webui/tests/security_contract.php</code>, <code>webui/tests/test_security.py</code>.</p>
+</section><section class="section" id="workspace-457"><h2>WebUI 4.5.7: Persistente Assistenten-Drafts &amp; Cache-Suche</h2>
+<p>Resource- und Hosting-Cloud-Assistenten speichern Formularwerte serverseitig (TTL 10 Min.) gebunden an Benutzer, Konfigurationsrevision und Credential-Scope. Nach erneutem Login werden Werte wiederhergestellt; Secrets bleiben leer und der Entwurf muss erneut geprüft werden. Einmal verbraucht = gelöscht.</p>
+<p>Success-Next-Actions (1–3 Links) gelten providerweit inkl. Detail-Links für Docker/Portainer/Proxmox-Aktionen, nur wenn der Provider aktiv ist. Die Command-Palette ergänzt Nodes, Stacks, DNS-Zonen und Nextcloud-User/Groups aus vorhandenen Cache-Snapshots – ohne Live-Fanouts.</p>
+<p>Nachweise: <code>wizard_experience_contract.php</code>, Workspace-/Hosting-Tests.</p>
+</section>
+</main>
 </body>
 </html>

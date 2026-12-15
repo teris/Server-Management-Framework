@@ -164,7 +164,15 @@ final class CommunityScripts
                 }
             }else throw new RuntimeException('pve_script_invalid');
             echo json_encode(['success'=>true,'data'=>$result],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
-        }catch(\Throwable $error){if(http_response_code()<400)http_response_code(in_array($error->getMessage(),['action_forbidden','csrf_failed'],true)?403:400);$message=t($error->getMessage(),module:'proxmox');echo json_encode(['success'=>false,'error'=>$message===$error->getMessage()?View::error($error):$message],JSON_INVALID_UTF8_SUBSTITUTE);}
+        }catch(\Throwable $error){
+            $code=$error->getMessage();
+            if(in_array($code,['csrf_failed','action_forbidden','read_only_notice','login_required'],true)){
+                JsonApi::fail($code, $code==='login_required'?401:403);
+            }
+            if(http_response_code()<400)http_response_code(400);
+            $message=t($code,module:'proxmox');
+            JsonApi::fail('request_failed', http_response_code()>=400?http_response_code():400, $message===$code?View::error($error):$message);
+        }
         exit;
     }
 }

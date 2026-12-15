@@ -31,6 +31,10 @@ final class ProviderSetupController
         if (!is_string($path) || !in_array($path, ['', 'bind', 'manual', 'automate'], true)) {
             throw new RuntimeException('validation_failed');
         }
+        $variantId = $_GET['variant'] ?? '';
+        if (!is_string($variantId) || ($variantId !== '' && !preg_match('/^[a-z][a-z0-9_]{0,47}$/D', $variantId))) {
+            throw new RuntimeException('validation_failed');
+        }
         $t = View::t(...);
         $escape = View::escape(...);
         $module = 'providersetup';
@@ -66,6 +70,20 @@ final class ProviderSetupController
                 return;
             }
             if ($path === 'manual') {
+                $variants = $entry['variants'];
+                $variant = null;
+                if (count($variants) === 1) {
+                    $variant = $variants[0];
+                } elseif ($variantId !== '') {
+                    $variant = ProviderSetupCatalog::variant($entry, $variantId);
+                    if ($variant === null) {
+                        throw new RuntimeException('validation_failed');
+                    }
+                }
+                if ($variant === null) {
+                    require __DIR__ . '/views/variants.php';
+                    return;
+                }
                 require __DIR__ . '/views/manual.php';
                 return;
             }

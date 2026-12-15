@@ -16,6 +16,36 @@
   <ovh_dns_type>Type</ovh_dns_type>
   <ovh_dns_subdomain>Subdomain</ovh_dns_subdomain>
   <ovh_dns_target>Target</ovh_dns_target>
+  <ovh_dns_record_id>Record ID</ovh_dns_record_id>
+  <ovh_dns_target_pick_help>Suggestions from OVH IPs, Proxmox LXC/VM IPs and ISPConfig websites (when connected). A click opens confirmation with a prefilled A target; free-text entry remains available.</ovh_dns_target_pick_help>
+  <ovh_dns_bulk_title>Create multiple DNS records</ovh_dns_bulk_title>
+  <ovh_dns_bulk_help>Empty rows are ignored. After confirmation each row is created in sequence, then a single zone refresh runs. Partial failures stay visible.</ovh_dns_bulk_help>
+  <ovh_dns_bulk_confirm_help>These DNS records will be created one by one; the zone is refreshed once afterwards.</ovh_dns_bulk_confirm_help>
+  <ovh_dns_bulk_result_title>DNS bulk result</ovh_dns_bulk_result_title>
+  <ovh_dns_bulk_result_help>Successful records remain. Failed rows were not silently skipped.</ovh_dns_bulk_result_help>
+  <ovh_dns_bulk_partial>{ok} records ok, {fail} failed.</ovh_dns_bulk_partial>
+  <ovh_dns_bulk_all_ok>{ok} records created successfully.</ovh_dns_bulk_all_ok>
+  <ovh_dns_bulk_refresh_ok>Zone was refreshed.</ovh_dns_bulk_refresh_ok>
+  <ovh_dns_bulk_refresh_fail>Zone refresh failed.</ovh_dns_bulk_refresh_fail>
+  <ovh_dns_bulk_refresh_skipped>No zone refresh because no record succeeded.</ovh_dns_bulk_refresh_skipped>
+  <ovh_reboot_warning>Reboot interrupts the service. Type the exact target name to confirm.</ovh_reboot_warning>
+  <ovh_rescue_docs_hint>Rescue mode and reinstall are not typed in the SDK — use the OVH manager or Raw API. See documentation WebUI 4.7.5 (ovh-475).</ovh_rescue_docs_hint>
+  <ovh_order_services_hint>New VPS/dedicated orders go through the OVH manager or Raw API — not this workspace.</ovh_order_services_hint>
+  <ovh_model>Model</ovh_model>
+  <ovh_zone_location>Zone</ovh_zone_location>
+  <ovh_datacenter>Datacenter</ovh_datacenter>
+  <ovh_os>Operating system</ovh_os>
+  <ovh_memory>Memory</ovh_memory>
+  <ovh_vcores>vCPU</ovh_vcores>
+  <ovh_cpu>CPU</ovh_cpu>
+  <ovh_cores>cores</ovh_cores>
+  <ovh_threads>threads</ovh_threads>
+  <ovh_link_speed>Link speed</ovh_link_speed>
+  <ovh_gateway>Gateway</ovh_gateway>
+  <ovh_reverse>Reverse DNS</ovh_reverse>
+  <ovh_monitoring>Monitoring</ovh_monitoring>
+  <ovh_yes>Yes</ovh_yes>
+  <ovh_no>No</ovh_no>
   <ovh_dns_refresh_hint>After changes the zone must be refreshed explicitly.</ovh_dns_refresh_hint>
   <ovh_dns_refresh_impact>Refreshing the zone publishes the current DNS records at OVH. Existing resolver caches may update with delay.</ovh_dns_refresh_impact>
   <ovh_virtual_macs>Virtual MACs</ovh_virtual_macs>
@@ -35,6 +65,7 @@
   <ovh_action_reboot_vps>Reboot VPS</ovh_action_reboot_vps>
   <ovh_action_reboot_dedicated>Reboot dedicated</ovh_action_reboot_dedicated>
   <ovh_action_dns_create>Create DNS record</ovh_action_dns_create>
+  <ovh_action_dns_bulk>Create DNS records (bulk)</ovh_action_dns_bulk>
   <ovh_action_dns_update>Update DNS record</ovh_action_dns_update>
   <ovh_action_dns_delete>Delete DNS record</ovh_action_dns_delete>
   <ovh_action_dns_refresh>Refresh DNS zone</ovh_action_dns_refresh>
@@ -44,8 +75,11 @@
   <operation_list_vps>List VPS</operation_list_vps>
   <operation_get_vps>Get VPS</operation_get_vps>
   <operation_reboot_vps>Reboot VPS</operation_reboot_vps>
+  <operation_list_vps_ips>List VPS IPs</operation_list_vps_ips>
   <operation_list_dedicated>List dedicated</operation_list_dedicated>
   <operation_get_dedicated>Get dedicated</operation_get_dedicated>
+  <operation_get_dedicated_hardware>Get dedicated hardware</operation_get_dedicated_hardware>
+  <operation_get_dedicated_network>Get dedicated network</operation_get_dedicated_network>
   <operation_reboot_dedicated>Reboot dedicated</operation_reboot_dedicated>
   <operation_list_domains>List domains</operation_list_domains>
   <operation_get_domains>Get domain</operation_get_domains>

@@ -10,6 +10,7 @@ abstract class Provider implements ProviderInterface
 {
     protected const ID = '';
     private TransportInterface $transport;
+    private ?string $ogpToken = null;
 
     public function __construct(protected readonly array $config, ?TransportInterface $transport = null)
     {
@@ -41,6 +42,9 @@ abstract class Provider implements ProviderInterface
         }
         if (static::ID === 'letsencrypt' && ($this->config['protocol'] ?? '') === 'certbot') {
             return (new Certbot($this->config))->request($method, $endpoint, is_object($payload) ? (array) $payload : $payload);
+        }
+        if (static::ID === 'letsencrypt' && ($this->config['protocol'] ?? '') === 'ssh') {
+            return (new CertbotSsh($this->config))->request($method, $endpoint, is_object($payload) ? (array) $payload : $payload);
         }
         $url = rtrim($this->config['endpoint'], '/') . $endpoint;
         if ($query) {
@@ -139,11 +143,32 @@ abstract class Provider implements ProviderInterface
             if ($bridge && !isset($auth['bridge_key'])) {
                 return Response::failure('OGP bridge is not configured');
             }
-            unset($parameters['token'], $parameters['bridge_key']);
-            $parameters = ($bridge ? ['bridge_key' => $auth['bridge_key']] : []) + ['token' => $auth['token']] + $parameters;
+            unset($parameters['token'], $parameters['bridge_key'], $parameters['user'], $parameters['password'], $parameters['username']);
             $script = $bridge ? ($this->config['bridge_path'] ?? '/smf_ogp_bridge.php') : ($this->config['rpc_path'] ?? '/ogp_api.php');
-            $response = $this->send('POST', $base . $script . '?' . $operation, http_build_query($parameters, '', '&', PHP_QUERY_RFC3986),
-                $this->headers(['content-type' => 'application/x-www-form-urlencoded']));
+            $headers = $this->headers(['content-type' => 'application/x-www-form-urlencoded']);
+            if ($operation === 'token/create') {
+                if (!isset($auth['username'], $auth['password'])) {
+                    return Response::failure('OGP username and password are required');
+                }
+                $parameters = ['user' => $auth['username'], 'password' => $auth['password']] + $parameters;
+                $created = $this->unwrap(
+                    $this->send('POST', $base . $script . '?token/create', http_build_query($parameters, '', '&', PHP_QUERY_RFC3986), $headers),
+                    'status', '200', 'message', 'OGP'
+                );
+                $payload = $created->jsonSerialize();
+                if ($payload['success'] && is_string($payload['data'] ?? null) && preg_match('/^[a-f0-9]{64}$/D', $payload['data'])) {
+                    $this->ogpToken = $payload['data'];
+                    return $created;
+                }
+                $this->ogpToken = null;
+                return new Response(false, $payload['status_code'], $payload['data'] ?? null, 'OGP authentication failed', $payload['raw'] ?? '');
+            }
+            $token = $this->ogpSessionToken();
+            if ($token === null) {
+                return Response::failure('OGP authentication failed');
+            }
+            $parameters = ($bridge ? ['bridge_key' => $auth['bridge_key']] : []) + ['token' => $token] + $parameters;
+            $response = $this->send('POST', $base . $script . '?' . $operation, http_build_query($parameters, '', '&', PHP_QUERY_RFC3986), $headers);
             $result = $response->jsonSerialize();
             if ($operation === 'setting/get' && $result['success'] && is_scalar($result['data'])) {
                 return (string) $result['data'] === '-1'
@@ -183,6 +208,20 @@ abstract class Provider implements ProviderInterface
         $response = $this->send('POST', rtrim($this->config['endpoint'], '/') . '?' . rawurlencode($operation),
             json_encode((object) $parameters, JSON_THROW_ON_ERROR), $this->headers(['content-type' => 'application/json']));
         return $this->unwrap($response, 'code', 'ok', 'response', 'ISPConfig');
+    }
+
+    private function ogpSessionToken(): ?string
+    {
+        if ($this->ogpToken !== null) {
+            return $this->ogpToken;
+        }
+        $auth = $this->config['auth'] ?? [];
+        if (isset($auth['token']) && is_string($auth['token']) && $auth['token'] !== '') {
+            return $this->ogpToken = $auth['token'];
+        }
+        $created = $this->rpc('token/create');
+        $payload = $created->jsonSerialize();
+        return $payload['success'] && is_string($payload['data'] ?? null) ? $payload['data'] : null;
     }
 
     private function unwrap(ResponseInterface $response, string $field, string $expected, string $dataField, string $label): ResponseInterface

@@ -5,13 +5,22 @@ use std::process::Stdio;
 use tokio::io::AsyncWriteExt;
 
 pub(crate) async fn request(action: &str, options: &Value) -> Response {
-    if !["probe", "start", "status", "input", "cancel"].contains(&action) {
+    if !["probe", "certbot", "start", "status", "input", "cancel"].contains(&action) {
         return Response::failure("ssh_invalid");
     }
     let payload = serde_json::json!({"action": action, "options": options}).to_string();
     if payload.len() > 2_097_152 {
         return Response::failure("ssh_invalid");
     }
+    let wait = if action == "certbot" {
+        options
+            .get("timeout")
+            .and_then(Value::as_u64)
+            .unwrap_or(120)
+            .clamp(45, 300)
+    } else {
+        30
+    };
     let result = async {
         let mut helper = tempfile::Builder::new().suffix(".py").tempfile()?;
         helper.write_all(include_bytes!("host_runner.py"))?;
@@ -37,7 +46,7 @@ pub(crate) async fn request(action: &str, options: &Value) -> Response {
         serde_json::from_slice::<Response>(&output.stdout)
             .map_err(|_| std::io::Error::other("protocol"))
     };
-    match tokio::time::timeout(std::time::Duration::from_secs(30), result).await {
+    match tokio::time::timeout(std::time::Duration::from_secs(wait), result).await {
         Ok(Ok(response)) => response,
         _ => Response::failure("ssh_runtime_failed"),
     }

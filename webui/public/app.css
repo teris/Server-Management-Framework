@@ -63,6 +63,24 @@ p { margin: 0 0 14px; }
 .eyebrow { color: #7c89a0; text-transform: uppercase; font-size: 10px; letter-spacing: 1.5px; font-weight: 700; margin: 0 0 6px; }
 .heading-actions, .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .form-actions { margin-top: 14px; }
+.config-diff { max-height: 28rem; overflow: auto; white-space: pre; }
+.connection-history-list { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.connection-checklist ul { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+.playbook-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.playbook-card.is-blocked { opacity: 0.85; }
+.playbook-steps { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.55rem; }
+.playbook-step { display: grid; grid-template-columns: 0.85rem 1fr auto; gap: 0.65rem; align-items: center; }
+.playbook-step-mark { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #9aa7bd; }
+.playbook-step-done .playbook-step-mark { background: var(--ok, #1b7f4a); }
+.playbook-step-current .playbook-step-mark, .playbook-step-waiting .playbook-step-mark, .playbook-step-running .playbook-step-mark { background: #4573c5; }
+.playbook-step-failed .playbook-step-mark { background: var(--danger, #b42318); }
+.playbook-step-aborted .playbook-step-mark { background: #c4cad6; }
+.playbook-results { margin: 0.75rem 0 1rem; }
+.permissions-matrix { width: max-content; max-width: 100%; }
+.permissions-matrix th, .permissions-matrix td { text-align: center; padding: 0.35rem 0.65rem; }
+.permissions-matrix th[scope="row"] { text-align: left; }
+.permissions-matrix .permission-yes { color: var(--ok, #1b7f4a); font-weight: 600; }
+.permissions-matrix .permission-no { color: var(--muted, #6b7280); }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 23px; box-shadow: 0 2px 3px #102e5503; min-width: 0; }
 .panel + .panel { margin-top: 22px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 19px; }

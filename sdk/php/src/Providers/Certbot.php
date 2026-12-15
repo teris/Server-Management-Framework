@@ -56,7 +56,13 @@ final class Certbot
         }
 
         if ($method === 'GET' && ($path === '/api/public/sentry/inventory' || (isset($match[1]) && !isset($match[2])))) {
-            $args = ['certificates'];
+            $reply = $this->run(['certificates']);
+            $result = $reply->jsonSerialize();
+            if (!$result['success']) {
+                return $reply;
+            }
+            $raw = is_string($result['data'] ?? null) ? $result['data'] : (string) ($result['raw'] ?? '');
+            return new Response(true, 200, ['certificates' => self::inventory($raw)], null, $raw);
         } elseif ($method === 'POST' && $path === '/api/public/sentry/renewal' && $name !== null) {
             $args = ($parameters['dryRun'] ?? false) === true ? ['renew', '--dry-run'] : ['renew'];
         } elseif ($method === 'DELETE' && isset($match[1]) && !isset($match[2])) {
@@ -82,6 +88,28 @@ final class Certbot
             array_push($args, '--cert-name', $name);
         }
         return $this->run($args);
+    }
+
+    /** @return list<array{name:string,expires_at:?string,days_left:?int}> */
+    public static function inventory(string $output): array
+    {
+        $certificates = [];
+        foreach (preg_split('/(?=^\s*Certificate Name:\s*)/m', $output) ?: [] as $block) {
+            if (!preg_match('/^\s*Certificate Name:\s*(\S+)\s*$/m', $block, $name)) {
+                continue;
+            }
+            $expires = null;
+            $days = null;
+            if (preg_match('/Expiry Date:\s*([^\n(]+)/', $block, $expiry)) {
+                $stamp = strtotime(trim($expiry[1]));
+                if ($stamp !== false) {
+                    $expires = gmdate('c', $stamp);
+                    $days = (int) floor(($stamp - time()) / 86400);
+                }
+            }
+            $certificates[$name[1]] = ['name' => $name[1], 'expires_at' => $expires, 'days_left' => $days];
+        }
+        return array_values($certificates);
     }
 
     private function run(array $args): Response

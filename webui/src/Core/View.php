@@ -44,6 +44,9 @@ final class View
         if (str_contains($key, 'HTTP endpoint')) {
             return t('endpoint_invalid');
         }
+        if ($key === 'OGP bridge is not configured') {
+            return t('ogp_bridge_not_configured');
+        }
         return t('validation_failed');
     }
 
@@ -60,6 +63,11 @@ final class View
         $health = $snapshot['health'] ?? ($pending ? 'pending' : (($snapshot['ok'] ?? false) ? 'healthy' : 'danger'));
         $status = $pending ? 'loading_data' : ($health === 'danger' ? 'overview_critical' : ($limited ? 'limited_access' : ($health === 'warning' ? 'overview_attention' : (($snapshot['ok'] ?? false) ? 'connected' : 'unavailable'))));
         $badge = $pending ? '' : ($health === 'danger' ? 'danger' : ($limited ? 'unknown' : ($health === 'warning' ? 'warning' : 'online')));
+        $cardType = $module['provider_type'] ?? \Smf\Sdk\Config\ConfigLoader::providerType($id);
+        $cardInstance = $module['instance_id'] ?? \Smf\Sdk\Config\ConfigLoader::instanceId($id);
+        $cardTitle = is_string($module['display_name'] ?? null) && $module['display_name'] !== ''
+            ? $module['display_name']
+            : self::t('module_title', module: $module['language_module'] ?? $cardType);
         ob_start();
         require dirname(__DIR__, 2) . '/views/provider-card.php';
         return ob_get_clean();

@@ -2,26 +2,91 @@
 <translations>
   <module_title>Open Game Panel</module_title>
   <module_description>Gameserver und Agenten verbinden.</module_description>
-  <workspace_description>Agenten-Überblick und geführte Gameserver-Aktionen über das PHP-SDK.</workspace_description>
-  <home_quick_actions>Häufige Aktionen</home_quick_actions>
-  <home_ogp_help>Start, Stopp und Neustart benötigen die OGP-Kennungen (home_id und ggf. ip_id/server_id). Schreibzugriffe verlangen Bestätigung.</home_ogp_help>
-  <home_confirm_help>Prüfen Sie Ziel und Aktion. Schreibzugriffe brauchen Bestätigung und CSRF.</home_confirm_help>
+  <workspace_description>Agenten, Gameserver-Liste und Detail mit Lifecycle (Start/Stopp/Neustart/Update) über typisierte SDK-Methoden.</workspace_description>
+  <home_quick_actions>Schnellaktionen</home_quick_actions>
+  <home_ogp_help>Remote-Agenten aus der OGP-API (server/list). Neustart verlangt Bestätigung.</home_ogp_help>
+  <home_servers_help>Gameserver aus user_games/list_servers. Lifecycle (Start/Stopp/…) läuft über die OGP-API mit IP und Port aus der Liste – keine manuellen IDs.</home_servers_help>
+  <home_confirm_help>Prüfen Sie Ziel und Aktion. Schreibzugriffe brauchen Bestätigung und CSRF. Secrets erscheinen nicht im Audit.</home_confirm_help>
+  <home_agents_title>Remote-Agenten</home_agents_title>
+  <home_agent_name>Agent</home_agent_name>
+  <home_game_servers>Gameserver</home_game_servers>
+  <home_server_name>Name</home_server_name>
+  <home_game>Spiel / Mod</home_game>
+  <home_address>Adresse</home_address>
+  <home_no_game_servers>Keine Gameserver gemeldet. Neuen Server über „Gameserver erstellen“ anlegen.</home_no_game_servers>
+  <home_open_detail>Detail</home_open_detail>
+  <home_detail_help>Lifecycle nutzt die OGP-API (gamemanager) mit IP/Port. Status kommt aus Inventar und Agent-Erreichbarkeit; Prozessdetails nur mit optionaler SMF-OGP-Bridge.</home_detail_help>
+  <home_lifecycle>Lifecycle</home_lifecycle>
+  <home_lifecycle_help>Start, Stopp, Neustart und Update über gamemanager (IP + Port). Löschen ist nur mit optionaler SMF-OGP-Bridge möglich – die native OGP-API bietet kein Home-Delete.</home_lifecycle_help>
+  <home_status_unavailable>Kein Status verfügbar (Agent offline oder fehlende Kennungen).</home_status_unavailable>
+  <home_delete_bridge_hint>Löschen ist in der nativen OGP-API nicht vorgesehen. Optional kann eine SMF-OGP-Bridge mit bridge_key angebunden werden.</home_delete_bridge_hint>
+  <home_create_title>Gameserver erstellen</home_create_title>
+  <home_create_help>Agent, IP und installierbare Spiele/Mods kommen aus der OGP-API (server/list_ips, user_games/list_games). Anschließend user_games/create.</home_create_help>
+  <home_create_choose>— bitte wählen —</home_create_choose>
+  <home_create_agent>Agent (Remote-Server)</home_create_agent>
+  <home_create_system>System</home_create_system>
+  <home_create_architecture>Architektur</home_create_architecture>
+  <home_create_server_name>Servername</home_create_server_name>
+  <home_create_ip>IP</home_create_ip>
+  <home_create_port>Port</home_create_port>
+  <home_create_game>Spiel</home_create_game>
+  <home_create_mod>Mod</home_create_mod>
+  <home_create_control_password>Steuer-Passwort</home_create_control_password>
+  <home_create_ftp_password>FTP-Passwort</home_create_ftp_password>
+  <home_create_slots>Slots</home_create_slots>
+  <home_create_affinity>Affinity</home_create_affinity>
+  <home_create_nice>Nice</home_create_nice>
+  <home_create_enable_ftp>FTP aktivieren</home_create_enable_ftp>
+  <home_create_submit>Gameserver anlegen</home_create_submit>
+  <home_create_no_agents>Keine Agenten gemeldet – zuerst Agenten in OGP prüfen.</home_create_no_agents>
+  <ogp_ip_port_required>Für Start/Stopp/Neustart/Update fehlen IP und Port in der Serverliste.</ogp_ip_port_required>
   <home_home_id>Home-ID</home_home_id>
   <home_ip_id>IP-ID</home_ip_id>
   <home_server_id>Server-ID</home_server_id>
   <home_action_start_game_server>Gameserver starten</home_action_start_game_server>
   <home_action_stop_game_server>Gameserver stoppen</home_action_stop_game_server>
   <home_action_restart_game_server>Gameserver neu starten</home_action_restart_game_server>
+  <home_action_install_game_server>Gameserver aktualisieren</home_action_install_game_server>
   <home_action_game_server_status>Gameserver-Status</home_action_game_server_status>
+  <home_action_delete_game_server>Gameserver löschen</home_action_delete_game_server>
+  <home_action_restart_agent>Agent neu starten</home_action_restart_agent>
+  <operation_create_token>API-Token erstellen</operation_create_token>
+  <operation_test_token>API-Token prüfen</operation_test_token>
   <operation_list_agents>Agents anzeigen</operation_list_agents>
   <operation_agent_status>Agent Status</operation_agent_status>
+  <operation_list_agent_ips>Agent-IPs anzeigen</operation_list_agent_ips>
+  <operation_create_agent>Agent erstellen</operation_create_agent>
+  <operation_remove_agent>Agent entfernen</operation_remove_agent>
+  <operation_restart_agent>Agent neu starten</operation_restart_agent>
+  <operation_add_agent_ip>Agent-IP hinzufügen</operation_add_agent_ip>
+  <operation_remove_agent_ip>Agent-IP entfernen</operation_remove_agent_ip>
+  <operation_edit_agent_ip>Agent-IP bearbeiten</operation_edit_agent_ip>
+  <operation_list_games>Spiele anzeigen</operation_list_games>
   <operation_list_game_servers>Game Servers anzeigen</operation_list_game_servers>
   <operation_create_game_server>Game Server erstellen</operation_create_game_server>
+  <operation_clone_game_server>Game Server klonen</operation_clone_game_server>
+  <operation_set_game_server_expiration>Game-Server-Ablauf setzen</operation_set_game_server_expiration>
   <operation_start_game_server>Game Server starten</operation_start_game_server>
   <operation_stop_game_server>Game Server stoppen</operation_stop_game_server>
   <operation_restart_game_server>Game Server neu starten</operation_restart_game_server>
-  <operation_install_game_server>Game Server installieren</operation_install_game_server>
+  <operation_install_game_server>Game Server aktualisieren</operation_install_game_server>
+  <operation_send_rcon>RCON senden</operation_send_rcon>
+  <operation_list_addons>Addons anzeigen</operation_list_addons>
   <operation_install_addon>Addon installieren</operation_install_addon>
+  <operation_list_users>Benutzer anzeigen</operation_list_users>
+  <operation_get_user>Benutzer anzeigen</operation_get_user>
+  <operation_list_user_assignments>Zuweisungen anzeigen</operation_list_user_assignments>
+  <operation_create_user>Benutzer erstellen</operation_create_user>
+  <operation_remove_user>Benutzer entfernen</operation_remove_user>
+  <operation_set_user_expiration>Benutzer-Ablauf setzen</operation_set_user_expiration>
+  <operation_assign_user>Benutzer zuweisen</operation_assign_user>
+  <operation_remove_user_assignment>Zuweisung entfernen</operation_remove_user_assignment>
+  <operation_list_files>Dateien auflisten</operation_list_files>
+  <operation_get_file>Datei lesen</operation_get_file>
+  <operation_save_file>Datei speichern</operation_save_file>
+  <operation_remove_file>Datei entfernen</operation_remove_file>
+  <operation_install_steam_workshop>Steam Workshop installieren</operation_install_steam_workshop>
+  <operation_get_setting>Einstellung lesen</operation_get_setting>
   <operation_game_server_status>Game Server Status</operation_game_server_status>
   <operation_update_game_server>Game Server ändern</operation_update_game_server>
   <operation_delete_game_server>Game Server löschen</operation_delete_game_server>

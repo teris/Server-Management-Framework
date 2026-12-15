@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Smf\WebUi\Core\{ActionPolicy, Auth, CodeGenerator, DatabaseManager, QueryAssistant, RawCollections, ReadCache, RequestHistory, ResponsePreview, View};
+use Smf\WebUi\Core\{ActionPolicy, Auth, CodeGenerator, DatabaseManager, QueryAssistant, RawCollections, ReadCache, RequestHistory, ResponseDiff, ResponsePreview, View};
 use Smf\Sdk\Registry\ProviderRegistry;
 
 return static function (array $route, Auth $auth, array $catalog, bool $submitted, array $providerRoutes, ?ProviderRegistry $registry = null, mixed $inventory = null, ?DatabaseManager $database = null): void {
@@ -14,6 +14,7 @@ return static function (array $route, Auth $auth, array $catalog, bool $submitte
     }
 
     $response = $error = null;
+    $responseDiff = null;
     $providerId = $method = $endpoint = '';
     $elapsed = null;
     $examples = null;
@@ -60,7 +61,9 @@ return static function (array $route, Auth $auth, array $catalog, bool $submitte
                     View::text('collection_name'),
                     View::text('provider'),
                     View::text('method'),
-                    View::text('endpoint')
+                    View::text('endpoint'),
+                    View::text('visibility') !== '' ? View::text('visibility') : 'private',
+                    $auth->role() === 'admin'
                 );
                 $_SESSION['notice'] = 'raw_collection_saved';
                 header('Location: ?route=raw', true, 303);
@@ -76,6 +79,18 @@ return static function (array $route, Auth $auth, array $catalog, bool $submitte
                 $_SESSION['notice'] = 'raw_collection_deleted';
                 header('Location: ?route=raw', true, 303);
                 return;
+            } catch (RuntimeException $exception) {
+                $error = View::error($exception);
+                http_response_code(400);
+            }
+        } elseif ($action === 'response_diff') {
+            try {
+                $left = RequestHistory::snapshot($database, $auth->username(), View::text('diff_left'));
+                $right = RequestHistory::snapshot($database, $auth->username(), View::text('diff_right'));
+                if ($left === null || $right === null) {
+                    throw new RuntimeException('raw_diff_missing');
+                }
+                $responseDiff = ResponseDiff::compare($left, $right);
             } catch (RuntimeException $exception) {
                 $error = View::error($exception);
                 http_response_code(400);
@@ -153,7 +168,16 @@ return static function (array $route, Auth $auth, array $catalog, bool $submitte
                 unset($_SESSION['raw_response_expand']);
             }
             if ($database !== null) {
-                RequestHistory::record($database, $auth->username(), $providerId, $method, $endpoint, $serialized['status_code'], $elapsed);
+                RequestHistory::record(
+                    $database,
+                    $auth->username(),
+                    $providerId,
+                    $method,
+                    $endpoint,
+                    $serialized['status_code'],
+                    $elapsed,
+                    ResponseDiff::snapshotFromResult($serialized)
+                );
             }
             $_SESSION['raw_last_call'] = [
                 'owner' => $auth->username(),

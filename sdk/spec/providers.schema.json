@@ -10,910 +10,2200 @@
       "additionalProperties": false,
       "properties": {
         "proxmox": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "token_id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "token_secret": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "token_id",
-                          "token_secret"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "token_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "token_secret": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "token_id",
+                              "token_secret"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "token_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "token_secret": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "token_id",
+                                    "token_secret"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "ispconfig": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "username": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "password": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "protocol": {
-              "enum": [
-                "json",
-                "soap"
-              ],
-              "default": "json"
-            },
-            "soap_uri": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "username",
-                          "password"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "username": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "protocol": {
+                  "enum": [
+                    "json",
+                    "soap"
+                  ],
+                  "default": "json"
+                },
+                "soap_uri": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "username",
+                              "password"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "username": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "password": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "protocol": {
+                        "enum": [
+                          "json",
+                          "soap"
+                        ],
+                        "default": "json"
+                      },
+                      "soap_uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "username",
+                                    "password"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "opengamepanel": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "token": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "bridge_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "rpc_path": {
-              "type": "string",
-              "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
-            },
-            "bridge_path": {
-              "type": "string",
-              "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "token"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "username": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "token": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Optional static API token; otherwise created via token/create"
+                    },
+                    "bridge_key": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "rpc_path": {
+                  "type": "string",
+                  "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
+                },
+                "bridge_path": {
+                  "type": "string",
+                  "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "username",
+                              "password"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "username": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "password": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "token": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Optional static API token; otherwise created via token/create"
+                          },
+                          "bridge_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "rpc_path": {
+                        "type": "string",
+                        "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
+                      },
+                      "bridge_path": {
+                        "type": "string",
+                        "pattern": "^/[a-zA-Z0-9_/-]+\\.php$"
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "username",
+                                    "password"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "ovh": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "application_key": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "application_secret": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "consumer_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "application_key",
-                          "application_secret",
-                          "consumer_key"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "application_key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "application_secret": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "consumer_key": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "application_key",
+                              "application_secret",
+                              "consumer_key"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "application_key": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "application_secret": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "consumer_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "application_key",
+                                    "application_secret",
+                                    "consumer_key"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "opensearch": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "username": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "password": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "token": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
+                    }
                   }
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "username": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "token": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 }
               },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      }
                     ]
                   }
-                ]
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "username": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "password": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "token": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "nextcloud": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "username": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "password": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "username",
-                          "password"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "username": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "username",
+                              "password"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "username": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "password": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "username",
+                                    "password"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "docker": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
+          "oneOf": [
+            {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
+                "enabled": {
+                  "type": "boolean"
                 },
-                "ca_bundle": {
+                "endpoint": {
                   "type": "string",
-                  "minLength": 1
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
                 },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {}
-            },
-            "socket": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
-            {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
+                    }
                   }
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                },
+                "socket": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 }
               },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      }
                     ]
                   }
-                ]
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {}
+                      },
+                      "socket": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "portainer": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "api_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "required": [
-                      "endpoint"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "auth"
-                    ],
-                    "properties": {
-                      "auth": {
-                        "required": [
-                          "api_key"
-                        ]
-                      }
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "api_key": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "required": [
+                          "endpoint"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "auth"
+                        ],
+                        "properties": {
+                          "auth": {
+                            "required": [
+                              "api_key"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "api_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "allOf": [
+                            {
+                              "required": [
+                                "endpoint"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "auth"
+                              ],
+                              "properties": {
+                                "auth": {
+                                  "required": [
+                                    "api_key"
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]
         },
         "letsencrypt": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
-            "endpoint": {
-              "type": "string",
-              "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
-            },
-            "tls": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "verify_ssl": {
-                  "type": "boolean",
-                  "default": true
-                },
-                "ca_bundle": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_cert": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "client_key": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "timeout": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 300,
-              "default": 30
-            },
-            "headers": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "auth": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "inventory_token": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "control_token": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "protocol": {
-              "enum": [
-                "sentry",
-                "certbot"
-              ],
-              "default": "sentry"
-            },
-            "config_dir": {
-              "type": "string",
-              "minLength": 1
-            },
-            "archive_dir": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "enabled"
-          ],
-          "allOf": [
+          "oneOf": [
             {
-              "if": {
-                "properties": {
-                  "enabled": {
-                    "const": true
-                  }
-                }
-              },
-              "then": {
-                "allOf": [
-                  {
-                    "if": {
-                      "properties": {
-                        "protocol": {
-                          "const": "certbot"
-                        }
-                      },
-                      "required": [
-                        "protocol"
-                      ]
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "type": "string",
+                  "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                },
+                "tls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "verify_ssl": {
+                      "type": "boolean",
+                      "default": true
                     },
-                    "then": {
-                      "required": [
-                        "config_dir",
-                        "archive_dir"
-                      ]
+                    "ca_bundle": {
+                      "type": "string",
+                      "minLength": 1
                     },
-                    "else": {
-                      "allOf": [
-                        {
-                          "required": [
-                            "endpoint"
-                          ]
-                        },
-                        {
-                          "required": [
-                            "auth"
-                          ],
-                          "properties": {
-                            "auth": {
-                              "required": [
-                                "inventory_token"
-                              ]
-                            }
-                          }
-                        }
-                      ]
+                    "client_cert": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "client_key": {
+                      "type": "string",
+                      "minLength": 1
                     }
                   }
-                ]
+                },
+                "timeout": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300,
+                  "default": 30
+                },
+                "headers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "auth": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "inventory_token": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "control_token": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "host": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "port": {
+                      "type": "string",
+                      "pattern": "^[0-9]{1,5}$"
+                    },
+                    "username": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "password": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "private_key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "passphrase": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fingerprint": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "protocol": {
+                  "enum": [
+                    "sentry",
+                    "certbot",
+                    "ssh"
+                  ],
+                  "default": "sentry"
+                },
+                "config_dir": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "archive_dir": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "required": [
+                "enabled"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "enabled": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "then": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "protocol": {
+                            "const": "certbot"
+                          }
+                        },
+                        "required": [
+                          "protocol",
+                          "config_dir",
+                          "archive_dir"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "protocol": {
+                            "const": "ssh"
+                          },
+                          "auth": {
+                            "required": [
+                              "host",
+                              "username",
+                              "fingerprint"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "protocol",
+                          "config_dir",
+                          "archive_dir",
+                          "auth"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "protocol": {
+                            "enum": [
+                              "sentry",
+                              null
+                            ]
+                          },
+                          "auth": {
+                            "required": [
+                              "inventory_token"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "endpoint",
+                          "auth"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instances"
+              ],
+              "properties": {
+                "instances": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                  },
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "pattern": "^(?:https?://[^/?#\\s@]+(?:/[^?#\\s]*)?|\\$\\{[A-Za-z_][A-Za-z0-9_]*\\})$"
+                      },
+                      "tls": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "verify_ssl": {
+                            "type": "boolean",
+                            "default": true
+                          },
+                          "ca_bundle": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_cert": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "client_key": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300,
+                        "default": 30
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "auth": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "inventory_token": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "control_token": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "host": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "port": {
+                            "type": "string",
+                            "pattern": "^[0-9]{1,5}$"
+                          },
+                          "username": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "password": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "private_key": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "passphrase": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "fingerprint": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "protocol": {
+                        "enum": [
+                          "sentry",
+                          "certbot",
+                          "ssh"
+                        ],
+                        "default": "sentry"
+                      },
+                      "config_dir": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "archive_dir": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "display_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "display_name"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "enabled": {
+                              "const": true
+                            }
+                          }
+                        },
+                        "then": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "protocol": {
+                                  "const": "certbot"
+                                }
+                              },
+                              "required": [
+                                "protocol",
+                                "config_dir",
+                                "archive_dir"
+                              ]
+                            },
+                            {
+                              "properties": {
+                                "protocol": {
+                                  "const": "ssh"
+                                },
+                                "auth": {
+                                  "required": [
+                                    "host",
+                                    "username",
+                                    "fingerprint"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "protocol",
+                                "config_dir",
+                                "archive_dir",
+                                "auth"
+                              ]
+                            },
+                            {
+                              "properties": {
+                                "protocol": {
+                                  "enum": [
+                                    "sentry",
+                                    null
+                                  ]
+                                },
+                                "auth": {
+                                  "required": [
+                                    "inventory_token"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "endpoint",
+                                "auth"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           ]

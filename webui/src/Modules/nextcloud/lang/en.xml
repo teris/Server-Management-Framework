@@ -65,6 +65,18 @@
   <nc_tab_overview>Overview</nc_tab_overview>
   <nc_tab_users>Users</nc_tab_users>
   <nc_tab_groups>Groups</nc_tab_groups>
+  <nc_tab_apps>Apps</nc_tab_apps>
+  <nc_apps_empty>No apps visible for this access.</nc_apps_empty>
+  <home_action_enable_user>Enable user</home_action_enable_user>
+  <home_action_disable_user>Disable user</home_action_disable_user>
+  <home_action_enable_app>Enable app</home_action_enable_app>
+  <home_action_disable_app>Disable app</home_action_disable_app>
+  <home_confirm_help>Review target and action, confirm explicitly, then execute.</home_confirm_help>
+  <operation_enable_user>Enable user</operation_enable_user>
+  <operation_disable_user>Disable user</operation_disable_user>
+  <operation_get_user_groups>Show user groups</operation_get_user_groups>
+  <operation_get_apps_status>Show apps status</operation_get_apps_status>
+  <operation_capabilities>Show capabilities</operation_capabilities>
   <nc_scope_help>Visible data depends on the Nextcloud role, delegated groups and API access permissions. Check these in the target system. Other tabs remain independently available.</nc_scope_help>
   <nc_auth_failed>Nextcloud rejected authentication. Check the user and app password in Connections.</nc_auth_failed>
   <nc_connection_failed>Nextcloud could not complete this request. Check connection, permissions and availability.</nc_connection_failed>

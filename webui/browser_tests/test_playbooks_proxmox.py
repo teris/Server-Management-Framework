@@ -43,6 +43,7 @@ class PlaybookProxmoxBrowserTests(unittest.TestCase):
                 toggle.get_by_role("button").click()
             page.goto(app.base + "/?route=playbooks")
             expect(page.locator('.sidebar a[href="?route=playbooks"]')).to_be_visible()
+            page.locator('[data-playbook-template="lxc-dns"] a.button').click()
             page.locator("[name=node]").select_option("node-a")
             page.locator("[name=dns]").select_option("ispconfig")
             page.locator("form[method=get] button").click()

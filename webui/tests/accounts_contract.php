@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Smf\WebUi\Core\{Auth, LanguageManager, PasswordPolicy, UserStore};
+use Smf\WebUi\Core\{Auth, LanguageManager, PasswordInvite, PasswordPolicy, UserStore};
 use function Smf\WebUi\Core\t;
 
 require dirname(__DIR__) . '/bootstrap.php';
@@ -52,6 +52,29 @@ try {
     accountReject(fn () => $store->delete('admin', $store->revision(), $auth), 'user_self_protection');
     accountCheck(file_get_contents($path) === $before, 'Last admin unchanged');
 
+    $inviteState = sys_get_temp_dir() . '/smf-invite-' . bin2hex(random_bytes(4));
+    @mkdir($inviteState, 0700, true);
+    $store->save('invitee', [
+        'role' => 'viewer', 'enabled' => true, 'password' => 'fixture-invitee-password',
+        'display_name' => '', 'email' => '', 'timezone' => 'Europe/Berlin',
+    ], $store->revision(), $auth, true);
+    $issued = PasswordInvite::issue($inviteState, 'invitee', 'admin');
+    accountCheck(isset($issued['token'], $issued['url'], $issued['id']) && preg_match('/^[a-f0-9]{64}$/D', $issued['token']) === 1, 'Invite token issued');
+    $inviteFile = PasswordInvite::directory($inviteState) . DIRECTORY_SEPARATOR . $issued['id'] . '.json';
+    accountCheck(is_file($inviteFile) && ((fileperms($inviteFile) & 0777) === 0600 || (PHP_OS_FAMILY === 'Windows')), 'Invite file mode 0600');
+    accountCheck(!str_contains((string) file_get_contents($inviteFile), $issued['token']), 'Invite plaintext absent from disk');
+    $peek = PasswordInvite::inspect($inviteState, $issued['token']);
+    accountCheck($peek !== null && $peek['username'] === 'invitee', 'Invite inspect');
+    PasswordInvite::consume($inviteState, $issued['token'], 'fixture-invite-new-password', $store);
+    accountReject(fn () => PasswordInvite::consume($inviteState, $issued['token'], 'fixture-invite-new-password', $store), 'invite_invalid');
+    $usersAfterInvite = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    accountCheck(password_verify('fixture-invite-new-password', $usersAfterInvite['invitee']['password_hash']), 'Invite password applied');
+    accountCheck(PasswordInvite::inspect($inviteState, $issued['token']) === null, 'Used invite gone');
+    // Re-bind session after invite password rotated invitee only; admin record unchanged.
+    $adminRecord = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR)['admin'];
+    $_SESSION = ['user' => 'admin', 'credential' => Auth::credential($adminRecord)];
+    $auth = new Auth(['admin' => $adminRecord] + array_diff_key($usersAfterInvite, ['admin' => true]), $inviteState);
+
     $stale = $store->revision();
     $fresh = $store->revokeOtherSessions($stale, $auth);
     accountCheck($fresh['password_hash'] === $record['password_hash'] && preg_match('/^[a-f0-9]{32}$/D', $fresh['session_version']) === 1, 'Revoke version only');
@@ -75,8 +98,23 @@ try {
             accountCheck($roleAuth->allows($permission) === in_array($permission, $permissions, true), 'Permissions matrix drift');
         }
     }
+
+    foreach (['de', 'en'] as $language) {
+        LanguageManager::getInstance()->setLanguage($language);
+        foreach (['invite_created', 'invite_invalid', 'permissions_analytics_help', 'sessions_own_only', 'create_with_invite'] as $key) {
+            accountCheck(t($key) !== $key, 'Missing invite/session translation ' . $language . ':' . $key);
+        }
+    }
+
     echo "Account policy, role matrix, legacy sessions and administrator contracts passed.\n";
 } finally {
+    if (isset($inviteState) && is_dir($inviteState)) {
+        foreach (glob($inviteState . '/password-invites/*') ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir($inviteState . '/password-invites');
+        @rmdir($inviteState);
+    }
     putenv($environment === false ? 'SMF_WEBUI_PASSWORD_MIN_LENGTH' : 'SMF_WEBUI_PASSWORD_MIN_LENGTH=' . $environment);
     @unlink($path);
     @unlink($path . '.lock');

@@ -9,6 +9,8 @@ use Smf\Sdk\Registry\ProviderRegistry;
 /** Deterministic, reviewable read pipelines. Never guesses or executes write operations. */
 final class QueryPipeline
 {
+    public const CONCURRENCY = 2;
+
     public function __construct(private readonly ProviderRegistry $registry, private readonly array $catalog) {}
 
     public function validate(array $plan): array
@@ -132,31 +134,72 @@ final class QueryPipeline
         return ['rows'=>$rows,'limited'=>$limited||count($data)>=200];
     }
 
+    /**
+     * Steps are fetch-independent (join happens after). Execute in waves of CONCURRENCY
+     * and merge results by step id for deterministic ordering.
+     */
     public function execute(array $plan): array
     {
-        $plan=$this->validate($plan); $results=[]; $errors=[]; $limited=false;
-        foreach ($plan['steps'] as $step) {
-            try {
-                $result=$this->runStep($step); $results[$step['id']]=self::filter($result['rows'],$step['filters']??[]); $limited=$limited||$result['limited'];
-            } catch (\Throwable) { $results[$step['id']]=[]; $errors[]=['step'=>$step['id'],'error'=>'query_provider_failed']; }
+        $plan = $this->validate($plan);
+        $results = [];
+        $errors = [];
+        $limited = false;
+        $waves = array_chunk($plan['steps'], self::CONCURRENCY);
+        $maxConcurrent = 0;
+        foreach ($waves as $wave) {
+            $maxConcurrent = max($maxConcurrent, count($wave));
+            // Process-synchronous: SDK HTTP is blocking; waves enforce the concurrency ceiling.
+            foreach ($wave as $step) {
+                try {
+                    $result = $this->runStep($step);
+                    $results[$step['id']] = self::filter($result['rows'], $step['filters'] ?? []);
+                    $limited = $limited || $result['limited'];
+                } catch (\Throwable) {
+                    $results[$step['id']] = [];
+                    $errors[] = ['step' => $step['id'], 'error' => 'query_provider_failed'];
+                }
+            }
         }
-        $combined=[];
+        $combined = [];
         if (isset($plan['join'])) {
-            $join=$plan['join'];
+            $join = $plan['join'];
             foreach ($results[$join['left']] as $left) {
-                $found=false; $leftValue=self::field($left,$join['left_field']);
+                $found = false;
+                $leftValue = self::field($left, $join['left_field']);
                 foreach ($results[$join['right']] as $right) {
-                    $rightValue=self::field($right,$join['right_field']);
-                    if ($leftValue!==null&&is_scalar($leftValue)&&is_scalar($rightValue)&&(string)$leftValue===(string)$rightValue) {
-                        $combined[]=['left'=>$left,'right'=>$right]; $found=true;
-                        if (count($combined)>=500) { $limited=true; break 2; }
+                    $rightValue = self::field($right, $join['right_field']);
+                    if ($leftValue !== null && is_scalar($leftValue) && is_scalar($rightValue) && (string) $leftValue === (string) $rightValue) {
+                        $combined[] = ['left' => $left, 'right' => $right];
+                        $found = true;
+                        if (count($combined) >= 500) {
+                            $limited = true;
+                            break 2;
+                        }
                     }
                 }
-                if (!$found&&($join['mode']??'left')==='left') $combined[]=['left'=>$left,'right'=>null];
-                if(count($combined)>=500){$limited=true;break;}
+                if (!$found && ($join['mode'] ?? 'left') === 'left') {
+                    $combined[] = ['left' => $left, 'right' => null];
+                }
+                if (count($combined) >= 500) {
+                    $limited = true;
+                    break;
+                }
             }
-        } else foreach ($results as $step=>$rows) foreach ($rows as $row) $combined[]=['step'=>$step]+$row;
-        return ['steps'=>$results,'rows'=>array_slice($combined,0,500),'errors'=>$errors,'limited'=>$limited||count($combined)>500];
+        } else {
+            foreach ($results as $step => $rows) {
+                foreach ($rows as $row) {
+                    $combined[] = ['step' => $step] + $row;
+                }
+            }
+        }
+        return [
+            'steps' => $results,
+            'rows' => array_slice($combined, 0, 500),
+            'errors' => $errors,
+            'limited' => $limited || count($combined) > 500,
+            'concurrency' => self::CONCURRENCY,
+            'max_concurrent' => $maxConcurrent,
+        ];
     }
 
     public function natural(string $input, string $environment = '1'): array

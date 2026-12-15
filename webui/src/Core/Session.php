@@ -5,6 +5,7 @@ namespace Smf\WebUi\Core;
 
 final class Session
 {
+    /** Cookie: HttpOnly + SameSite=Strict; Secure when HTTPS or SMF_WEBUI_SECURE_COOKIE=1. Idle expiry 30 minutes. */
     public static function start(): void
     {
         ini_set('session.use_strict_mode', '1');

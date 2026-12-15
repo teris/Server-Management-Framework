@@ -26,6 +26,7 @@
   <request_failed>The request could not be processed.</request_failed>
   <request_failed_title>Request failed</request_failed_title>
   <login_failed>Sign-in failed.</login_failed>
+  <login_throttled>Too many sign-in attempts. Wait five minutes and try again.</login_throttled>
   <csrf_failed>Your session expired. Reload the page.</csrf_failed>
   <method_unavailable>This method is not available.</method_unavailable>
   <not_found>Page not found</not_found>
@@ -37,6 +38,11 @@
   <action_forbidden>Your role does not allow this action.</action_forbidden>
   <read_only>Read-only mode</read_only>
   <read_only_notice>Read-only mode: provider changes are blocked. You can prepare drafts and connections.</read_only_notice>
+  <read_only_banner_title>Read-only mode</read_only_banner_title>
+  <read_only_banner_body>Provider write actions are blocked (SMF_WEBUI_READ_ONLY).</read_only_banner_body>
+  <read_only_why>Why is this locked?</read_only_why>
+  <read_only_why_body>This environment runs with SMF_WEBUI_READ_ONLY≠0 (default unless explicitly set to “0”). That keeps tests and staging free of accidental mutations.</read_only_why_body>
+  <read_only_still_allowed>Still allowed: reading, navigation, preparing drafts, testing connections. Blocked: confirmed writes (create/update/delete, provisioning, Raw mutations).</read_only_still_allowed>
   <write_mode>Changes enabled</write_mode>
   <confirmed_change>I confirm the change described above.</confirmed_change>
   <refresh>Refresh</refresh>
@@ -175,10 +181,12 @@
   <wizard_next_actions>Next steps</wizard_next_actions>
   <wizard_next_inventory>View inventory</wizard_next_inventory>
   <wizard_next_node>View node</wizard_next_node>
+  <wizard_next_detail>View resource</wizard_next_detail>
   <wizard_next_dns>View DNS zones</wizard_next_dns>
   <wizard_next_user>View user</wizard_next_user>
   <wizard_next_another>Prepare another resource</wizard_next_another>
   <wizard_draft_spent>This draft was already used or expired. Go back and review a new draft before executing again.</wizard_draft_spent>
+  <wizard_draft_resumed>Restored a saved draft (TTL). Secrets are empty — re-enter them if needed and review the draft again before executing.</wizard_draft_resumed>
   <wizard_apply>Apply change</wizard_apply>
   <wizard_inventory_cached>{provider} · Cached inventory</wizard_inventory_cached>
   <resource_create_failed>Creation was not confirmed successfully. Check the inventory before retrying.</resource_create_failed>
@@ -246,6 +254,11 @@
   <auth_api_key>API key</auth_api_key>
   <auth_inventory_token>Inventory token</auth_inventory_token>
   <auth_control_token>Control token</auth_control_token>
+  <auth_host>SSH host</auth_host>
+  <auth_port>SSH port</auth_port>
+  <auth_private_key>SSH private key</auth_private_key>
+  <auth_passphrase>Key passphrase</auth_passphrase>
+  <auth_fingerprint>Host fingerprint (SHA256)</auth_fingerprint>
   <enabled>Enabled</enabled>
   <disabled>Disabled</disabled>
   <all>All</all>
@@ -296,6 +309,28 @@
   <permission_granted>Allowed</permission_granted>
   <permission_denied>Not allowed</permission_denied>
   <permissions_scope>All roles can manage their own profile and sessions. Analytics data remains restricted by tenant access. Provider changes also require API permissions, enabled write mode and confirmation.</permissions_scope>
+  <permissions_analytics_help>The Analytics role lands mainly on OpenSearch/analytics surfaces after login and does not manage general infrastructure.</permissions_analytics_help>
+  <create_with_invite>Invitation link instead of password</create_with_invite>
+  <create_with_invite_help>When enabled, leave the password fields empty. The admin receives a one-time setup link (state dir, 48 hour TTL).</create_with_invite_help>
+  <invite_existing_help>Creates a one-time link so this account can set a new initial/reset password. The plaintext token is shown only once.</invite_existing_help>
+  <issue_password_invite>Create invitation link</issue_password_invite>
+  <invite_created>Invitation link created</invite_created>
+  <invite_copy_once>Copy once and give to {user}:</invite_copy_once>
+  <invite_expires>Valid until</invite_expires>
+  <invite_token_warning>The token is not shown again and becomes invalid after use or expiry. Do not store it in tickets or logs.</invite_token_warning>
+  <invite_setup_title>Set password</invite_setup_title>
+  <invite_setup_description>Use the invitation link to set your WebUI password.</invite_setup_description>
+  <invite_setup_for>Account: {user}</invite_setup_for>
+  <invite_set_password>Save password</invite_set_password>
+  <invite_invalid>Invitation invalid, expired, or already used.</invite_invalid>
+  <invite_unavailable>Invitations cannot be stored right now.</invite_unavailable>
+  <invite_limit>Too many open invitations. Expired ones are cleaned up automatically.</invite_limit>
+  <invite_password_conflict>Leave password fields empty when issuing an invitation.</invite_password_conflict>
+  <invite_password_saved>Password set. You can sign in now.</invite_password_saved>
+  <password_invite_issued>Password invitation issued</password_invite_issued>
+  <password_invite_used>Password set via invitation</password_invite_used>
+  <sessions_own_only>Only sessions for this account are listed. Other accounts cannot be viewed or revoked here.</sessions_own_only>
+  <sessions_empty>No recorded sessions in the last 30 minutes.</sessions_empty>
   <account_sessions>Sessions</account_sessions>
   <sessions_description>Ends all other logins for this account on their next request. This session stays signed in; your password stays the same. In-flight actions may still complete.</sessions_description>
   <revoke_other_sessions>End all other sessions</revoke_other_sessions>
@@ -338,6 +373,9 @@
   <cache_notice>Inventory data is cached for up to {seconds} seconds. Refresh reloads it directly.</cache_notice>
   <loading_data>Checking</loading_data>
   <background_loading>Connections are checked in the background. You can already use the interface.</background_loading>
+  <background_loading_partial>Inventory loading: {loaded}/{total} services ready.</background_loading_partial>
+  <background_partial>Partially loaded: some services were slow or failed. Finished cards stay usable.</background_partial>
+  <background_timeout>At least one service exceeded the time limit. Finished cards stay usable; refresh again if needed.</background_timeout>
   <background_failed>Some data could not be loaded. Open the relevant service or refresh the overview.</background_failed>
   <dashboard_noscript>Without JavaScript, cards show cached data. Open a service to load its current inventory.</dashboard_noscript>
   <overview_service_health>Service health</overview_service_health>
@@ -428,6 +466,7 @@
   <reset_layout>Restore defaults</reset_layout>
   <save_layout>Save layout</save_layout>
   <layout_saved>Your dashboard layout was saved.</layout_saved>
+  <threshold_exceeded>Threshold exceeded</threshold_exceeded>
   <auto_refresh>Auto-refresh off</auto_refresh>
   <auto_refresh_on>Auto-refresh · {seconds} s</auto_refresh_on>
   <metrics_empty>No measurements for this timeframe yet. Missing API rights and unknown values are never shown as zero.</metrics_empty>
@@ -436,16 +475,20 @@
   <workbench_response_hint>Execute a reviewed request to inspect status, timing and response.</workbench_response_hint>
   <workbench_code>Code export</workbench_code>
   <workbench_history>Request history</workbench_history>
-  <workbench_history_notice>Metadata of your recent requests only; no bodies, headers or credentials.</workbench_history_notice>
+  <workbench_history_notice>Metadata of your recent requests plus optional redacted response snapshots for diffs; no plaintext bodies, headers or credentials.</workbench_history_notice>
   <workbench_duration>Response time</workbench_duration>
   <codegen_placeholder_notice>Credentials remain placeholders. PHP SDK code uses the configured provider authentication. Sensitive fields are redacted.</codegen_placeholder_notice>
   <codegen_rpc_notice>RPC requires a provider session or token. Use the PHP SDK export for complete authentication.</codegen_rpc_notice>
   <raw_admin_notice>Administrators with the raw permission only. Provider writes require CSRF and confirmation; history never stores bodies, headers or credentials.</raw_admin_notice>
   <raw_copy_sdk_snippet>Copy as SDK snippet</raw_copy_sdk_snippet>
   <raw_collections>Request collections</raw_collections>
-  <raw_collections_notice>Personal bookmarks: name, provider, method and path. No query, header or payload data.</raw_collections_notice>
+  <raw_collections_notice>Bookmarks: name, provider, method, path and visibility. No query, header or payload data.</raw_collections_notice>
   <raw_collections_empty>No collections saved yet.</raw_collections_empty>
   <raw_collection_name>Name</raw_collection_name>
+  <raw_collection_visibility>Visibility</raw_collection_visibility>
+  <raw_collection_visibility_private>Private</raw_collection_visibility_private>
+  <raw_collection_visibility_team>Team (admins)</raw_collection_visibility_team>
+  <raw_collection_visibility_help>Team collections are visible to other administrators. Secrets and headers are never stored.</raw_collection_visibility_help>
   <raw_collection_save>Save collection</raw_collection_save>
   <raw_collection_load>Load</raw_collection_load>
   <raw_collection_loaded>Collection loaded into the form.</raw_collection_loaded>
@@ -453,6 +496,14 @@
   <raw_collection_deleted>Collection deleted.</raw_collection_deleted>
   <raw_collection_invalid>Invalid collection fields.</raw_collection_invalid>
   <raw_collection_limit>At most 50 collections per user.</raw_collection_limit>
+  <raw_collection_team_forbidden>Team visibility is allowed for administrators only.</raw_collection_team_forbidden>
+  <raw_diff_title>Redacted response diff</raw_diff_title>
+  <raw_diff_help>Compares two stored, already masked and truncated response snapshots. Secrets never appear.</raw_diff_help>
+  <raw_diff_left>Older / left response</raw_diff_left>
+  <raw_diff_right>Newer / right response</raw_diff_right>
+  <raw_diff_compare>Show diff</raw_diff_compare>
+  <raw_diff_snapshot>Snapshot</raw_diff_snapshot>
+  <raw_diff_missing>Redacted snapshots are missing for the selected history entries.</raw_diff_missing>
   <raw_response_truncated>Response truncated ({bytes} bytes, limit {limit}).</raw_response_truncated>
   <raw_response_expand>Show full response</raw_response_expand>
   <raw_response_expand_expired>The full response is no longer available. Re-run the request.</raw_response_expand_expired>
@@ -516,6 +567,24 @@
   <widget_capacity>Capacity</widget_capacity>
   <widget_activity>Activity and errors</widget_activity>
   <widget_actions>Quick actions</widget_actions>
+  <widget_favorites>Favorites</widget_favorites>
+  <favorites>Favorites</favorites>
+  <favorites_empty>No favorites pinned yet. Use quick search (Ctrl K).</favorites_empty>
+  <favorites_limit>Favorite limit reached.</favorites_limit>
+  <filter>Filter</filter>
+  <audit_title>Audit &amp; jobs</audit_title>
+  <audit_description>Write actions and asynchronous tasks with strict secret redaction.</audit_description>
+  <audit_tab_log>Audit log</audit_tab_log>
+  <audit_tab_jobs>Job history</audit_tab_jobs>
+  <audit_export_csv>Export CSV</audit_export_csv>
+  <audit_export_json>Export JSON</audit_export_json>
+  <audit_from>From</audit_from>
+  <audit_to>To</audit_to>
+  <audit_status_success>Success</audit_status_success>
+  <audit_status_error>Error</audit_status_error>
+  <audit_empty>No entries for these filters.</audit_empty>
+  <audit_detail>Audit detail (redacted)</audit_detail>
+  <audit_redaction_notice>Passwords, tokens and keys are removed before storage.</audit_redaction_notice>
   <metric_cpu_percent>CPU</metric_cpu_percent>
   <metric_memory_percent>Memory</metric_memory_percent>
   <metric_storage_percent>Storage</metric_storage_percent>
@@ -658,7 +727,7 @@
   <pve_ssh_passphrase>Key passphrase</pve_ssh_passphrase>
   <pve_check_fingerprint>Fetch host fingerprint</pve_check_fingerprint>
   <pve_fingerprint_confirm>I have compared the fingerprint with the Proxmox host.</pve_fingerprint_confirm>
-  <pve_ssh_probe_failed>SSH host is unreachable or the SSH runtime is missing.</pve_ssh_probe_failed>
+  <pve_ssh_probe_failed>SSH host is unreachable or the SSH runtime (python3/paramiko) is missing on the WebUI server.</pve_ssh_probe_failed>
   <pve_ssh_required>Enter SSH credentials and confirm the host fingerprint.</pve_ssh_required>
   <pve_start_installation>Install after confirmation</pve_start_installation>
   <pve_script_impact>The official script runs with root privileges on the selected target. It can change packages, services and resources. The script downloads its own dependencies from its official sources.</pve_script_impact>
@@ -685,8 +754,8 @@
   <pve_ssh_storage_invalid>The private job directory is unavailable or has incorrect permissions.</pve_ssh_storage_invalid>
   <pve_ssh_job_not_found>Job log not found.</pve_ssh_job_not_found>
   <pve_ssh_job_not_running>This job is no longer running.</pve_ssh_job_not_running>
-  <pve_ssh_failed>SSH execution failed. Check the target host and log.</pve_ssh_failed>
-  <pve_ssh_timeout>Maximum job duration reached.</pve_ssh_timeout>
+  <pve_ssh_failed>SSH execution failed. Check the target host, login and diagnostic line.</pve_ssh_failed>
+  <pve_ssh_timeout>SSH time limit reached (remote command or connection too slow/hanging).</pve_ssh_timeout>
   <pve_ssh_worker_lost>The background worker was stopped or is no longer responding.</pve_ssh_worker_lost>
   <pve_ssh_cancelled>Cancelled by user.</pve_ssh_cancelled>
   <pve_ssh_script_failed>The script exited with an error. See the log for details.</pve_ssh_script_failed>
@@ -864,13 +933,43 @@
   <expand_sidebar>Expand sidebar</expand_sidebar>
   <shell_theme_dark>Switch to dark theme</shell_theme_dark>
   <shell_theme_light>Switch to light theme</shell_theme_light>
+  <shell_users>Users</shell_users>
+  <shell_groups>Groups</shell_groups>
+  <shell_apps>Apps</shell_apps>
+  <shell_cron>Cron jobs</shell_cron>
+  <shell_mail>Mail</shell_mail>
+  <shell_nav_reorder>Navigation order</shell_nav_reorder>
+  <shell_nav_move_up>Move provider up</shell_nav_move_up>
+  <shell_nav_move_down>Move provider down</shell_nav_move_down>
+  <shell_status_healthy>Reachable</shell_status_healthy>
+  <shell_status_warning>Warning</shell_status_warning>
+  <shell_status_danger>Critical</shell_status_danger>
+  <shell_status_offline>Unreachable</shell_status_offline>
+  <shell_status_pending>Status pending</shell_status_pending>
+  <shell_status_latency>{ms} ms</shell_status_latency>
+  <shell_keyboard_help>Keyboard help</shell_keyboard_help>
+  <shell_keyboard_help_title>Keyboard shortcuts</shell_keyboard_help_title>
+  <shell_help_palette>Open quick search</shell_help_palette>
+  <shell_help_shortcuts>Open this help</shell_help_shortcuts>
+  <shell_help_escape>Close dialog or mobile navigation</shell_help_escape>
+  <shell_help_sidebar_keys>Mobile sidebar</shell_help_sidebar_keys>
+  <shell_help_sidebar>The menu button opens the drawer; Escape and the close button dismiss it and restore focus.</shell_help_sidebar>
+  <shell_help_refresh_keys>Dashboard</shell_help_refresh_keys>
+  <shell_help_refresh>Refresh follows auto-refresh (nav status at most every 30 s); hidden tabs pause polling.</shell_help_refresh>
+  <shell_help_theme_keys>Theme</shell_help_theme_keys>
+  <shell_help_theme>The top-bar theme toggle switches light/dark and stores the preference locally.</shell_help_theme>
+  <shell_help_workspace_keys>Provider workspace</shell_help_workspace_keys>
+  <shell_help_workspace>Workspace refresh buttons force a ReadCache refresh for the current provider; writes still require confirm and CSRF.</shell_help_workspace>
+  <shell_help_footer>Status dots read the overview cache only — no live API storm when opening navigation.</shell_help_footer>
+  <favorites_unpin>Unpin favorite</favorites_unpin>
   <dashboard_problem_only>Problems only</dashboard_problem_only>
   <dashboard_problems_hint>Shows warnings, failures, threshold alerts and unchecked connections. Shared by providers and issues.</dashboard_problems_hint>
   <dashboard_no_providers>No active providers. Enable connections in setup.</dashboard_no_providers>
   <dashboard_no_problems_filter>The checked providers currently report no problems.</dashboard_no_problems_filter>
   <dashboard_issues_pending>Connections are still being checked. Complete status is not available yet.</dashboard_issues_pending>
   <dashboard_issues_unavailable>The current check is incomplete. Open the provider for more information.</dashboard_issues_unavailable>
-  <dashboard_provider_stale>Refresh failed. Existing values may be stale.</dashboard_provider_stale>
+  <dashboard_provider_stale>Refresh failed · showing previously loaded history</dashboard_provider_stale>
+  <dashboard_provider_timeout>Timed out · last loaded history remains visible</dashboard_provider_timeout>
   <dashboard_provider_threshold>At least one configured threshold has been exceeded.</dashboard_provider_threshold>
   <dashboard_refresh_active>Automatic · every {seconds} s</dashboard_refresh_active>
   <dashboard_refresh_off>Automatic refresh off</dashboard_refresh_off>
@@ -885,13 +984,32 @@
   <metrics_unsupported>Active providers currently supply no series for this metric. Missing values are not shown as zero.</metrics_unsupported>
   <metrics_load_failed>The metric series could not be loaded. Refresh again or check the provider connection.</metrics_load_failed>
   <metrics_stale>Refresh failed · showing previously loaded history</metrics_stale>
+  <metrics_compare_previous>Compare previous period</metrics_compare_previous>
+  <metrics_compare_series>previous</metrics_compare_series>
+  <metrics_compare_empty>Not enough history to compare the previous period for this timeframe.</metrics_compare_empty>
+  <threshold_activity>Log threshold breaches in activity</threshold_activity>
+  <threshold_activity_help>Optional: exceeded CPU/memory/storage thresholds create deduplicated activity rows (at most once per hour per provider/metric). Deep links remain on dashboard alerts.</threshold_activity_help>
+  <layout_templates>Layout templates</layout_templates>
+  <layout_template_select>Choose template</layout_template_select>
+  <layout_template_name>Template name</layout_template_name>
+  <layout_template_save>Save as template</layout_template_save>
+  <layout_template_delete>Delete template</layout_template_delete>
+  <layout_template_apply>Apply template</layout_template_apply>
+  <layout_template_saved>Layout template saved.</layout_template_saved>
+  <layout_template_deleted>Layout template deleted.</layout_template_deleted>
+  <layout_template_applied>Layout template applied.</layout_template_applied>
+  <layout_template_limit>Layout template limit reached.</layout_template_limit>
+  <layout_template_missing>Layout template not found.</layout_template_missing>
+  <layout_revision_conflict>The dashboard layout changed elsewhere. Reload and try again.</layout_revision_conflict>
+  <confirmation_required>Please confirm the change explicitly.</confirmation_required>
   <metrics_settings_title>Metric collection &amp; history</metrics_settings_title>
   <metrics_settings_collection>The dashboard fetches available measurements when refreshing. The optional background service also collects while the UI is closed, producing continuous history. The display interval does not set the service interval.</metrics_settings_collection>
   <metrics_settings_retention>Measurements are retained for up to seven days and aggregated for long periods. Missing permissions, unsupported metrics or limited container samples can cause gaps. Cleanup runs periodically when new measurements are recorded.</metrics_settings_retention>
-  <metrics_settings_retention_live>Currently in the database: retention {days} days, {rows} metric rows, oldest sample {oldest} days ago, last cleanup {pruned}.</metrics_settings_retention_live>
+  <metrics_settings_retention_live>Currently in the database (MetricStore): retention {days} days ({seconds} s), {rows} metric rows, oldest sample {oldest} days ago, newest {newest} s ago, last cleanup {pruned}.</metrics_settings_retention_live>
   <cache_settings_title>Read cache (SDK)</cache_settings_title>
   <cache_settings_help>Clears only the private ReadCache for provider read results. UI preferences, layouts, snippets and sessions stay untouched. Mutations still require CSRF and confirmation.</cache_settings_help>
   <cache_settings_status>Status: {configured}, TTL {ttl} s, {entries} entries (no payload contents).</cache_settings_status>
+  <cache_settings_stats>Stats: {hits} hits, {misses} misses, ratio {ratio}; oldest entry {oldest} s ago, newest {newest} s ago (no payloads).</cache_settings_stats>
   <cache_clear_provider>Clear cache: {provider}</cache_clear_provider>
   <cache_clear_all>Clear entire read cache</cache_clear_all>
   <cache_cleared>Read cache cleared.</cache_cleared>
@@ -899,13 +1017,86 @@
   <health_local_only>Health JSON is available from localhost only.</health_local_only>
   <configuration_json_line>JSON syntax error near line {line}. Nothing was saved; the editor shows the saved configuration.</configuration_json_line>
   <configuration_mask_unknown>This masked value has no saved source at this location. Enter a new value or remove the field.</configuration_mask_unknown>
-  <connection_duplicate>Duplicate as draft</connection_duplicate>
-  <connection_duplicate_help>Copies address, timeout, TLS and optional paths without auth fields or headers. Enter credentials again. Only a tested, confirmed draft replaces the existing entry for this provider type; it does not add a second simultaneous endpoint.</connection_duplicate_help>
+  <display_name>Display name</display_name>
+  <instance>Instance</instance>
+  <instance_id>Instance ID</instance_id>
+  <instance_id_help>Short slug: lowercase a–z, 0–9, hyphen; immutable after create. Rename only via the display name.</instance_id_help>
+  <instance_id_invalid>Invalid instance ID (slug: a–z, 0–9, hyphen, max 32 characters).</instance_id_invalid>
+  <instance_id_taken>This instance ID already exists for the provider type.</instance_id_taken>
+  <display_name_invalid>Display name missing or too long (max 64 characters).</display_name_invalid>
+  <add_instance>Add connection</add_instance>
+  <add_instance_help>Creates another named instance of the same provider type (separate credentials, separate dashboard card).</add_instance_help>
+  <add_instance_for>Another {provider} connection</add_instance_for>
+  <add_instance_confirm>Create a new instance for this provider type?</add_instance_confirm>
+  <connection_delete>Delete instance</connection_delete>
+  <connection_delete_confirm>Delete this provider instance and its health history?</connection_delete_confirm>
+  <connection_duplicate>Duplicate as new instance</connection_duplicate>
+  <connection_duplicate_help>Copies address, timeout, TLS and optional paths without auth fields or headers. Enter credentials again. A tested draft creates an additional instance with a new instance ID; the display name is editable.</connection_duplicate_help>
   <connection_export>Download masked configuration</connection_export>
   <connection_export_help>Administrators only. Auth fields, headers and unknown values are masked; environment variables are not resolved. Addresses and local paths remain visible. The file contains no usable credentials.</connection_export_help>
   <connection_check_stale>Check outdated – configuration changed</connection_check_stale>
   <connection_check_metrics>HTTP {status} · Response time {latency} ms</connection_check_metrics>
   <connection_check_time>Last test: {time} UTC</connection_check_time>
+  <connection_history>Recent tests</connection_history>
+  <connection_history_ok>OK</connection_history_ok>
+  <connection_history_fail>Failed</connection_history_fail>
+  <connection_bulk_actions>Bulk actions</connection_bulk_actions>
+  <connection_bulk_panel_help>Confirmation appears when you click. No secrets in history or dialogs.</connection_bulk_panel_help>
+  <connection_bulk_test>Test all active</connection_bulk_test>
+  <connection_bulk_test_help>Tests every enabled provider sequentially. Disabled providers are skipped. History never stores secrets.</connection_bulk_test_help>
+  <connection_bulk_test_confirm>Test all active connections now?</connection_bulk_test_confirm>
+  <connection_bulk_test_done>Bulk connection test</connection_bulk_test_done>
+  <connection_bulk_disable>Disable all active</connection_bulk_disable>
+  <connection_bulk_disable_help>Sets enabled=false for every currently active provider. Configuration and secrets stay; modules stop loading.</connection_bulk_disable_help>
+  <connection_bulk_disable_confirm>Disable all currently active providers? Secrets are kept.</connection_bulk_disable_confirm>
+  <connection_bulk_reset>Reset all</connection_bulk_reset>
+  <connection_bulk_reset_help>Replaces each provider entry with a disabled blank stub (example structure, no auth/headers). Health history is cleared. Not reversible without a backup.</connection_bulk_reset_help>
+  <connection_bulk_reset_confirm>Reset ALL connections (secrets and health history cleared)? Only reversible with a backup.</connection_bulk_reset_confirm>
+  <connection_manage>More actions</connection_manage>
+  <connection_disable_help>Disables this provider (enabled=false). Credentials stay until you reset.</connection_disable_help>
+  <connection_disable_confirm>Disable this provider? Secrets stay stored.</connection_disable_confirm>
+  <connection_enable_help>Re-enables this provider. Run a connection test afterwards.</connection_enable_help>
+  <connection_enable_confirm>Re-enable this provider?</connection_enable_confirm>
+  <connection_reset>Reset</connection_reset>
+  <connection_reset_help>Clears credentials and replaces the entry with a disabled blank stub (no secrets). Health history is removed.</connection_reset_help>
+  <connection_reset_confirm>Reset this connection (clear secrets and health history)?</connection_reset_confirm>
+  <connection_duplicate_confirm>Duplicate as draft (without auth/headers)?</connection_duplicate_confirm>
+  <wizard_protocol_switch_hint>Choose a protocol or open:</wizard_protocol_switch_hint>
+  <connection_bulk_summary>Bulk: {ok} OK, {fail} failed, {skipped} skipped.</connection_bulk_summary>
+  <connection_missing_title>Incomplete setup</connection_missing_title>
+  <connection_missing_field>Missing: {field}</connection_missing_field>
+  <connection_checklist_ok>Required fields from the template are present (secrets are not inspected).</connection_checklist_ok>
+  <wizard_docker_socket_help>Linux/macOS: Unix socket e.g. /var/run/docker.sock. Windows: named pipe npipe:////./pipe/docker_engine or a TCP endpoint with TLS. Endpoint and socket may be combined; without either the connection is incomplete.</wizard_docker_socket_help>
+  <wizard_letsencrypt_protocol_help>certbot = Certbot local on the WebUI host (no tokens); ssh = Certbot on a remote host over SSH; sentry = remote Sentry API with inventory/control tokens.</wizard_letsencrypt_protocol_help>
+  <wizard_letsencrypt_paths_help>Typical on Linux: /etc/letsencrypt and /etc/letsencrypt/archive. On Windows use absolute Certbot config and archive paths. Read only the public chain from the archive.</wizard_letsencrypt_paths_help>
+  <wizard_letsencrypt_ssh_paths_help>Paths refer to the remote host (typically /etc/letsencrypt and /etc/letsencrypt/archive). Certbot must be installed there and reachable over SSH.</wizard_letsencrypt_ssh_paths_help>
+  <wizard_letsencrypt_certbot_no_tokens>Local Certbot needs no inventory or control tokens—only absolute paths and certbot on the WebUI process PATH.</wizard_letsencrypt_certbot_no_tokens>
+  <wizard_letsencrypt_ssh_help>SSH access to the remote host: host and user, then password or private key. Probe and confirm the fingerprint (TOFU).</wizard_letsencrypt_ssh_help>
+  <wizard_letsencrypt_ssh_auth_method>SSH authentication</wizard_letsencrypt_ssh_auth_method>
+  <wizard_letsencrypt_ssh_auth_password>Username and password</wizard_letsencrypt_ssh_auth_password>
+  <wizard_letsencrypt_ssh_auth_key>SSH private key</wizard_letsencrypt_ssh_auth_key>
+  <wizard_letsencrypt_ssh_username>SSH username</wizard_letsencrypt_ssh_username>
+  <wizard_letsencrypt_ssh_password>SSH password</wizard_letsencrypt_ssh_password>
+  <wizard_letsencrypt_probe_ssh>Probe SSH fingerprint</wizard_letsencrypt_probe_ssh>
+  <wizard_letsencrypt_fingerprint_result>Host fingerprint: {fingerprint} — compare it with the remote host (already filled in).</wizard_letsencrypt_fingerprint_result>
+  <wizard_letsencrypt_fingerprint_confirm>I have verified the SSH fingerprint and confirm it.</wizard_letsencrypt_fingerprint_confirm>
+  <wizard_letsencrypt_fingerprint_required>SSH fingerprint missing. Probe it first or enter it manually.</wizard_letsencrypt_fingerprint_required>
+  <wizard_letsencrypt_fingerprint_confirm_required>Please confirm the SSH fingerprint.</wizard_letsencrypt_fingerprint_confirm_required>
+  <wizard_letsencrypt_ssh_host_required>SSH host and username are required for the fingerprint probe.</wizard_letsencrypt_ssh_host_required>
+  <wizard_letsencrypt_certbot_check_help>The connection test checks that certbot is on the WebUI process PATH (certbot certificates).</wizard_letsencrypt_certbot_check_help>
+  <wizard_letsencrypt_ssh_certbot_check_help>The connection test opens SSH and then verifies that certbot is installed on the remote host.</wizard_letsencrypt_ssh_certbot_check_help>
+  <wizard_letsencrypt_certbot_missing>SSH succeeded, but certbot is not on the remote SSH session PATH. It may exist interactively—check which certbot, /usr/bin/certbot or /snap/bin/certbot.</wizard_letsencrypt_certbot_missing>
+  <wizard_letsencrypt_certbot_failed>SSH succeeded, but the remote certbot call failed (non-zero exit). Check PATH and permissions on the remote host.</wizard_letsencrypt_certbot_failed>
+  <wizard_letsencrypt_local_certbot_missing>certbot is missing from the WebUI process PATH or is not executable.</wizard_letsencrypt_local_certbot_missing>
+  <wizard_ogp_auth_help>OGP connects through the panel API: username and password (a token is created via token/create when needed). Optional existing API token.</wizard_ogp_auth_help>
+  <wizard_ogp_bridge_optional_help>bridge_key and bridge_path are optional—only for the SMF-OGP bridge (process status/delete). Normal API actions need no bridge.</wizard_ogp_bridge_optional_help>
+  <ogp_bridge_not_configured>This action needs the optional SMF-OGP bridge (bridge_key). Lists, create and start/stop use the normal OGP API without a bridge.</ogp_bridge_not_configured>
+  <ogp_ip_port_required>IP and port are missing—open the game server from the list (lifecycle needs the address from the OGP API).</ogp_ip_port_required>
+  <configuration_diff_title>Redacted change preview</configuration_diff_title>
+  <configuration_diff_help>Compares the masked JSON configuration. Secrets appear only as ***REDACTED*** and are restored from the existing file on save when the mask is left in place.</configuration_diff_help>
+  <configuration_diff_confirm>I reviewed the redacted diff and will save the configuration.</configuration_diff_confirm>
+  <configuration_diff_preview_hint>Saving first opens a redacted diff preview. Secrets are never compared in plaintext.</configuration_diff_preview_hint>
+  <configuration_review>Review diff</configuration_review>
   <connection_unchecked>Not tested yet</connection_unchecked>
   <connection_disabled_test>This connection is disabled and is not loaded. Enable it or explicitly create and test a connection draft.</connection_disabled_test>
   <connection_timeout>Timeout (seconds)</connection_timeout>

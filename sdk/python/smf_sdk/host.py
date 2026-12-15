@@ -16,12 +16,17 @@ def host_request(action: str, options: dict[str, Any]) -> dict[str, Any]:
         "error": "ssh_runtime_failed",
         "raw": "",
     }
-    if action not in ("probe", "start", "status", "input", "cancel"):
+    if action not in ("probe", "certbot", "start", "status", "input", "cancel"):
         return failure | {"error": "ssh_invalid"}
     try:
         payload = json.dumps({"action": action, "options": options})
         if len(payload.encode()) > 2097152:
             return failure | {"error": "ssh_invalid"}
+        wait = (
+            min(300, max(45, int(options.get("timeout", 120))))
+            if action == "certbot"
+            else 30
+        )
         process = subprocess.run(
             [
                 os.environ.get("SMF_SSH_PYTHON") or sys.executable,
@@ -30,7 +35,7 @@ def host_request(action: str, options: dict[str, Any]) -> dict[str, Any]:
             input=payload,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=wait,
             check=False,
         )
         data = json.loads(process.stdout)

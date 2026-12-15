@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
 use RuntimeException;
+use Smf\Sdk\Config\ConfigLoader;
 use Smf\Sdk\Contracts\ResponseInterface;
 use Smf\Sdk\Registry\ProviderRegistry;
 
@@ -29,13 +30,14 @@ final class Inventory
     public function snapshot(string $id, bool $refresh = false): array
     {
         return ReadCache::remember('snapshot:' . $id, function () use ($id): array {
+            $type = ConfigLoader::providerType($id);
             try {
-                return match ($id) {
-                'proxmox' => $this->proxmox(),
-                'portainer' => $this->portainer(),
-                'docker' => $this->docker(),
+                return match ($type) {
+                'proxmox' => $this->proxmox($id),
+                'portainer' => $this->portainer($id),
+                'docker' => $this->docker($id),
                 'ispconfig', 'nextcloud' => class_exists(HostingCloudWorkspace::class)
-                    ? HostingCloudWorkspace::summary($id, $this->registry) : ['ok' => true, 'configured_only' => true],
+                    ? HostingCloudWorkspace::summary($type, $this->registry, ConfigLoader::instanceId($id)) : ['ok' => true, 'configured_only' => true],
                 default => ['ok' => true, 'configured_only' => true],
                 };
             } catch (\Throwable) {
@@ -49,9 +51,9 @@ final class Inventory
         return ReadCache::peek('snapshot:' . $id) ?? ['ok' => false, 'pending' => true];
     }
 
-    private function proxmox(): array
+    private function proxmox(string $runtimeKey = 'proxmox'): array
     {
-        $provider = $this->registry->get('proxmox');
+        $provider = $this->registry->get($runtimeKey);
         if (!$provider) {
             throw new RuntimeException('provider_not_found');
         }
@@ -94,9 +96,9 @@ final class Inventory
         ))];
     }
 
-    private function portainer(): array
+    private function portainer(string $runtimeKey = 'portainer'): array
     {
-        $provider = $this->registry->get('portainer');
+        $provider = $this->registry->get($runtimeKey);
         if (!$provider) {
             throw new RuntimeException('provider_not_found');
         }
@@ -123,23 +125,27 @@ final class Inventory
             'stopped' => $knownCounts ? array_sum(array_column($environments, 'stopped')) : null];
     }
 
-    private function docker(): array
+    private function docker(string $runtimeKey = 'docker'): array
     {
-        $containers = $this->containers('', 'docker');
+        $containers = $this->containers('', $runtimeKey);
         $running = count(array_filter($containers, static fn (array $row) => $row['status'] === 'running'));
         return ['ok' => true, 'containers' => $containers, 'running' => $running, 'stopped' => count($containers) - $running];
     }
 
     public function containers(string $environment = '', string $provider = 'portainer'): array
     {
-        $key = $provider === 'docker' ? 'containers:docker' : 'containers:' . $environment;
+        $type = ConfigLoader::providerType($provider);
+        $key = $type === 'docker'
+            ? 'containers:' . $provider
+            : 'containers:' . $provider . ':' . $environment;
         return ReadCache::remember($key, fn () => $this->loadContainers($environment, $provider));
     }
 
     private function loadContainers(string $environment, string $provider = 'portainer'): array
     {
         $instance = $this->registry->get($provider) ?? throw new RuntimeException('provider_not_found');
-        $rows = $provider === 'docker'
+        $type = ConfigLoader::providerType($provider);
+        $rows = $type === 'docker'
             ? self::data($instance->listContainers())
             : self::data($instance->listContainers($environment));
         return ContainerWorkspace::project($rows);

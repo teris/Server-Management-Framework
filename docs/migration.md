@@ -6,7 +6,7 @@ Der Ausgangsstand `5325a7b` enthielt einen PHP-Monolithen, ergänzende Provider-
 | --- | --- |
 | `framework.php` und `extensions/provider.proxmox` | API-Token-Authentifizierung sowie Node-, VM- und Container-Routen in `Proxmox` |
 | `extensions/provider.ispconfig` und `src/kernel/IspconfigSoapBridge.php` | JSON- und SOAP-Login, Remote-Operationen und Logout in `ISPConfig3` |
-| `extensions/provider.ogp/Client.php` und OGP-Methoden im Monolithen | OGP-Formularauthentifizierung, Spielaktionen und konfigurierbare Bridge-Pfade in `OpenGamePanel` |
+| `extensions/provider.ogp/Client.php` und OGP-Methoden im Monolithen | OGP `token/create`/`token/test` mit Benutzer/Passwort, optional statisches Token, Spielaktionen und Bridge-Pfade in `OpenGamePanel` |
 | `extensions/provider.ovh/Adapter.php` | Regionale Basis-URL, Serverzeit, Signatur und DNS-Operationen in `OVH` |
 | `src/core/PortainerInventory.php` und `PortainerUpdates.php` | Environment- und Docker-Proxy-Routen, Image-Pull und Stack-Update in `Portainer` |
 | `src/core/CertbotDashboard.php` | Sentry-Inventar, Erneuerungsaufträge und lokale Certbot-Operationen in `LetsEncrypt` |

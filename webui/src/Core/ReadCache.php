@@ -53,21 +53,26 @@ final class ReadCache
         $entry = self::entry($key);
         $lifetime = ($entry['value']['ok'] ?? true) ? self::$ttl : min(5, self::$ttl);
         if (!$refresh && $entry && time() - $entry['created'] < $lifetime) {
+            self::bumpCounter('hits');
             return $entry['value'];
         }
         $lock = @fopen(self::path($key) . '.lock', 'c');
         if ($lock === false) {
+            self::bumpCounter('misses');
             return $load();
         }
         try {
             if (!flock($lock, LOCK_EX | LOCK_NB)) {
                 // An in-flight refresh must not stall navigation in another tab.
                 if ($entry && time() - $entry['created'] <= 300) {
+                    self::bumpCounter('hits');
                     return $entry['value'];
                 }
+                self::bumpCounter('misses');
                 return $load();
             }
             $generation = @file_get_contents(self::$directory . '/generation') ?: '';
+            self::bumpCounter('misses');
             $value = $load();
             if ($generation !== (@file_get_contents(self::$directory . '/generation') ?: '')) {
                 return $value;
@@ -106,7 +111,9 @@ final class ReadCache
         if (!preg_match('/^[a-z][a-z0-9_]{0,31}$/D', $provider)) {
             return false;
         }
-        if ($key === 'snapshot:' . $provider || $key === 'overview-v1:' . $provider) {
+        if ($key === 'snapshot:' . $provider || $key === 'overview-v1:' . $provider
+            || str_starts_with($key, 'snapshot:' . $provider . ':')
+            || str_starts_with($key, 'overview-v1:' . $provider . ':')) {
             return true;
         }
         if (str_starts_with($key, $provider . ':')
@@ -167,6 +174,7 @@ final class ReadCache
             @unlink($file);
             @unlink($file . '.lock');
         }
+        self::writeCounters(['hits' => 0, 'misses' => 0]);
     }
 
     private static function entryCount(): int
@@ -174,29 +182,147 @@ final class ReadCache
         return self::$directory === null ? 0 : count(glob(self::$directory . '/*.json') ?: []);
     }
 
-    /** Metadata only: no cached payloads, paths that expose secrets, or UI-state keys. */
+    private static function countersPath(): ?string
+    {
+        // Non-.json so entryCount/status file scans never treat counters as cache payloads.
+        return self::$directory === null ? null : self::$directory . '/.counters';
+    }
+
+    /** @return array{hits:int,misses:int} */
+    private static function readCounters(): array
+    {
+        $path = self::countersPath();
+        if ($path === null || !is_file($path)) {
+            return ['hits' => 0, 'misses' => 0];
+        }
+        $decoded = json_decode((string) @file_get_contents($path), true);
+        return [
+            'hits' => max(0, (int) ($decoded['hits'] ?? 0)),
+            'misses' => max(0, (int) ($decoded['misses'] ?? 0)),
+        ];
+    }
+
+    /** @param array{hits:int,misses:int} $counters */
+    private static function writeCounters(array $counters): void
+    {
+        $path = self::countersPath();
+        if ($path === null) {
+            return;
+        }
+        @file_put_contents(
+            $path,
+            json_encode(['hits' => $counters['hits'], 'misses' => $counters['misses']], JSON_THROW_ON_ERROR),
+            LOCK_EX
+        );
+        @chmod($path, 0600);
+    }
+
+    private static function bumpCounter(string $field): void
+    {
+        if ($field !== 'hits' && $field !== 'misses') {
+            return;
+        }
+        $path = self::countersPath();
+        if ($path === null) {
+            return;
+        }
+        $handle = @fopen($path, 'c+');
+        if ($handle === false) {
+            return;
+        }
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return;
+            }
+            rewind($handle);
+            $raw = stream_get_contents($handle);
+            $decoded = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+            $hits = max(0, (int) ($decoded['hits'] ?? 0));
+            $misses = max(0, (int) ($decoded['misses'] ?? 0));
+            if ($field === 'hits') {
+                $hits++;
+            } else {
+                $misses++;
+            }
+            $json = json_encode(['hits' => $hits, 'misses' => $misses], JSON_THROW_ON_ERROR);
+            ftruncate($handle, 0);
+            rewind($handle);
+            fwrite($handle, $json);
+            fflush($handle);
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            @chmod($path, 0600);
+        }
+    }
+
+    private static function providerForKey(string $key): ?string
+    {
+        foreach (
+            ['proxmox', 'portainer', 'ispconfig', 'nextcloud', 'opensearch', 'ovh', 'opengamepanel', 'docker', 'letsencrypt']
+            as $provider
+        ) {
+            if (self::belongsToProvider($key, $provider)) {
+                return $provider;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Metadata only: no cached payloads, paths that expose secrets, or UI-state keys.
+     *
+     * @return array{
+     *   configured:bool,
+     *   ttl:int,
+     *   entries:int,
+     *   oldest_age_seconds:?int,
+     *   newest_age_seconds:?int,
+     *   hits:int,
+     *   misses:int,
+     *   hit_ratio:?float,
+     *   providers:array<string,int>
+     * }
+     */
     public static function status(): array
     {
         $entries = 0;
         $oldest = null;
         $newest = null;
+        $providers = [];
         if (self::$directory !== null) {
             foreach (glob(self::$directory . '/*.json') ?: [] as $file) {
                 $entries++;
                 $mtime = @filemtime($file);
-                if (!is_int($mtime)) {
+                if (is_int($mtime)) {
+                    $oldest = $oldest === null ? $mtime : min($oldest, $mtime);
+                    $newest = $newest === null ? $mtime : max($newest, $mtime);
+                }
+                $text = @file_get_contents($file);
+                $entry = $text === false ? null : json_decode($text, true);
+                $key = is_array($entry) && is_string($entry['key'] ?? null) ? $entry['key'] : null;
+                if ($key === null) {
                     continue;
                 }
-                $oldest = $oldest === null ? $mtime : min($oldest, $mtime);
-                $newest = $newest === null ? $mtime : max($newest, $mtime);
+                $provider = self::providerForKey($key);
+                if ($provider !== null) {
+                    $providers[$provider] = ($providers[$provider] ?? 0) + 1;
+                }
             }
+            ksort($providers);
         }
+        $counters = self::readCounters();
+        $total = $counters['hits'] + $counters['misses'];
         return [
             'configured' => self::$directory !== null,
             'ttl' => self::$ttl,
             'entries' => $entries,
             'oldest_age_seconds' => $oldest === null ? null : max(0, time() - $oldest),
             'newest_age_seconds' => $newest === null ? null : max(0, time() - $newest),
+            'hits' => $counters['hits'],
+            'misses' => $counters['misses'],
+            'hit_ratio' => $total === 0 ? null : round($counters['hits'] / $total, 4),
+            'providers' => $providers,
         ];
     }
 }

@@ -14,6 +14,9 @@ $t = View::t(...); $escape = View::escape(...);
 <label><?= $t('poll_interval') ?><input name="poll_interval" type="number" min="5" max="300" value="<?= $uiPreferences['poll_interval'] ?>" required></label>
 <label><?= $t('default_timeframe') ?><select name="timeframe"><?php foreach(['15m','1h','24h','7d'] as $range):?><option <?= $uiPreferences['timeframe']===$range?'selected':'' ?>><?= $range ?></option><?php endforeach ?></select></label>
 <?php foreach(['cpu_alert','memory_alert','storage_alert'] as $field):?><label><?= $t($field) ?><input name="<?= $field ?>" type="number" min="1" max="100" value="<?= $uiPreferences[$field] ?>" required></label><?php endforeach ?>
+<label class="checkbox"><input type="checkbox" name="threshold_activity" value="1" <?= !empty($uiPreferences['threshold_activity'])?'checked':'' ?>><?= $t('threshold_activity') ?></label>
+<label class="checkbox"><input type="checkbox" name="compare_previous" value="1" <?= !empty($uiPreferences['compare_previous'])?'checked':'' ?>><?= $t('metrics_compare_previous') ?></label>
+<p class="muted"><?= $t('threshold_activity_help') ?></p>
 <?php else: ?>
 <input type="hidden" name="poll_interval" value="<?= (int)$uiPreferences['poll_interval'] ?>">
 <input type="hidden" name="timeframe" value="<?= $escape($uiPreferences['timeframe']) ?>">
@@ -25,11 +28,16 @@ $t = View::t(...); $escape = View::escape(...);
 <p><?= $t('metrics_settings_collection') ?></p>
 <p class="muted"><?= $t('metrics_settings_retention') ?></p>
 <p><?= $t('metrics_settings_retention_live', [
-    'days' => (string) ($metricsRetention['days'] ?? 7),
+    'days' => (string) ($metricsRetention['days'] ?? \Smf\WebUi\Core\MetricStore::retentionDays()),
+    'seconds' => (string) ($metricsRetention['seconds'] ?? \Smf\WebUi\Core\MetricStore::RETENTION_SECONDS),
     'rows' => (string) ($metricsRetention['rows'] ?? 0),
     'oldest' => ($metricsRetention['oldest_age_days'] ?? null) === null ? '—' : (string) $metricsRetention['oldest_age_days'],
-    'pruned' => ($metricsRetention['last_pruned_at'] ?? null) === null ? '—' : gmdate('Y-m-d H:i', (int) $metricsRetention['last_pruned_at']) . ' UTC',
+    'newest' => ($metricsRetention['newest_age_seconds'] ?? null) === null ? '—' : (string) $metricsRetention['newest_age_seconds'],
+    'pruned' => ($metricsRetention['last_pruned_at'] ?? null) === null ? '—' : gmdate('Y-m-d H:i', (int) $metricsRetention['last_pruned_at']),
 ]) ?></p>
+<?php if (($metricsRetention['last_pruned_at'] ?? null) !== null): ?>
+<p class="muted"><time datetime="<?= $escape(gmdate('c', (int) $metricsRetention['last_pruned_at'])) ?>" data-timestamp="<?= $escape(gmdate('Y-m-d H:i:s', (int) $metricsRetention['last_pruned_at'])) ?>"><?= $escape(gmdate('Y-m-d H:i', (int) $metricsRetention['last_pruned_at'])) ?></time></p>
+<?php endif ?>
 </section>
 <?php endif ?>
 
@@ -42,6 +50,18 @@ $t = View::t(...); $escape = View::escape(...);
     'entries' => (string) $cacheStatus['entries'],
     'configured' => $cacheStatus['configured'] ? $t('enabled') : $t('disabled'),
 ]) ?></p>
+<p class="muted"><?= $t('cache_settings_stats', [
+    'hits' => (string) ($cacheStatus['hits'] ?? 0),
+    'misses' => (string) ($cacheStatus['misses'] ?? 0),
+    'ratio' => ($cacheStatus['hit_ratio'] ?? null) === null ? '—' : (string) round(((float) $cacheStatus['hit_ratio']) * 100, 1) . '%',
+    'oldest' => ($cacheStatus['oldest_age_seconds'] ?? null) === null ? '—' : (string) $cacheStatus['oldest_age_seconds'],
+    'newest' => ($cacheStatus['newest_age_seconds'] ?? null) === null ? '—' : (string) $cacheStatus['newest_age_seconds'],
+]) ?></p>
+<?php if (!empty($cacheStatus['providers']) && is_array($cacheStatus['providers'])): ?>
+<ul class="muted review-list"><?php foreach ($cacheStatus['providers'] as $providerId => $count): ?>
+<li><?= $escape((string) $providerId) ?>: <?= (int) $count ?></li>
+<?php endforeach ?></ul>
+<?php endif ?>
 <?php endif ?>
 <?php if(is_array($cacheClearStatus ?? null)): ?>
 <p role="status" class="alert success"><?= $t('cache_clear_status', [

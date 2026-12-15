@@ -31,6 +31,19 @@
   <operation_list_dns_zones>DNS Zonen anzeigen</operation_list_dns_zones>
   <operation_update_website_ssl>Website SSL ändern</operation_update_website_ssl>
   <operation_get_website_ssl>Website SSL anzeigen</operation_get_website_ssl>
+  <operation_list_clients>Kunden auflisten</operation_list_clients>
+  <operation_list_databases>Datenbanken auflisten</operation_list_databases>
+  <operation_list_mailboxes>Postfächer auflisten</operation_list_mailboxes>
+  <operation_list_mail_domains>Mail-Domains auflisten</operation_list_mail_domains>
+  <operation_get_mail_domain>Mail-Domain anzeigen</operation_get_mail_domain>
+  <operation_create_mail_domain>Mail-Domain erstellen</operation_create_mail_domain>
+  <operation_update_mail_domain>Mail-Domain ändern</operation_update_mail_domain>
+  <operation_delete_mail_domain>Mail-Domain löschen</operation_delete_mail_domain>
+  <operation_list_crons>Cronjobs auflisten</operation_list_crons>
+  <operation_get_cron>Cronjob anzeigen</operation_get_cron>
+  <operation_create_cron>Cronjob erstellen</operation_create_cron>
+  <operation_update_cron>Cronjob ändern</operation_update_cron>
+  <operation_delete_cron>Cronjob löschen</operation_delete_cron>
   <hc_wizard_description>Daten erfassen, Zusammenfassung prüfen und erst danach ausdrücklich freigeben.</hc_wizard_description>
   <hc_step_details>Einstellungen</hc_step_details>
   <hc_step_review>Zusammenfassung</hc_step_review>
@@ -91,8 +104,10 @@
   <ic_entity_mailboxes>Mailkonten</ic_entity_mailboxes>
   <ic_entity_forwards>Weiterleitungen</ic_entity_forwards>
   <ic_entity_zones>DNS-Zonen</ic_entity_zones>
+  <ic_entity_cron>Cronjobs</ic_entity_cron>
   <ic_entity_servers>Server</ic_entity_servers>
   <ic_entity_ownership>Kundenzuordnung</ic_entity_ownership>
+  <ic_quick_actions>Schnellaktionen</ic_quick_actions>
   <ic_read_failed>Diese Daten konnten nicht gelesen werden. Prüfe Remote-API-Rechte und Erreichbarkeit; ein fehlgeschlagener Abruf ist kein leerer Bestand.</ic_read_failed>
   <ic_invalid_target>Die Ressource oder Kennung ist ungültig.</ic_invalid_target>
   <ic_response_invalid>Die API liefert ein unerwartetes Datenformat.</ic_response_invalid>

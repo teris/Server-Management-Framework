@@ -159,13 +159,51 @@ class ContractTests(unittest.TestCase):
             return httpx.Response(200, json={"status": "200", "message": [42]})
 
         provider = OpenGamePanel(
-            BASE | {"auth": {"token": "configured", "bridge_key": "key"}},
+            BASE
+            | {
+                "auth": {
+                    "username": "ogp",
+                    "password": "secret",
+                    "token": "configured",
+                    "bridge_key": "key",
+                }
+            },
             httpx.MockTransport(handler),
         )
         self.addCleanup(provider.close)
         self.assertEqual(
             provider.game_server_status({"home": 42, "token": "override"}).data, [42]
         )
+
+    def test_ogp_token_create_and_reuse(self):
+        token = "ab" * 32
+        calls = []
+
+        def handler(request):
+            calls.append(request)
+            operation = request.url.query.decode()
+            if operation == "token/create":
+                self.assertEqual(
+                    parse_qs(request.content.decode()),
+                    {"user": ["ogp"], "password": ["secret"]},
+                )
+                return httpx.Response(200, json={"status": "200", "message": token})
+            if operation == "token/test":
+                self.assertEqual(parse_qs(request.content.decode()), {"token": [token]})
+                return httpx.Response(200, json={"status": "200", "message": "ok"})
+            self.assertEqual(operation, "server/list")
+            self.assertEqual(parse_qs(request.content.decode()), {"token": [token]})
+            return httpx.Response(200, json={"status": "200", "message": [{"id": 1}]})
+
+        provider = OpenGamePanel(
+            BASE | {"auth": {"username": "ogp", "password": "secret"}},
+            httpx.MockTransport(handler),
+        )
+        self.addCleanup(provider.close)
+        self.assertEqual(provider.create_token().data, token)
+        self.assertTrue(provider.test_token().success)
+        self.assertEqual(provider.list_agents().data, [{"id": 1}])
+        self.assertEqual(len(calls), 3)
 
     def test_ispconfig_json_and_soap_sessions(self):
         for protocol in ("json", "soap"):
@@ -229,6 +267,111 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual((archive / reply.data["file"]).read_text(), "public")
             finally:
                 provider.close()
+
+    def test_letsencrypt_protocols_validate(self):
+        certbot = ConfigLoader.enabled(
+            {
+                "providers": {
+                    "letsencrypt": {
+                        "enabled": True,
+                        "protocol": "certbot",
+                        "auth": {},
+                        "config_dir": "/etc/letsencrypt",
+                        "archive_dir": "/etc/letsencrypt/archive",
+                    }
+                }
+            }
+        )
+        self.assertEqual(certbot["letsencrypt:default"]["protocol"], "certbot")
+        ssh = ConfigLoader.enabled(
+            {
+                "providers": {
+                    "letsencrypt": {
+                        "enabled": True,
+                        "protocol": "ssh",
+                        "auth": {
+                            "host": "certs.example",
+                            "username": "root",
+                            "password": "secret",
+                            "fingerprint": "SHA256:" + ("A" * 43),
+                        },
+                        "config_dir": "/etc/letsencrypt",
+                        "archive_dir": "/etc/letsencrypt/archive",
+                    }
+                }
+            }
+        )
+        self.assertEqual(ssh["letsencrypt:default"]["protocol"], "ssh")
+        with self.assertRaises(ValueError):
+            ConfigLoader.enabled(
+                {
+                    "providers": {
+                        "letsencrypt": {
+                            "enabled": True,
+                            "protocol": "ssh",
+                            "auth": {
+                                "host": "certs.example",
+                                "username": "root",
+                                "fingerprint": "SHA256:" + ("A" * 43),
+                            },
+                            "config_dir": "/etc/letsencrypt",
+                            "archive_dir": "/etc/letsencrypt/archive",
+                        }
+                    }
+                }
+            )
+        multi = ConfigLoader.enabled(
+            {
+                "providers": {
+                    "letsencrypt": {
+                        "instances": {
+                            "default": {
+                                "enabled": True,
+                                "display_name": "Lokal",
+                                "protocol": "certbot",
+                                "auth": {},
+                                "config_dir": "/etc/letsencrypt",
+                                "archive_dir": "/etc/letsencrypt/archive",
+                            },
+                            "edge-01": {
+                                "enabled": True,
+                                "display_name": "Edge SSH",
+                                "protocol": "ssh",
+                                "auth": {
+                                    "host": "edge.example",
+                                    "username": "root",
+                                    "password": "secret",
+                                    "fingerprint": "SHA256:" + ("B" * 43),
+                                },
+                                "config_dir": "/etc/letsencrypt",
+                                "archive_dir": "/etc/letsencrypt/archive",
+                            },
+                        }
+                    }
+                }
+            }
+        )
+        self.assertIn("letsencrypt:default", multi)
+        self.assertIn("letsencrypt:edge-01", multi)
+        with self.assertRaises(ValueError):
+            ConfigLoader.enabled(
+                {
+                    "providers": {
+                        "letsencrypt": {
+                            "instances": {
+                                "Bad_Slug": {
+                                    "enabled": True,
+                                    "display_name": "Bad",
+                                    "protocol": "certbot",
+                                    "auth": {},
+                                    "config_dir": "/etc/letsencrypt",
+                                    "archive_dir": "/etc/letsencrypt/archive",
+                                }
+                            }
+                        }
+                    }
+                }
+            )
 
 
 if __name__ == "__main__":
