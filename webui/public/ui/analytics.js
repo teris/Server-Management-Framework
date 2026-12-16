@@ -8,9 +8,10 @@
   const $ = selector => app.querySelector(selector);
   const make = (tag, text, cls) => {const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e;};
   const form = $('#analytics-filters'), grid = $('[data-analytics-grid]');
-  let state, source, definitions, epoch = 0, loading = false, settingsId, detailId, detailStack = [''], detailIndex = 0, detailNext = null, adminState;
-  let pending = new Set(), charts = new Map(), exportTimer, detailEpoch = 0;
+  let state, source, definitions, epoch = 0, loading = false, settingsId, detailId, detailStack = [''], detailIndex = 0, detailNext = null, adminState, templates = [];
+  let pending = new Set(), charts = new Map(), exportTimer, detailEpoch = 0, toastDedupe = new Map();
   const notify = (text, error = false) => {const e = $('[data-analytics-notice]'); e.hidden = false; e.className = error ? 'alert error' : 'alert success'; e.textContent = text;};
+  const toast = (text) => { if (window.Smf?.toast) window.Smf.toast(text); else notify(text); };
   const sourceFields = () => ({tenant_id: source.tenant_id, source_id: source.id});
   const filters = () => Object.fromEntries(['period', 'from', 'to', 'category', 'manufacturer', 'sku', 'currency'].map(k => [k, form.elements[k].value]));
   async function api(action, data = {}, signal) {
@@ -56,7 +57,17 @@
       const box = make('div', undefined, result.rows.length || result.kpis.length ? 'muted' : 'analytics-state');
       box.append(make('strong', t('analytics_state_' + result.state)), make('span', t('analytics_error_' + result.message))); target.append(box);
     }
-    if (result.kpis.length) {const list = make('div', undefined, 'analytics-kpis'); result.kpis.forEach(kpi => {const e = make('div', undefined, 'analytics-kpi'); e.append(make('small', t('analytics_kpi_' + kpi.key)), make('strong', format(kpi.value, kpi.format, result.meta.currency))); list.append(e);}); target.append(list);}
+    if (result.kpis.length) {
+      const list = make('div', undefined, 'analytics-kpis');
+      const alertKeys = new Set((result.alerts || []).map(alert => alert.kpi));
+      result.kpis.forEach(kpi => {
+        const e = make('div', undefined, 'analytics-kpi' + (alertKeys.has(kpi.key) ? ' analytics-kpi-alert' : ''));
+        e.append(make('small', t('analytics_kpi_' + kpi.key)), make('strong', format(kpi.value, kpi.format, result.meta.currency)));
+        list.append(e);
+      });
+      target.append(list);
+    }
+    publishAlerts(key, result.alerts || []);
     const params = state.layout.find(item => item.id === key)?.params;
     const chartType = params?.chart || result.chart || 'table';
     if (!detail && chartType !== 'table' && (result.rows.length || result.series.length) && window.Chart) {
@@ -99,7 +110,7 @@
         const abort = new AbortController(); pending.add(abort); article.dataset.loading = 'true';
         try {
           const result = await api('widget', {...sourceFields(), widget: item.id, parameters: item.params, filters: currentFilters}, abort.signal);
-          if (version === epoch) {renderResult(result, article.querySelector('.analytics-widget-body'), item.id); article.querySelector('.analytics-footnote').textContent = notes(result);}
+          if (version === epoch) {renderResult(result, article.querySelector('.analytics-widget-body'), item.id); article.querySelector('.analytics-footnote').textContent = notes(result) + alertNote(result.alerts || []);}
         } catch (error) {if (version === epoch && error.name !== 'AbortError') {charts.get(item.id)?.destroy(); charts.delete(item.id); article.querySelector('.analytics-footnote').textContent = ''; article.querySelector('.analytics-widget-body').replaceChildren(make('p', error.message, 'analytics-state analytics-error'));}}
         finally {pending.delete(abort); article.dataset.loading = 'false';}
       }
@@ -107,17 +118,64 @@
     await Promise.all([worker(), worker(), worker()]); if (version === epoch) loading = false;
   }
   function cancel() {epoch++; pending.forEach(abort => abort.abort()); pending.clear(); loading = false;}
+  function alertNote(alerts) {
+    if (!alerts.length) return '';
+    return ' · ' + t('analytics_kpi_alert_active') + ': ' + alerts.map(alert => t('analytics_kpi_' + alert.kpi)).join(', ');
+  }
+  function publishAlerts(widgetId, alerts) {
+    const now = Date.now();
+    alerts.forEach(alert => {
+      const key = [source?.tenant_id, source?.id, widgetId, alert.kpi, alert.op, alert.threshold].join(':');
+      const previous = toastDedupe.get(key) || 0;
+      if (now - previous < 60000) return;
+      toastDedupe.set(key, now);
+      toast(t('analytics_kpi_alert_toast').replace('{kpi}', t('analytics_kpi_' + alert.kpi)).replace('{value}', format(alert.value, alert.format)).replace('{op}', t('analytics_option_' + alert.op)).replace('{threshold}', format(alert.threshold, alert.format)));
+    });
+  }
+  function refreshTemplateOptions(rows) {
+    templates = rows || [];
+    const select = $('[data-layout-template]'); if (!select) return;
+    select.replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: t('analytics_template_select') }));
+    templates.forEach(row => {
+      const option = document.createElement('option'); option.value = row.id; option.textContent = row.name; select.append(option);
+    });
+  }
+  async function refreshExports() {
+    const panel = $('[data-exports-panel]'); if (!panel || !source) return;
+    try {
+      const data = await api('export_list', sourceFields());
+      panel.hidden = false;
+      const worker = data.worker || {};
+      $('[data-exports-worker]').textContent = t('analytics_exports_worker_hint')
+        .replace('{active}', String(data.active || 0))
+        .replace('{limit}', String(data.limit || 3))
+        .replace('{timer}', worker.timer_unit || 'smf-analytics-export.timer')
+        .replace('{cli}', worker.cli || 'php webui/bin/analytics-export.php');
+      const list = $('[data-exports-list]'); list.replaceChildren();
+      if (!(data.jobs || []).length) { list.append(make('p', t('analytics_exports_empty'), 'muted')); return; }
+      data.jobs.forEach(job => {
+        const row = make('div', undefined, 'analytics-export-row analytics-export-' + job.state);
+        row.append(make('span', t('analytics_export_' + job.state), 'state'));
+        row.append(make('span', (definitions?.[job.widget_id]?.title_key ? t(definitions[job.widget_id].title_key) : job.widget_id) + ' · ' + format(job.rows_written, 'integer') + ' ' + t('analytics_rows')));
+        if (job.error) row.append(make('span', t('analytics_export_error_prefix') + ' ' + t('analytics_error_' + job.error), 'analytics-export-error'));
+        if (job.state === 'ready') {
+          const link = make('a', t('analytics_download')); link.href = '?route=opensearch&view=analytics-export&id=' + job.id; row.append(link);
+        }
+        list.append(row);
+      });
+    } catch (error) { panel.hidden = false; $('[data-exports-worker]').textContent = error.message; }
+  }
   async function loadSource() {
-    cancel(); detailEpoch++; app.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()); state = null; grid.replaceChildren();
+    cancel(); detailEpoch++; app.querySelectorAll('dialog[open]').forEach(dialog => dialog.close()); state = null; grid.replaceChildren(); toastDedupe.clear();
     const [tenant_id, source_id] = form.elements.source.value.split('/'), version = epoch;
-    if (!tenant_id || !source_id) { $('[data-analytics-empty]').hidden = false; return; }
+    if (!tenant_id || !source_id) { $('[data-analytics-empty]').hidden = false; $('[data-exports-panel]').hidden = true; return; }
     try {
       const data = await api('bootstrap', {tenant_id, source_id}); if (version !== epoch) return;
-      source = data.source; state = data.state; definitions = data.definitions;
+      source = data.source; state = data.state; definitions = data.definitions; refreshTemplateOptions(data.templates || []);
       Object.entries(state.filters).forEach(([key, value]) => {if (form.elements[key]) form.elements[key].value = value;});
       form.elements.currency.value ||= source.currency; updateDates();
       $('[data-analytics-context]').textContent = [source.name, source.timezone, t('analytics_scope_enforced')].join(' · ');
-      $('[data-analytics-empty]').hidden = true; buildGrid(); refresh();
+      $('[data-analytics-empty]').hidden = true; buildGrid(); refresh(); refreshExports();
     } catch (error) {notify(error.message, true);}
   }
   async function saveState(layout = state.layout) {
@@ -143,14 +201,43 @@
   }
   $('[data-analytics-customize]').addEventListener('click', () => {if (!state) return; draft = structuredClone(state.layout); managerRows(); manager.showModal();});
   $('[data-manager-save]').addEventListener('click', async () => {try {draft.forEach((item, index) => item.position = index); cancel(); await saveState(draft); manager.close(); buildGrid(); refresh();} catch (error) {notify(error.message, true);}});
+  function templateConfirm() { return $('[data-layout-template-confirm]')?.checked === true; }
+  $('[data-layout-template-save]')?.addEventListener('click', async () => {
+    if (!state || !templateConfirm()) { notify(t('analytics_error_confirmation'), true); return; }
+    try {
+      draft.forEach((item, index) => item.position = index);
+      const result = await api('layout_template_save', {...sourceFields(), name: $('[data-layout-template-name]').value, layout: draft, confirm: true});
+      refreshTemplateOptions(result.templates); notify(t('analytics_template_saved'));
+    } catch (error) { notify(error.message, true); }
+  });
+  $('[data-layout-template-delete]')?.addEventListener('click', async () => {
+    const id = $('[data-layout-template]')?.value; if (!id) return;
+    if (!templateConfirm()) { notify(t('analytics_error_confirmation'), true); return; }
+    try {
+      const result = await api('layout_template_delete', {...sourceFields(), id, confirm: true});
+      refreshTemplateOptions(result.templates); notify(t('analytics_template_deleted'));
+    } catch (error) { notify(error.message, true); }
+  });
+  $('[data-layout-template-apply]')?.addEventListener('click', async () => {
+    const id = $('[data-layout-template]')?.value; if (!id || !state) return;
+    if (!templateConfirm()) { notify(t('analytics_error_confirmation'), true); return; }
+    try {
+      const result = await api('layout_template_apply', {...sourceFields(), id, revision: state.revision, confirm: true});
+      state = result.state; refreshTemplateOptions(result.templates); draft = structuredClone(state.layout); managerRows();
+      cancel(); buildGrid(); refresh(); notify(t('analytics_template_applied'));
+    } catch (error) { notify(error.message, true); }
+  });
+  $('[data-exports-refresh]')?.addEventListener('click', () => { refreshExports(); });
   function openSettings(id) {
     settingsId = id; const item = state.layout.find(item => item.id === id), fields = $('[data-settings-fields]'); fields.replaceChildren(); $('[data-settings-title]').textContent = t(definitions[id].title_key);
+    const kpiChoices = {order_kpis: ['', 'revenue', 'order_count', 'aov'], search_kpis: ['', 'search_count', 'search_conversion']};
     for (const [key, value] of Object.entries(item.params)) {
       if (key === 'chart' && id.endsWith('_kpis')) continue;
       const label = make('label', t('analytics_param_' + key)); let input;
-      const choices = {chart: ['bar', 'line', 'table', 'doughnut'], limit: [10, 25, 50, 100], interval: ['day', 'week'], sort: ['quantity', 'revenue'], group_by: ['category', 'manufacturer']}[key];
-      if (choices) {input = make('select'); choices.forEach(choice => {const option = make('option', typeof choice === 'number' ? String(choice) : t('analytics_option_' + choice)); option.value = choice; option.selected = choice === value; input.append(option);});}
-      else {input = make('input'); input.type = typeof value === 'boolean' ? 'checkbox' : typeof value === 'number' ? 'number' : 'text'; if (input.type === 'checkbox') input.checked = value; else input.value = value; if (input.type === 'number') {input.min = 0; input.max = 100000;} else input.maxLength = 500;}
+      let choices = {chart: ['bar', 'line', 'table', 'doughnut'], limit: [10, 25, 50, 100], interval: ['day', 'week'], sort: ['quantity', 'revenue'], group_by: ['category', 'manufacturer'], alert_op: ['gte', 'lte']}[key];
+      if (key === 'alert_kpi') choices = kpiChoices[id] || [''];
+      if (choices) {input = make('select'); choices.forEach(choice => {const option = make('option', choice === '' ? t('analytics_option_none') : (typeof choice === 'number' ? String(choice) : (key === 'alert_kpi' ? t('analytics_kpi_' + choice) : t('analytics_option_' + choice)))); option.value = choice; option.selected = choice === value; input.append(option);});}
+      else {input = make('input'); input.type = typeof value === 'boolean' ? 'checkbox' : typeof value === 'number' ? 'number' : 'text'; if (input.type === 'checkbox') input.checked = value; else input.value = value; if (input.type === 'number') {input.min = 0; input.max = key === 'alert_value' ? 1000000000000 : 100000; input.step = key === 'alert_value' ? 'any' : '1';} else input.maxLength = 500;}
       input.name = key; label.append(input); fields.append(label);
     }
     $('#analytics-settings').showModal();

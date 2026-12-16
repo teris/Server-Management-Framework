@@ -8,7 +8,7 @@ use function Smf\WebUi\Core\t;
 
 final class AnalyticsController
 {
-    public const READ_ACTIONS=['bootstrap','widget','detail','export_status','admin_state'];
+    public const READ_ACTIONS=['bootstrap','widget','detail','export_status','export_list','admin_state','layout_templates'];
 
     public static function show(array $route,Auth $auth,array $catalog,bool $submitted,array $providers,ProviderRegistry $registry,Inventory $inventory,DatabaseManager $database): void
     {
@@ -47,10 +47,23 @@ final class AnalyticsController
                 else{
                     $source=(new TenantAccess($repository))->source($auth,self::string($input,'tenant_id'),self::string($input,'source_id'));
                     $states=new DashboardStateRepository($repository);
-                    if($action==='bootstrap')$result=['source'=>self::publicSource($source),'state'=>$states->load($auth,$source),'definitions'=>array_intersect_key(WidgetRegistry::definitions(),$source['config']['widgets'])];
+                    $templates=new LayoutTemplates($repository);
+                    if($action==='bootstrap')$result=['source'=>self::publicSource($source),'state'=>$states->load($auth,$source),'definitions'=>array_intersect_key(WidgetRegistry::definitions(),$source['config']['widgets']),'templates'=>$templates->list($auth,$source)['templates']];
                     elseif($action==='state_save'){
                         if(!is_int($input['revision']??null))throw new AnalyticsException('invalid');
                         $result=$states->save($auth,$source,$input['revision'],self::object($input,'layout'),self::object($input,'filters'));
+                    }elseif($action==='export_list')$result=(new ExportService($repository,$state))->listForSource($auth,$source);
+                    elseif($action==='layout_templates')$result=$templates->list($auth,$source);
+                    elseif($action==='layout_template_save'){
+                        self::confirm($input);
+                        $result=$templates->save($auth,$source,self::string($input,'name'),self::object($input,'layout'));
+                    }elseif($action==='layout_template_delete'){
+                        self::confirm($input);
+                        $result=$templates->delete($auth,$source,self::string($input,'id'));
+                    }elseif($action==='layout_template_apply'){
+                        self::confirm($input);
+                        if(!is_int($input['revision']??null))throw new AnalyticsException('invalid');
+                        $result=$templates->apply($auth,$source,self::string($input,'id'),$input['revision']);
                     }elseif(in_array($action,['widget','detail','export_create'],true)){
                         $widget=self::string($input,'widget');
                         if(!isset($source['config']['widgets'][$widget]))throw new AnalyticsException('invalid');
@@ -68,6 +81,11 @@ final class AnalyticsController
                             $result=WidgetRegistry::get($widget)->run($service,$source,$filters,$params,$action==='detail',$cursor,$search);
                             if($cursor!==null&&$result['next']===$cursor)throw new AnalyticsException('cursor',409);
                             if($result['next']!==null)$result['next']=$codec->sign($context,$result['next'],$filters['anchor']);
+                            if($action==='widget'){
+                                $alerts=KpiAlertService::evaluate($result['kpis']??[],$params);
+                                if($alerts)$result['alerts']=KpiAlertService::record($repository,$auth,$source,$widget,$alerts);
+                                else $result['alerts']=[];
+                            }
                         }
                     }else throw new AnalyticsException('invalid');
                 }

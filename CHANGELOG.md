@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.8.2] - 2026-12-16
+
+- Offizielles PHP-WebUI Docker/Compose unter `deploy/php-webui/docker/`: Multi-Target-Dockerfile (php-fpm 8.4 + nginx-Sidecar), Entrypoint ohne Default-Passwort, Volumes für Config/State, Healthchecks, `.dockerignore`, CI-Image-Build ohne Registry-Push.
+- Docs DE/EN (`php-webui-docker.html`); README und Setup-Docs stellen Docker neben debian13/`setup.sh` als offiziellen PHP-WebUI-Weg; Klarstellung: Python-/Rust-SDKs bleiben headless.
+- [DE](docs/de/php-webui-docker.html#docker-482) / [EN](docs/en/php-webui-docker.html#docker-482).
+
+## [WebUI 4.8.1] - 2026-12-16
+
+- Versionsbump auf 4.8.1 inkl. W2.10 Analytics (KPI-Alerts, Export-Worker-Status, Layout-Vorlagen) und W2.11 OGP/LE (Detail-Lifecycle, Ablaufkalender, Protokoll-Vergleich certbot/ssh/sentry).
+- [DE Analytics](docs/de/opensearch-analytics-design.html#analytics-4710) / [EN Analytics](docs/en/opensearch-analytics-design.html#analytics-4710) · [DE OGP/LE](docs/de/workspace.html#ogp-le-4711) / [EN OGP/LE](docs/en/workspace.html#ogp-le-4711).
+
+- OGP/LE (W2.11): OGP-Detail mit Instance-URLs und Lifecycle-Confirm; LE-Ablaufkalender inkl. Archivliste, Protokoll-Vergleich certbot/ssh/sentry (aktives Protokoll aus Config); CSRF/Read-only-Nachweise; Raw-API-Link behalten.
+
+- OpenSearch Analytics (W2.10): KPI-Schwellwerte mit Toast und deduplizierter Activity; Export-Liste inkl. Worker/Timer-Hinweis; Layout-Vorlagen je Quelle mit Kopie auf das persönliche Dashboard; compare_previous und Export-Fehlerallowlist unverändert; kein Schema-Drift.
+- [DE](docs/de/opensearch-analytics-design.html#analytics-4710) / [EN](docs/en/opensearch-analytics-design.html#analytics-4710).
+
 ## [WebUI 4.7.9] - 2026-12-16
 
 - CI: Tests an `instances`-Persistenz, Single-Instance-Inventory-Keys und zweistufigen Config-Diff (`diff_ack`) angepasst; Rust Clippy `manual_clamp`; Python `ruff format`; HTTP-Fixture mit Retry bei PHP-Dev-Server-Abbruch.
@@ -91,16 +107,13 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 - OpenGamePanel: Status ohne Bridge (Inventar + Agent); Create-Wizard aus API (Agent/IP/Spiele/Mods); manuelle ID-Formulare entfernt; Lifecycle braucht IP/Port; Löschen nur mit optionaler Bridge.
 - Connection-Wizard: OGP mit Benutzer/Passwort (Bridge optional); LE-SSH auto-probt Fingerprint beim Verbindungstest und verlangt Bestätigung.
 - Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#ogp-460) / [EN](docs/en/workspace.html#ogp-460).
-
 - Let’s Encrypt Connection-Wizard: Protokollwechsel lädt die Bindungs-UI neu (`certbot` ohne Tokens, `ssh` mit Passwort/Schlüssel + Fingerprint-Probe/Bestätigung, `sentry` mit Tokens).
 - SSH-Test baut die Verbindung auf, prüft TOFU-Fingerprint und remote `certbot --version`; klarere DE/EN-Fehler für fehlendes Certbot (lokal/remote).
 - Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#le-wizard-4512) / [EN](docs/en/workspace.html#le-wizard-4512).
-
 - OpenGamePanel: SDK-Parity für Agent-/Gameserver-/User-/LiteFM-/Addon-/RCON-/Workshop-RPC; WebUI Home mit Listen + Detailseite (Lifecycle inkl. Confirm).
 - Let’s Encrypt: Ablaufkalender mit Warnstufen (≤7/14/30), geführte Renew/Archive/Delete; Protokoll-Hinweise certbot/ssh/sentry (DE/EN).
 - Certbot-Inventar liefert Ablaufdaten; Schreibaktionen auditieren ohne Secrets und leeren den ReadCache.
 - Synchronized DE/EN XML, docs and contracts. [DE](docs/de/workspace.html#ogp-le-4511) / [EN](docs/en/workspace.html#ogp-le-4511).
-
 - Let’s Encrypt: Connection-Wizard protocol-abhängig – `certbot` ohne Tokens (lokale Pfade), `ssh` mit Host/Benutzer/Fingerprint-Probe (TOFU), `sentry` mit Inventar-/Steuerungs-Token.
 - SDK PHP/Python/Rust: `protocol=ssh` über gemeinsame Host-Runtime (`certbot`-Action, allowlistete Certbot-Args); Schema, `providers.example` und Providersetup-Variante `certbot_ssh`.
 - Synchronized DE/EN XML, docs and contracts. [DE](docs/de/setup-guide.html#letsencrypt) / [EN](docs/en/setup-guide.html#letsencrypt).

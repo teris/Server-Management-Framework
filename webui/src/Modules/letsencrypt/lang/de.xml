@@ -13,9 +13,14 @@
   <home_le_expires>Ablauf</home_le_expires>
   <home_le_days_left>Tage</home_le_days_left>
   <home_protocol_title>Anbindungsprotokoll</home_protocol_title>
+  <home_protocol_compare_help>Aktives Protokoll aus der Provider-Konfiguration. certbot und ssh nutzen Certbot-Befehle; sentry spricht die Sentry-HTTP-API an. Pfade sind absolut (Windows: Laufwerksbuchstaben beachten).</home_protocol_compare_help>
+  <home_protocol_active>aktiv</home_protocol_active>
   <home_protocol_certbot>protocol=certbot: lokaler Certbot auf dem WebUI-Host, absolute config_dir/archive_dir, keine Tokens. Inventar aus certbot certificates.</home_protocol_certbot>
   <home_protocol_ssh>protocol=ssh: Certbot auf dem Remoteserver über SSH (Fingerprint/TOFU). Gleiche Certbot-Befehle, Pfade beziehen sich auf den Remotehost.</home_protocol_ssh>
-  <home_protocol_sentry>protocol=sentry: Remote-Inventar-/Renewal-API mit inventory_token; control_token für geschützte Erneuerungen.</home_protocol_sentry>
+  <home_protocol_sentry>protocol=sentry: Remote-Inventar-/Renewal-API mit inventory_token; control_token für geschützte Erneuerungen. Kein lokaler Certbot nötig.</home_protocol_sentry>
+  <home_le_archived>Archiviert</home_le_archived>
+  <home_le_archived_title>Archivierte Zertifikate</home_le_archived_title>
+  <home_le_archived_help>Nur Lesen über listArchivedCertificates. Erneut aktivieren nur außerhalb der WebUI oder über Raw-API, sofern das Protokoll es erlaubt.</home_le_archived_help>
   <home_certificate_id>Zertifikat-ID</home_certificate_id>
   <home_certificate_name>Zertifikatname</home_certificate_name>
   <home_dry_run>Trockenlauf</home_dry_run>

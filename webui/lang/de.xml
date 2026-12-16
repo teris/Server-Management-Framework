@@ -467,6 +467,7 @@
   <save_layout>Layout speichern</save_layout>
   <layout_saved>Dein Dashboard-Layout wurde gespeichert.</layout_saved>
   <threshold_exceeded>Schwellwert überschritten</threshold_exceeded>
+  <analytics_kpi_threshold>Analytics-KPI-Schwellwert</analytics_kpi_threshold>
   <auto_refresh>Auto-Refresh aus</auto_refresh>
   <auto_refresh_on>Auto-Refresh · {seconds} s</auto_refresh_on>
   <metrics_empty>Noch keine Messwerte für diesen Zeitraum. Fehlende API-Rechte und unbekannte Werte werden nicht als 0 dargestellt.</metrics_empty>

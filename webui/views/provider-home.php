@@ -58,8 +58,17 @@ $instanceQuery = ['instance' => $instanceId ?? ($instanceContext['instance'] ?? 
 <?php else: ?><p class="empty-note"><?= $t('home_no_game_servers') ?></p><?php endif ?>
 </section>
 <?php else: ?>
+<?php
+$activeProtocol = in_array($protocol, ['certbot', 'ssh', 'sentry'], true) ? $protocol : 'sentry';
+?>
 <section class="panel"><div class="section-heading"><h2><?= $t('home_protocol_title') ?></h2></div>
-<p class="muted"><?= $t('home_protocol_' . (in_array($protocol, ['certbot', 'ssh', 'sentry'], true) ? $protocol : 'sentry')) ?></p>
+<p class="muted"><?= $t('home_protocol_compare_help') ?></p>
+<ul class="protocol-compare">
+<?php foreach (['certbot', 'ssh', 'sentry'] as $proto): ?>
+<li class="<?= $proto === $activeProtocol ? 'is-active' : '' ?>"><strong><?= $escape($proto) ?><?= $proto === $activeProtocol ? ' · ' . $t('home_protocol_active') : '' ?></strong>
+<span class="muted"><?= $t('home_protocol_' . $proto) ?></span></li>
+<?php endforeach ?>
+</ul>
 </section>
 <?php
 $warn = $snapshot['warnings'] ?? [];
@@ -90,6 +99,16 @@ $expiring = (int) (($warn['critical'] ?? 0) + ($warn['warning'] ?? 0) + ($warn['
 </tbody></table>
 <?php else: ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?>
 </section>
+<?php if (!empty($snapshot['archived'])): ?>
+<section class="panel"><div class="section-heading"><h2><?= $t('home_le_archived_title') ?></h2></div>
+<p class="muted"><?= $t('home_le_archived_help') ?></p>
+<table class="data-table"><thead><tr><th><?= $t('home_certificate_name') ?></th><th><?= $t('home_le_expires') ?></th></tr></thead><tbody>
+<?php foreach ($snapshot['archived'] as $cert): ?>
+<tr><td><code><?= $escape($cert['name']) ?></code></td><td><?= $cert['expires_at'] ? $escape($cert['expires_at']) : '—' ?></td></tr>
+<?php endforeach ?>
+</tbody></table>
+</section>
+<?php endif ?>
 <?php endif ?>
 <section class="panel"><a class="text-link" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'api'])) ?>"><?= $core('api_tools') ?> →</a></section>
 <?php endif ?>

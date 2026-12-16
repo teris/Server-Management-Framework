@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – PHP WebUI Docker</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · WebUI</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="debian13.html">Debian 13 LXC</a></li>
+<li><a href="php-webui-setup.html">Base setup script</a></li>
+<li><a href="php-webui-docker.html">Docker</a></li>
+<li><a href="setup-guide.html">Set up services</a></li>
+<li><a href="../de/php-webui-docker.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>PHP WebUI Docker</h1><p>Production-like Compose stack – PHP WebUI only</p></header>
+
+<section class="section" id="scope">
+<h2>Scope</h2>
+<p>This image and <code>docker-compose.yml</code> run only the <strong>PHP WebUI</strong> with the PHP SDK from the monorepo. The Python and Rust SDKs stay headless; separate UIs or desktop bundles are out of scope for this image and will follow in their own tracks.</p>
+<p>Official PHP WebUI paths: <a href="debian13.html">Debian 13 LXC</a>, <a href="php-webui-setup.html"><code>deploy/php-webui/setup.sh</code></a>, and Docker under <code>deploy/php-webui/docker/</code>.</p>
+</section>
+
+<section class="section" id="layout">
+<h2>Architecture</h2>
+<ul>
+<li><code>php</code> – PHP-FPM 8.4 (build arg <code>SMF_PHP_VERSION</code>; app compatible with 8.3/8.4/8.5; 8.6 prepared) with curl, soap, mbstring, xml, pdo_sqlite, pdo_mysql, pdo_pgsql</li>
+<li><code>web</code> – nginx sidecar, docroot only <code>webui/public</code>, FastCGI to <code>php:9000</code></li>
+<li>Volumes <code>smf_config</code> and <code>smf_state</code> under <code>/var/lib/smf</code> – no secrets in the build context</li>
+<li>No privileged mode; Docker socket is not mounted by default</li>
+</ul>
+</section>
+
+<section class="section" id="build-up">
+<h2>Build and start</h2>
+<pre><code>cd deploy/php-webui/docker
+cp .env.example .env
+# adjust .env; keep real secrets here / in the host environment only
+docker compose up -d --build
+</code></pre>
+<p>HTTP port: <code>SMF_WEBUI_HTTP_PORT</code> (default 8080) → container port 8080. Healthchecks run <code>php-fpm -t</code> and <code>GET /index.php</code> inside the nginx container.</p>
+<p>Images without Compose:</p>
+<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:4.8.2 .
+docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:4.8.2 .
+</code></pre>
+</section>
+
+<section class="section" id="admin">
+<h2>Create an administrator</h2>
+<p>The image ships <strong>no</strong> default password. The entrypoint only creates an empty <code>webui-users.json</code> when missing and copies <code>providers.example.json</code> to <code>providers.json</code> if that file is absent.</p>
+<pre><code># Password via STDIN (never as argv); minimum length from SMF_WEBUI_PASSWORD_MIN_LENGTH
+# Linux/macOS (bash/zsh):
+printf '%s' 'your-secure-password' | docker compose exec -T php \
+  php /opt/smf/webui/setup/create-user.php admin admin
+
+# Windows PowerShell 5.1 / 7:
+'your-secure-password' | docker compose exec -T php php /opt/smf/webui/setup/create-user.php admin admin
+</code></pre>
+</section>
+
+<section class="section" id="providers">
+<h2>Attach providers</h2>
+<ol>
+<li>Edit the config volume, e.g. <code>docker compose exec php sh</code> and the file under <code>/var/lib/smf/config/providers.json</code>, or use the host path of the named volume.</li>
+<li>Set <code>enabled: true</code>, endpoints, and secrets as <code>${SMF_…}</code> placeholders with values in <code>.env</code> / Compose environment.</li>
+<li>Verify under <strong>Set up services</strong> / Connections in the WebUI. For writes: <code>SMF_WEBUI_READ_ONLY=0</code> plus CSRF confirmation.</li>
+</ol>
+<p id="docker-socket"><strong>Docker Engine provider:</strong> mount the Docker socket only when needed, e.g. <code>/var/run/docker.sock:/var/run/docker.sock:ro</code> on the <code>php</code> service. Do not enable it by default; never use privileged mode.</p>
+</section>
+
+<section class="section" id="env">
+<h2>Environment</h2>
+<p>Templates: <code>config/webui.env.example</code> and <code>deploy/php-webui/docker/.env.example</code>.</p>
+<table>
+<thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>SMF_PROVIDERS_CONFIG</code></td><td>Path to <code>providers.json</code> (volume)</td></tr>
+<tr><td><code>SMF_WEBUI_USERS_FILE</code></td><td>Users file (volume)</td></tr>
+<tr><td><code>SMF_WEBUI_STATE_DIR</code></td><td>State / SQLite / sessions</td></tr>
+<tr><td><code>SMF_WEBUI_READ_ONLY</code></td><td><code>1</code> default; <code>0</code> for confirmed writes</td></tr>
+<tr><td><code>SMF_WEBUI_DB_DSN</code></td><td>PDO DSN (SQLite / MySQL / PostgreSQL)</td></tr>
+<tr><td><code>SMF_WEBUI_SECURE_COOKIE</code></td><td><code>1</code> behind TLS</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="section" id="upgrades">
+<h2>Upgrades and volumes</h2>
+<ul>
+<li>Rebuild/pull images; named volumes <code>smf_webui_config</code> and <code>smf_webui_state</code> persist.</li>
+<li>Back up config and state before upgrading (volume backup or file copy).</li>
+<li>The entrypoint does not overwrite existing <code>providers.json</code> / <code>webui-users.json</code>.</li>
+<li>After schema updates the WebUI migrates via <code>DatabaseManager</code> on the first request.</li>
+</ul>
+</section>
+
+<section class="section" id="security">
+<h2>Security</h2>
+<ul>
+<li><code>.dockerignore</code> excludes <code>.venv</code>, <code>sdk/rust/target</code>, caches and secret files.</li>
+<li>nginx runs non-root on port 8080; PHP-FPM workers run as <code>www-data</code>.</li>
+<li><code>no-new-privileges</code> in Compose; no real secrets in example files.</li>
+</ul>
+</section>
+
+<section class="section" id="docker-482">
+<h2>WebUI 4.8.2</h2>
+<p>First official PHP WebUI Compose package under <code>deploy/php-webui/docker/</code>, including multi-target Dockerfile, entrypoint, healthchecks and a CI image build without registry push.</p>
+</section>
+</main>
+</body>
+</html>

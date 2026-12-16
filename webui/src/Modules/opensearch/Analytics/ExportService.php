@@ -46,7 +46,47 @@ final class ExportService
         if((int)$row['expires_at']<time())$row['state']='expired';
         $cursor=json_decode($row['cursor_json'],true,64,JSON_THROW_ON_ERROR);
         $error=self::safeError($cursor['error']??null);
-        return ['id'=>$id,'state'=>$row['state'],'rows_written'=>(int)$row['rows_written'],'expires_at'=>(int)$row['expires_at'],'error'=>$error];
+        return ['id'=>$id,'state'=>$row['state'],'rows_written'=>(int)$row['rows_written'],'expires_at'=>(int)$row['expires_at'],'error'=>$error,'widget_id'=>$row['widget_id']];
+    }
+
+    /** Recent export jobs for the current user on one source, plus worker/timer status hints. */
+    public function listForSource(Auth $auth,array $source): array
+    {
+        $source=(new TenantAccess($this->repository))->source($auth,$source['tenant_id'],$source['id']);
+        $rows=$this->repository->rows(
+            'SELECT id,widget_id,state,rows_written,created_at,expires_at,cursor_json,source_revision FROM webui_analytics_exports WHERE username=? AND tenant_id=? AND source_id=? ORDER BY created_at DESC,id DESC LIMIT 12',
+            [$auth->username(),$source['tenant_id'],$source['id']]
+        );
+        $jobs=[];$active=0;
+        foreach($rows as $row){
+            $state=(int)$row['expires_at']<time()?'expired':$row['state'];
+            if(in_array($state,['queued','running'],true))$active++;
+            $cursor=json_decode($row['cursor_json'],true,64,JSON_THROW_ON_ERROR);
+            $jobs[]=[
+                'id'=>$row['id'],
+                'widget_id'=>$row['widget_id'],
+                'state'=>$state,
+                'rows_written'=>(int)$row['rows_written'],
+                'created_at'=>(int)$row['created_at'],
+                'expires_at'=>(int)$row['expires_at'],
+                'error'=>self::safeError($cursor['error']??null),
+                'revision_match'=>(int)$row['source_revision']===(int)$source['revision'],
+            ];
+        }
+        $lock=$this->directory.'/worker.lock';
+        $lockAge=is_file($lock)?max(0,time()-(int)filemtime($lock)):null;
+        return [
+            'jobs'=>$jobs,
+            'active'=>$active,
+            'limit'=>3,
+            'worker'=>[
+                'lock_present'=>is_file($lock),
+                'lock_age_seconds'=>$lockAge,
+                'timer_unit'=>'smf-analytics-export.timer',
+                'service_unit'=>'smf-analytics-export.service',
+                'cli'=>'php webui/bin/analytics-export.php',
+            ],
+        ];
     }
     public function download(Auth $auth,string $id): string
     {

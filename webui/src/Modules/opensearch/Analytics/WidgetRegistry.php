@@ -31,7 +31,10 @@ final class WidgetRegistry
             elseif($key==='interval'&&!in_array($value,['day','week'],true))throw new AnalyticsException('invalid');
             elseif($key==='sort'&&!in_array($value,['quantity','revenue'],true))throw new AnalyticsException('invalid');
             elseif($key==='group_by'&&!in_array($value,['category','manufacturer'],true))throw new AnalyticsException('invalid');
-            elseif(in_array($key,['include_sales','compare_previous'],true)&&!is_bool($value))throw new AnalyticsException('invalid');
+            elseif(in_array($key,['include_sales','compare_previous','alert_enabled'],true)&&!is_bool($value))throw new AnalyticsException('invalid');
+            elseif($key==='alert_op'&&!in_array($value,['gte','lte'],true))throw new AnalyticsException('invalid');
+            elseif($key==='alert_kpi'&&(!is_string($value)||mb_strlen($value)>64||preg_match('/[^a-z0-9_]/',$value)))throw new AnalyticsException('invalid');
+            elseif($key==='alert_value'&&((!is_int($value)&&!is_float($value))||$value<0||$value>1000000000000))throw new AnalyticsException('invalid');
             elseif(in_array($key,['skus','index_filter'],true)&&(!is_string($value)||mb_strlen($value)>500||preg_match('/[\x00-\x1f\x7f]/',$value)))throw new AnalyticsException('invalid');
         }
         return $values;

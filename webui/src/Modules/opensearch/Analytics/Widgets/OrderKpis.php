@@ -8,7 +8,7 @@ final class OrderKpis implements WidgetInterface
 {
     public function definition(): array
     {
-        return ['id'=>'order_kpis','dataset'=>'orders','width'=>4,'title_key'=>'analytics_widget_order_kpis','defaults'=>['chart'=>'table','index_filter'=>'']];
+        return ['id'=>'order_kpis','dataset'=>'orders','width'=>4,'title_key'=>'analytics_widget_order_kpis','defaults'=>['chart'=>'table','index_filter'=>'','alert_enabled'=>false,'alert_kpi'=>'','alert_op'=>'gte','alert_value'=>0.0]];
     }
     public function run(OpenSearchAnalyticsService $service,array $source,array $filters,array $parameters,bool $detail=false,?array $cursor=null,string $search=''): array
     {

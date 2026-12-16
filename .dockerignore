@@ -1,0 +1,48 @@
+# Build context exclusions for deploy/php-webui/docker/Dockerfile
+.git
+.github
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/node_modules
+sdk/rust/target
+**/target
+**/*.egg-info
+dist
+build
+
+# Secrets and private runtime state – never bake into the image
+.env
+**/.env
+!**/.env.example
+config/providers.json
+config/webui-users.json
+config/*.bak*
+**/*.pem
+**/*.key
+**/id_rsa
+**/id_ed25519
+**/credentials.json
+**/secrets/
+
+# Large / unused for PHP-WebUI image
+sdk/python
+sdk/rust
+docs
+FrameWorkShema
+webui/browser_tests
+tests
+**/*.md
+!config/webui.env.example
+
+# Caches and IDE
+.idea
+.vscode
+*.swp
+*~
+.DS_Store
+Thumbs.db

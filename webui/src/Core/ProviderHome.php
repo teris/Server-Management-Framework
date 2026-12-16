@@ -91,10 +91,21 @@ final class ProviderHome
             } catch (\Throwable) {
                 return [
                     'ok' => false, 'metrics' => [], 'agents' => [], 'servers' => [],
-                    'certificates' => [], 'warnings' => [], 'protocol' => '',
+                    'certificates' => [], 'archived' => [], 'warnings' => [], 'protocol' => '',
                 ];
             }
         }, $refresh);
+    }
+
+    /** Read protocol from the provider config without exposing secrets. */
+    private static function providerProtocol(object $provider): string
+    {
+        $reader = \Closure::bind(function (): array {
+            return $this->config;
+        }, $provider, $provider);
+        $config = is_callable($reader) ? $reader() : [];
+        $protocol = (string) ($config['protocol'] ?? 'sentry');
+        return in_array($protocol, ['certbot', 'ssh', 'sentry'], true) ? $protocol : 'sentry';
     }
 
     private static function ogpSnapshot(object $provider): array
@@ -181,14 +192,32 @@ final class ProviderHome
             $cmp = ($order[$a['level']] ?? 9) <=> ($order[$b['level']] ?? 9);
             return $cmp !== 0 ? $cmp : strcasecmp($a['name'], $b['name']);
         });
+        $archived = [];
+        try {
+            $archiveRaw = Inventory::data($provider->listArchivedCertificates());
+            $archiveList = $archiveRaw['certificates'] ?? $archiveRaw;
+            if (array_is_list($archiveList)) {
+                foreach ($archiveList as $row) {
+                    $entry = self::certificateRow($row);
+                    if ($entry !== null) {
+                        $archived[] = $entry;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $archived = [];
+        }
         return [
             'ok' => true,
+            'protocol' => self::providerProtocol($provider),
             'metrics' => [
                 ['label' => 'overview_certificates', 'value' => count($rows)],
                 ['label' => 'home_renewal_jobs', 'value' => count($jobs)],
                 ['label' => 'home_le_expiring', 'value' => ($warnings['critical'] ?? 0) + ($warnings['warning'] ?? 0) + ($warnings['soon'] ?? 0)],
+                ['label' => 'home_le_archived', 'value' => count($archived)],
             ],
             'certificates' => $rows,
+            'archived' => $archived,
             'warnings' => $warnings,
         ];
     }

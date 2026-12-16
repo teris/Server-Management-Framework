@@ -174,6 +174,31 @@
   <analytics_param_minimum_searches>Minimum searches</analytics_param_minimum_searches>
   <analytics_param_minimum_sales>Minimum units sold</analytics_param_minimum_sales>
   <analytics_param_group_by>Group by</analytics_param_group_by>
+  <analytics_param_alert_enabled>Enable KPI threshold</analytics_param_alert_enabled>
+  <analytics_param_alert_kpi>KPI for alert</analytics_param_alert_kpi>
+  <analytics_param_alert_op>Comparison</analytics_param_alert_op>
+  <analytics_param_alert_value>Threshold</analytics_param_alert_value>
+  <analytics_option_none>None</analytics_option_none>
+  <analytics_option_gte>greater or equal</analytics_option_gte>
+  <analytics_option_lte>less or equal</analytics_option_lte>
+  <analytics_kpi_alert_active>KPI alert</analytics_kpi_alert_active>
+  <analytics_kpi_alert_toast>{kpi}: {value} ({op} {threshold})</analytics_kpi_alert_toast>
+  <analytics_exports_title>Exports and worker</analytics_exports_title>
+  <analytics_exports_refresh>Refresh status</analytics_exports_refresh>
+  <analytics_exports_empty>No export jobs for this source yet.</analytics_exports_empty>
+  <analytics_exports_worker_hint>{active}/{limit} active jobs. Scheduled runs via systemd timer {timer} or manually: {cli}</analytics_exports_worker_hint>
+  <analytics_templates_help>Layout templates are scoped to this source. Applying copies the layout onto your personal dashboard only; other users stay unchanged.</analytics_templates_help>
+  <analytics_template_select>Choose template</analytics_template_select>
+  <analytics_template_name>Template name</analytics_template_name>
+  <analytics_template_save>Save as template</analytics_template_save>
+  <analytics_template_delete>Delete template</analytics_template_delete>
+  <analytics_template_apply>Apply template</analytics_template_apply>
+  <analytics_template_confirm>Confirm template action</analytics_template_confirm>
+  <analytics_template_saved>Layout template saved.</analytics_template_saved>
+  <analytics_template_deleted>Layout template deleted.</analytics_template_deleted>
+  <analytics_template_applied>Layout template applied.</analytics_template_applied>
+  <analytics_error_template_limit>Layout template limit reached.</analytics_error_template_limit>
+  <analytics_error_template_missing>Layout template not found.</analytics_error_template_missing>
   <analytics_option_bar>Bar</analytics_option_bar>
   <analytics_option_line>Line</analytics_option_line>
   <analytics_option_table>Table</analytics_option_table>
@@ -233,6 +258,6 @@
 <analytics_col_price>Price</analytics_col_price>
 <analytics_error_sales_unavailable>Sales quantity unavailable: matching order events or mappings are missing.</analytics_error_sales_unavailable>
 <analytics_preview_notice>Archived architecture proposal. The implemented dashboard is available through Analytics; this reference page runs no analytics queries.</analytics_preview_notice>
-<analytics_schema_description>Archived schema proposal. Current SQL schema 6 (Analytics tables since schema 3) and its actual columns are described in the operational documentation.</analytics_schema_description>
+<analytics_schema_description>Archived schema proposal. Current SQL schema lives in database/schema.json; Analytics tables are unchanged. See the operational documentation for details.</analytics_schema_description>
 <analytics_error_demand_partial>Only one demand source is available; the other signal remains unknown.</analytics_error_demand_partial>
 </translations>

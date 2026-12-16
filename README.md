@@ -1,6 +1,8 @@
 # Server Management Framework
 
-Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.6.2**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.8.2**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+
+![SMF WebUI Overview](Overview.webp)
 
 HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig, Nextcloud und OVH mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
 
@@ -117,6 +119,30 @@ php -S 127.0.0.1:8080 -t webui/public
 Produktions-Grundsetup (Debian/Ubuntu): [`deploy/php-webui/setup.sh`](deploy/php-webui/setup.sh) – Anleitung [DE](docs/de/php-webui-setup.html) · [EN](docs/en/php-webui-setup.html). Trockenlauf: `./deploy/php-webui/setup.sh --dry-run`.
 
 Für einen eigenständigen Debian-13-LXC mit Nginx und PHP-FPM stehen geprüfte Server-Vorlagen bereit: [Deutsch](docs/de/debian13.html) · [English](docs/en/debian13.html). Nur `webui/public` wird ausgeliefert; Laufzeitdaten liegen außerhalb der Quellversion.
+
+## Docker (PHP-WebUI)
+
+Offizieller PHP-WebUI-Weg neben debian13/`setup.sh`. Compose unter [`deploy/php-webui/docker/`](deploy/php-webui/docker/): **php-fpm 8.4** + **nginx**-Sidecar, Volumes für Config/State, Healthchecks, kein Default-Admin-Passwort. Python- und Rust-SDKs bleiben headless; dieses Image ist nur die PHP-WebUI. Anleitung [DE](docs/de/php-webui-docker.html) · [EN](docs/en/php-webui-docker.html).
+
+```sh
+cd deploy/php-webui/docker
+cp .env.example .env
+docker compose up -d --build
+```
+
+Admin anlegen (Passwort über STDIN, mindestens 12 Zeichen):
+
+```sh
+# Linux / macOS
+printf '%s' 'dein-sicheres-passwort' | docker compose exec -T php php /opt/smf/webui/setup/create-user.php admin admin
+```
+
+```powershell
+# Windows PowerShell
+'dein-sicheres-passwort' | docker compose exec -T php php /opt/smf/webui/setup/create-user.php admin admin
+```
+
+Danach [http://127.0.0.1:8080/](http://127.0.0.1:8080/) öffnen. Port und DB über `.env` (`SMF_WEBUI_HTTP_PORT`, `SMF_WEBUI_DB_DSN`, …). Docker-Socket wird nicht standardmäßig gemountet.
 
 ## Prüfung und Migration
 

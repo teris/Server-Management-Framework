@@ -8,5 +8,11 @@
 .analytics-export-status .analytics-export-error{margin-top:8px;color:#f18a8a;font-size:.86rem}
 .analytics-export-ready{border-color:#2f6f4e}
 .analytics-export-failed,.analytics-export-expired{border-color:#8a3b3b;background:#2a1717}
+.analytics-exports-panel{margin:0 0 16px;padding:16px}.analytics-exports-panel .section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.analytics-exports-panel h2{margin:0;font-size:.95rem}
+.analytics-exports-list{display:grid;gap:8px;margin-top:10px;font-size:.82rem}
+.analytics-export-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--border,#30343e)}
+.analytics-export-row .state{font-weight:600}.analytics-kpi-alert{outline:1px solid #8a6b2f}
+.analytics-template-box{margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#30343e);display:grid;gap:10px}
+.analytics-template-box .actions{display:flex;flex-wrap:wrap;gap:8px}
 body.role-analytics .nav-divider{display:none}
 body.role-analytics .mode-badge{display:none}

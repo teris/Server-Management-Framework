@@ -467,6 +467,7 @@
   <save_layout>Save layout</save_layout>
   <layout_saved>Your dashboard layout was saved.</layout_saved>
   <threshold_exceeded>Threshold exceeded</threshold_exceeded>
+  <analytics_kpi_threshold>Analytics KPI threshold</analytics_kpi_threshold>
   <auto_refresh>Auto-refresh off</auto_refresh>
   <auto_refresh_on>Auto-refresh · {seconds} s</auto_refresh_on>
   <metrics_empty>No measurements for this timeframe yet. Missing API rights and unknown values are never shown as zero.</metrics_empty>

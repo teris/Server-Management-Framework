@@ -108,6 +108,9 @@ $spy = new class implements TransportInterface {
                 ['name' => 'demo.example.test', 'expires_at' => gmdate('c', time() + 5 * 86400)],
                 ['name' => 'stable.example.test', 'expires_at' => gmdate('c', time() + 90 * 86400)],
             ]],
+            str_contains($path, '/certificates/archive') => ['certificates' => [
+                ['name' => 'old.example.test', 'expires_at' => gmdate('c', time() - 10 * 86400)],
+            ]],
             str_contains($path, '/api/public/sentry/renewal') => ['jobs' => [['id' => 1]]],
             default => throw new RuntimeException('Unexpected fixture request: ' . $method . ' ' . $path),
         };
@@ -120,7 +123,7 @@ $config = ['providers' => [
         'application_key' => 'ak', 'application_secret' => 'as', 'consumer_key' => 'ck',
     ]],
     'opengamepanel' => ['enabled' => true, 'endpoint' => 'https://ogp.test', 'auth' => ['username' => 'fixture', 'password' => 'fixture-secret', 'token' => 'fixture-token']],
-    'letsencrypt' => ['enabled' => true, 'endpoint' => 'https://certs.test', 'auth' => [
+    'letsencrypt' => ['enabled' => true, 'endpoint' => 'https://certs.test', 'protocol' => 'sentry', 'auth' => [
         'inventory_token' => 'inv', 'control_token' => 'ctl',
     ]],
 ]];
@@ -274,8 +277,42 @@ try {
     putenv('SMF_WEBUI_READ_ONLY=0');
     $html = ovhRender('letsencrypt');
     ovhCheck(str_contains($html, 'demo.example.test'), 'LetsEncrypt home lists certificates');
-    ovhCheck(str_contains($html, 'home_protocol_') || str_contains($html, 'sentry') || str_contains($html, 'Sentry') || str_contains($html, 'inventory'), 'LE protocol help visible');
-    ovhCheck(str_contains($html, 'renew_certificate'), 'LE guided renew from calendar');
+    ovhCheck(str_contains($html, 'protocol-compare') && str_contains($html, 'is-active') && str_contains($html, 'sentry'), 'LE protocol compare marks active sentry');
+    ovhCheck(str_contains($html, 'renew_certificate') && str_contains($html, 'archive_certificate'), 'LE guided renew/archive from calendar');
+    ovhCheck(str_contains($html, 'old.example.test'), 'LE archived certificates listed');
+    ovhCheck(str_contains($html, 'le-level-critical') || str_contains($html, 'badge danger') || str_contains($html, 'danger'), 'LE expiry warning level rendered');
+    $beforeLe = count($spy->writes);
+    $leToken = bin2hex(random_bytes(8));
+    $_SESSION['provider_home_action'] = [
+        'token' => $leToken, 'created' => time(), 'actor' => 'admin', 'provider' => 'letsencrypt',
+        'action' => 'renew_certificate', 'fields' => [
+            'home_id' => '', 'ip_id' => '', 'server_id' => '', 'ip' => '', 'port' => '', 'mod_key' => '',
+            'remote_server_id' => '', 'name' => '', 'certificateId' => 'demo.example.test', 'dryRun' => '', 'type' => '',
+        ], 'name' => 'demo.example.test',
+    ];
+    putenv('SMF_WEBUI_READ_ONLY=1');
+    $html = ovhRender('letsencrypt', ['view' => 'action', 'action' => 'renew_certificate', 'certificateId' => 'demo.example.test'], [
+        'csrf' => Csrf::token(), 'intent_token' => $leToken, 'confirm' => '1', 'certificateId' => 'demo.example.test',
+    ]);
+    ovhCheck(str_contains($html, t('read_only_notice')) || str_contains($html, 'read_only'), 'read-only blocks LE renew');
+    ovhCheck(count($spy->writes) === $beforeLe, 'read-only causes no LE write');
+    putenv('SMF_WEBUI_READ_ONLY=0');
+    $_SESSION['provider_home_action'] = [
+        'token' => $leToken, 'created' => time(), 'actor' => 'admin', 'provider' => 'letsencrypt',
+        'action' => 'renew_certificate', 'fields' => [
+            'home_id' => '', 'ip_id' => '', 'server_id' => '', 'ip' => '', 'port' => '', 'mod_key' => '',
+            'remote_server_id' => '', 'name' => '', 'certificateId' => 'demo.example.test', 'dryRun' => '', 'type' => '',
+        ], 'name' => 'demo.example.test',
+    ];
+    try {
+        ovhRender('letsencrypt', ['view' => 'action', 'action' => 'renew_certificate', 'certificateId' => 'demo.example.test'], [
+            'csrf' => 'invalid-csrf', 'intent_token' => $leToken, 'confirm' => '1', 'certificateId' => 'demo.example.test',
+        ]);
+        ovhCheck(false, 'LE renew must reject invalid CSRF');
+    } catch (Throwable $csrfError) {
+        ovhCheck($csrfError->getMessage() === 'csrf_failed', 'LE renew CSRF enforced');
+    }
+    ovhCheck(count($spy->writes) === $beforeLe, 'invalid CSRF causes no LE write');
 
     foreach (['de', 'en'] as $language) {
         LanguageManager::getInstance()->setLanguage($language);
@@ -286,7 +323,7 @@ try {
         $ogp = LanguageManager::getInstance()->loadModuleTranslations('opengamepanel');
         ovhCheck(isset($ogp['home_action_start_game_server'], $ogp['home_lifecycle'], $ogp['home_open_detail']), 'OGP detail strings ' . $language);
         $le = LanguageManager::getInstance()->loadModuleTranslations('letsencrypt');
-        ovhCheck(isset($le['home_action_renew_certificate'], $le['home_le_calendar'], $le['home_protocol_certbot'], $le['home_protocol_ssh']), 'LE calendar/protocol strings ' . $language);
+        ovhCheck(isset($le['home_action_renew_certificate'], $le['home_le_calendar'], $le['home_protocol_certbot'], $le['home_protocol_ssh'], $le['home_protocol_sentry'], $le['home_protocol_compare_help'], $le['home_le_archived_title']), 'LE calendar/protocol strings ' . $language);
     }
 
     ovhCheck(DashboardOverview::workspaceUrl('ovh') === '?route=ovh&view=overview', 'OVH dashboard URL');

@@ -10,6 +10,7 @@
 <nav class="sidebar"><div class="sidebar-header"><h2>SMF · WebUI</h2></div><div class="sidebar-nav"><ul>
 <li><a href="index.html">Overview</a></li>
 <li><a href="debian13.html">Debian 13 LXC</a></li>
+<li><a href="php-webui-docker.html">Docker</a></li>
 <li><a href="setup-guide.html">Set up services</a></li>
 <li><a href="../de/php-webui-setup.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
@@ -19,7 +20,7 @@
 <section class="section" id="overview">
 <h2>Purpose</h2>
 <p><code>deploy/php-webui/setup.sh</code> bootstraps the PHP WebUI on a fresh host: packages, <code>smf</code> user, release under <code>/opt/smf-4.0.0</code>, private config/state under <code>/var/lib/smf</code>, Nginx + PHP-FPM from <code>deploy/debian13</code>, optional admin via <code>create-user.php</code>.</p>
-<p>Python and Rust UIs are out of scope. Docker is a later release track. Windows is a dev note only (<code>--dev</code> / <code>php -S</code>), not a production installer.</p>
+<p>Python and Rust SDKs stay headless; separate UIs are out of scope here. In parallel: production-like <a href="php-webui-docker.html">Docker/Compose</a> under <code>deploy/php-webui/docker/</code>. Windows is a dev note only (<code>--dev</code> / <code>php -S</code>), not a production installer.</p>
 </section>
 
 <section class="section" id="dry-run">

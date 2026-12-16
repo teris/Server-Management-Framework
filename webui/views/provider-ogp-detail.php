@@ -4,6 +4,7 @@ use Smf\WebUi\Core\View;
 $escape = View::escape(...);
 $t = static fn (string $key): string => View::t($key, module: $module);
 $core = View::t(...);
+$instanceQuery = ['instance' => $instanceId ?? ($instanceContext['instance'] ?? 'default')];
 $payload = array_filter([
     'home_id' => $server['home_id'],
     'ip_id' => $server['ip_id'] !== '' ? $server['ip_id'] : null,
@@ -11,16 +12,16 @@ $payload = array_filter([
     'ip' => $server['ip'] !== '' ? $server['ip'] : null,
     'port' => $server['port'] !== '' ? $server['port'] : null,
     'mod_key' => $server['mod_key'] !== '' ? $server['mod_key'] : null,
-], static fn ($v) => $v !== null);
+], static fn ($v) => $v !== null) + $instanceQuery;
 ?>
 <div class="page-heading">
 <div><p class="eyebrow"><?= $core('workspace') ?> / <?= $t('module_title') ?></p>
 <h1><?= $escape($server['name']) ?></h1>
 <p class="muted"><?= $t('home_detail_help') ?></p></div>
 <div class="heading-actions">
-<a class="button secondary" href="<?= $escape(View::url($module)) ?>"><?= $core('back') ?></a>
-<a class="button secondary" href="<?= $escape(View::url($module, ['view' => 'detail', 'home_id' => $server['home_id'], 'refresh' => '1'])) ?>">↻ <?= $core('refresh') ?></a>
-<?php if ($auth->allows('configure')): ?><a class="button secondary" href="<?= $escape(View::url($module, ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
+<a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery)) ?>"><?= $core('back') ?></a>
+<a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'detail', 'home_id' => $server['home_id'], 'refresh' => '1'])) ?>">↻ <?= $core('refresh') ?></a>
+<?php if ($auth->allows('configure')): ?><a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
 </div></div>
 <section class="panel">
 <dl class="review-list">

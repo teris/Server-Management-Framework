@@ -174,6 +174,31 @@
   <analytics_param_minimum_searches>Mindestens Suchanfragen</analytics_param_minimum_searches>
   <analytics_param_minimum_sales>Mindestens Verkäufe</analytics_param_minimum_sales>
   <analytics_param_group_by>Gruppieren nach</analytics_param_group_by>
+  <analytics_param_alert_enabled>KPI-Schwellwert aktivieren</analytics_param_alert_enabled>
+  <analytics_param_alert_kpi>KPI für Alarm</analytics_param_alert_kpi>
+  <analytics_param_alert_op>Vergleich</analytics_param_alert_op>
+  <analytics_param_alert_value>Schwellwert</analytics_param_alert_value>
+  <analytics_option_none>Keine</analytics_option_none>
+  <analytics_option_gte>größer/gleich</analytics_option_gte>
+  <analytics_option_lte>kleiner/gleich</analytics_option_lte>
+  <analytics_kpi_alert_active>KPI-Alarm</analytics_kpi_alert_active>
+  <analytics_kpi_alert_toast>{kpi}: {value} ({op} {threshold})</analytics_kpi_alert_toast>
+  <analytics_exports_title>Exporte und Worker</analytics_exports_title>
+  <analytics_exports_refresh>Status aktualisieren</analytics_exports_refresh>
+  <analytics_exports_empty>Keine eigenen Exportaufträge für diese Quelle.</analytics_exports_empty>
+  <analytics_exports_worker_hint>{active}/{limit} aktive Aufträge. Geplante Läufe über systemd-Timer {timer} oder manuell: {cli}</analytics_exports_worker_hint>
+  <analytics_templates_help>Layout-Vorlagen gelten nur für diese Quelle. Übernehmen kopiert das Layout auf Ihr persönliches Dashboard; andere Benutzer bleiben unverändert.</analytics_templates_help>
+  <analytics_template_select>Vorlage wählen</analytics_template_select>
+  <analytics_template_name>Vorlagenname</analytics_template_name>
+  <analytics_template_save>Als Vorlage speichern</analytics_template_save>
+  <analytics_template_delete>Vorlage löschen</analytics_template_delete>
+  <analytics_template_apply>Vorlage übernehmen</analytics_template_apply>
+  <analytics_template_confirm>Vorlagenaktion bestätigen</analytics_template_confirm>
+  <analytics_template_saved>Layout-Vorlage gespeichert.</analytics_template_saved>
+  <analytics_template_deleted>Layout-Vorlage gelöscht.</analytics_template_deleted>
+  <analytics_template_applied>Layout-Vorlage übernommen.</analytics_template_applied>
+  <analytics_error_template_limit>Maximale Anzahl Layout-Vorlagen erreicht.</analytics_error_template_limit>
+  <analytics_error_template_missing>Layout-Vorlage nicht gefunden.</analytics_error_template_missing>
   <analytics_option_bar>Balken</analytics_option_bar>
   <analytics_option_line>Linie</analytics_option_line>
   <analytics_option_table>Tabelle</analytics_option_table>
@@ -233,6 +258,6 @@
 <analytics_col_price>Preis</analytics_col_price>
 <analytics_error_sales_unavailable>Absatzmenge nicht verfügbar: passende Bestellereignisse oder Zuordnungen fehlen.</analytics_error_sales_unavailable>
 <analytics_preview_notice>Archivierter Architekturentwurf. Das umgesetzte Dashboard ist über Analytics erreichbar; diese Referenzseite führt keine Auswertungen aus.</analytics_preview_notice>
-<analytics_schema_description>Archivierter Schemaentwurf. Das aktuelle SQL-Schema 6 (Analytics-Tabellen seit Schema 3) und die tatsächlichen Spalten sind in der Betriebsdokumentation beschrieben.</analytics_schema_description>
+<analytics_schema_description>Archivierter Schemaentwurf. Das aktuelle SQL-Schema steht in database/schema.json; Analytics-Tabellen sind unverändert. Details in der Betriebsdokumentation.</analytics_schema_description>
 <analytics_error_demand_partial>Nur eine Nachfragequelle ist verfügbar; das jeweils andere Signal bleibt unbekannt.</analytics_error_demand_partial>
 </translations>
