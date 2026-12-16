@@ -27,4 +27,7 @@
 <section class="section" id="ci-478"><h2>WebUI 4.7.8: Multi-instance CI hardening</h2>
 <p>Empty provider configs yield a valid empty registry. Dashboard and inventory APIs keep the stable type id for a single instance per type (<code>data-provider-id</code>, <code>?provider=</code>); cache and SDK still use runtime keys <code>type:instance</code>. Quick search reads snapshot/hosting caches via runtime keys. The connection wizard no longer writes auth secrets into input <code>value</code> attributes (only visible fields such as host/token id).</p>
 </section>
+<section class="section" id="ci-479"><h2>WebUI 4.7.9: CI test and lint follow-up</h2>
+<p>HTTP and router tests expect the persisted <code>instances</code> form and the type id for a single instance. The JSON editor saves only after diff acknowledgement (<code>diff_ack</code>); invalid endpoints fail in that step with the endpoint message. Rust uses <code>clamp</code> for Certbot timeouts; the PHP test fixture retries once after a built-in server disconnect. Metrics, threshold alerts and nav status use the dashboard card id (provider type for a single instance); browser tests address connections as <code>type:instance</code>.</p>
+</section>
 </main></body></html>

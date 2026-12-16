@@ -10,15 +10,20 @@ final class MetricCollector
     public static function collect(ProviderRegistry $registry, Inventory $inventory, DatabaseManager $database, string $timeframe): array
     {
         $coverage=[];
-        foreach (array_keys($registry->all()) as $id) {
-            if (!in_array($id,['proxmox','portainer','docker'],true)) continue;
-            $sample=ReadCache::remember('metric-collection:'.$id.':'.$timeframe,static function () use ($registry,$inventory,$id,$timeframe): array {
-                try { return $id==='proxmox' ? self::proxmox($registry,$inventory,$timeframe) : self::containers($registry,$inventory,$id); }
+        $seen=[];
+        foreach (InstanceContext::cardKeysByRuntime($registry) as $runtimeKey => $cardKey) {
+            $type=\Smf\Sdk\Config\ConfigLoader::providerType($runtimeKey);
+            if (!in_array($type,['proxmox','portainer','docker'],true) || isset($seen[$cardKey])) {
+                continue;
+            }
+            $seen[$cardKey]=true;
+            $sample=ReadCache::remember('metric-collection:'.$cardKey.':'.$timeframe,static function () use ($registry,$inventory,$type,$timeframe): array {
+                try { return $type==='proxmox' ? self::proxmox($registry,$inventory,$timeframe) : self::containers($registry,$inventory,$type); }
                 catch (\Throwable) { return ['samples'=>[],'partial'=>true,'sampled'=>0,'total'=>null]; }
             });
-            foreach ($sample['samples'] as $timestamp=>$values) MetricStore::write($database,$id,(int)$timestamp,$values);
-            self::counterRates($database,$id,$sample);
-            $coverage[$id]=array_diff_key($sample,['samples'=>true,'counters'=>true]);
+            foreach ($sample['samples'] as $timestamp=>$values) MetricStore::write($database,$cardKey,(int)$timestamp,$values);
+            self::counterRates($database,$cardKey,$sample);
+            $coverage[$cardKey]=array_diff_key($sample,['samples'=>true,'counters'=>true]);
         }
         return $coverage;
     }

@@ -66,6 +66,40 @@ final class InstanceContext
     }
 
     /**
+     * Runtime key → dashboard/DOM card id. Single-instance types keep the type id.
+     * @return array<string, string>
+     */
+    public static function cardKeysByRuntime(ProviderRegistry $registry): array
+    {
+        $byType = [];
+        foreach ($registry->all() as $runtimeKey => $_) {
+            $byType[ConfigLoader::providerType($runtimeKey)][] = $runtimeKey;
+        }
+        $map = [];
+        foreach ($registry->all() as $runtimeKey => $_) {
+            $type = ConfigLoader::providerType($runtimeKey);
+            $map[$runtimeKey] = count($byType[$type] ?? []) === 1 ? $type : $runtimeKey;
+        }
+        return $map;
+    }
+
+    /** Map a stored metric/activity provider id onto the dashboard card id. */
+    public static function cardKeyFor(string $providerId, ProviderRegistry $registry): string
+    {
+        $map = self::cardKeysByRuntime($registry);
+        if (isset($map[$providerId])) {
+            return $map[$providerId];
+        }
+        $type = ConfigLoader::providerType($providerId);
+        foreach ($map as $cardKey) {
+            if ($cardKey === $providerId || $cardKey === $type) {
+                return $cardKey;
+            }
+        }
+        return $type !== '' ? $type : $providerId;
+    }
+
+    /**
      * Expand type-keyed modules into dashboard cards (one per enabled instance).
      * Single-instance types keep the stable type id as card key (inventory/DOM);
      * multi-instance types use the runtime key.
@@ -74,10 +108,7 @@ final class InstanceContext
      */
     public static function dashboardCards(array $modules, ProviderRegistry $registry): array
     {
-        $byType = [];
-        foreach ($registry->all() as $runtimeKey => $_) {
-            $byType[ConfigLoader::providerType($runtimeKey)][] = $runtimeKey;
-        }
+        $cardKeys = self::cardKeysByRuntime($registry);
         $cards = [];
         foreach ($registry->all() as $runtimeKey => $_) {
             $type = ConfigLoader::providerType($runtimeKey);
@@ -88,7 +119,7 @@ final class InstanceContext
                 'instance' => ConfigLoader::instanceId($runtimeKey),
                 'display_name' => ConfigLoader::defaultDisplayName($type),
             ];
-            $cardKey = count($byType[$type] ?? []) === 1 ? $type : $runtimeKey;
+            $cardKey = $cardKeys[$runtimeKey];
             $cards[$cardKey] = $modules[$type] + [
                 'runtime_key' => $runtimeKey,
                 'provider_type' => $type,

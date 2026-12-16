@@ -69,10 +69,7 @@ class ConfigLoader:
         if ":" not in key:
             return None
         provider_type, instance = key.split(":", 1)
-        if (
-            provider_type not in REQUIRED_AUTH
-            or not cls.is_instance_id(instance)
-        ):
+        if provider_type not in REQUIRED_AUTH or not cls.is_instance_id(instance):
             return None
         return provider_type, instance
 
@@ -141,16 +138,15 @@ class ConfigLoader:
                     instance_id
                 ):
                     raise ValueError(f"Invalid instance id: {key}/{instance_id}")
-                if not isinstance(entry, dict) or type(entry.get("enabled")) is not bool:
+                if (
+                    not isinstance(entry, dict)
+                    or type(entry.get("enabled")) is not bool
+                ):
                     raise ValueError(f"Invalid provider entry: {key}:{instance_id}")
                 if not entry["enabled"]:
                     continue
                 display = entry.get("display_name")
-                if (
-                    not isinstance(display, str)
-                    or display == ""
-                    or len(display) > 64
-                ):
+                if not isinstance(display, str) or display == "" or len(display) > 64:
                     raise ValueError(
                         f"{key}:{instance_id}: display_name is required (max 64 characters)"
                     )
@@ -422,7 +418,9 @@ class Provider:
             )
         if self.id == "letsencrypt" and self.config.get("protocol") == "ssh":
             return Response(
-                *run_certbot_ssh(self.config, method, endpoint.split("?", 1)[0], payload)
+                *run_certbot_ssh(
+                    self.config, method, endpoint.split("?", 1)[0], payload
+                )
             )
         base = self.config["endpoint"].rstrip("/")
         url = base + endpoint
@@ -564,7 +562,10 @@ class Provider:
                 }
                 created = self.unwrap(
                     self.transport.send(
-                        "POST", f"{base}{script}?token/create", form(parameters), headers
+                        "POST",
+                        f"{base}{script}?token/create",
+                        form(parameters),
+                        headers,
                     ),
                     "status",
                     "200",
@@ -633,7 +634,9 @@ class Provider:
             self._ogp_token = configured
             return configured
         created = self.rpc("token/create")
-        return created.data if created.success and isinstance(created.data, str) else None
+        return (
+            created.data if created.success and isinstance(created.data, str) else None
+        )
 
     def _ispconfig(self, operation: str, parameters: dict[str, Any]) -> Response:
         endpoint = self.config["endpoint"].rstrip("/")

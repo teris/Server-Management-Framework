@@ -159,4 +159,8 @@ class OpenGamePanel(Provider):
             agent_reply = self.agent_status({"remote_server_id": remote_id})
             if agent_reply.success:
                 agent = agent_reply.data
-        return Response(True, 200, {"source": "ogp_api", "home": match, "agent": agent, "bridge": False})
+        return Response(
+            True,
+            200,
+            {"source": "ogp_api", "home": match, "agent": agent, "bridge": False},
+        )

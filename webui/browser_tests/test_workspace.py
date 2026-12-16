@@ -19,7 +19,7 @@ class WorkspaceBrowserTests(unittest.TestCase):
             page.on("pageerror", lambda error: errors.append(str(error)))
             self.login(page, app)
             page.goto(app.base + "/?route=connections", wait_until="networkidle")
-            card = page.locator('[data-connection="proxmox"]')
+            card = page.locator('[data-connection="proxmox:default"]')
             with page.expect_navigation(wait_until="networkidle"):
                 card.get_by_role("button", name="Verbindung prüfen", exact=True).click()
             self.assertIn(
@@ -251,7 +251,12 @@ class WorkspaceBrowserTests(unittest.TestCase):
                 page.get_by_role(
                     "button", name="Verbindung prüfen", exact=False
                 ).click()
-            self.assertIn("Verbindung geprüft", page.locator("h2").text_content())
+            self.assertIn(
+                "Verbindung geprüft",
+                page.get_by_role(
+                    "heading", name="Verbindung geprüft", exact=False
+                ).text_content(),
+            )
             page.locator('[name="confirm"]').check()
             with page.expect_navigation(wait_until="networkidle"):
                 page.get_by_role(

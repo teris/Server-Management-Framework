@@ -2,6 +2,12 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.7.9] - 2026-12-16
+
+- CI: Tests an `instances`-Persistenz, Single-Instance-Inventory-Keys und zweistufigen Config-Diff (`diff_ack`) angepasst; Rust Clippy `manual_clamp`; Python `ruff format`; HTTP-Fixture mit Retry bei PHP-Dev-Server-Abbruch.
+- Multi-Instance: Metriken/Alerts/Nav-Status auf Dashboard-Card-Keys (`proxmox` statt `proxmox:default`); MetricCollector filtert nach Provider-Typ; Browser-Selektoren für Connections, ISPConfig-Ressourcen und Guest-Overview.
+- [DE](docs/de/sessions-connections.html#ci-479) / [EN](docs/en/sessions-connections.html#ci-479).
+
 ## [WebUI 4.7.8] - 2026-12-16
 
 - CI/Multi-Instance: leere Provider-Registry, Single-Instance-Dashboard-Keys, Inventory-Suche über Runtime-Keys, Wizard ohne Secret-Leak in Auth-Feldern; Python UP041, Rust `cargo fmt`; Tests an `instances`-Form angepasst.

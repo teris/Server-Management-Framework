@@ -12,7 +12,7 @@ function securityCheck(bool $ok, string $why): void
     }
 }
 
-securityCheck(WebUiVersion::VERSION === '4.7.8', 'webui version 4.7.8');
+securityCheck(WebUiVersion::VERSION === '4.7.9', 'webui version 4.7.9');
 securityCheck(ActionPolicy::readOnly() === (getenv('SMF_WEBUI_READ_ONLY') !== '0'), 'readOnly mirrors env');
 
 $state = sys_get_temp_dir() . '/smf-security-' . bin2hex(random_bytes(4));

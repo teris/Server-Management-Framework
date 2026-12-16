@@ -34,7 +34,9 @@ class ProviderHomesBrowserSmoke(unittest.TestCase):
             for route in PROVIDER_HOMES:
                 page.goto(f"{app.base}/?route={route}")
                 page.wait_for_load_state("networkidle")
-                self.assertEqual(page.locator("body").get_attribute("data-route"), route)
+                self.assertEqual(
+                    page.locator("body").get_attribute("data-route"), route
+                )
                 self.assertTrue(page.locator(".app-footer").count() >= 1)
             browser.close()
             self.assertEqual(errors, [])

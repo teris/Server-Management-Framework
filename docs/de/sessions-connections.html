@@ -27,4 +27,7 @@
 <section class="section" id="ci-478"><h2>WebUI 4.7.8: Multi-Instance CI-Härtung</h2>
 <p>Leere Provider-Konfigurationen liefern eine gültige leere Registry. Dashboard- und Inventory-API behalten bei einer Instanz pro Typ die stabile Typ-ID (<code>data-provider-id</code>, <code>?provider=</code>); Cache und SDK nutzen weiterhin Runtime-Keys <code>type:instance</code>. Die Schnellsuche liest Snapshot-/Hosting-Caches über Runtime-Keys. Verbindungs-Wizard gibt Auth-Geheimnisse nicht mehr in Input-<code>value</code> aus (nur sichtbare Felder wie Host/Token-ID).</p>
 </section>
+<section class="section" id="ci-479"><h2>WebUI 4.7.9: CI-Test- und Lint-Nachzug</h2>
+<p>HTTP- und Router-Tests erwarten die persistierte <code>instances</code>-Form sowie die Typ-ID bei einer Instanz. Der JSON-Editor speichert erst nach Diff-Bestätigung (<code>diff_ack</code>); ungültige Endpoints werden in diesem Schritt mit der Endpoint-Meldung abgewiesen. Rust nutzt <code>clamp</code> für Certbot-Timeouts; die PHP-Test-Fixture wiederholt einmal nach Dev-Server-Abbruch. Metriken, Schwellwert-Alerts und Nav-Status nutzen die Dashboard-Card-ID (bei einer Instanz der Provider-Typ); Browser-Tests sprechen Connections als <code>type:instance</code> an.</p>
+</section>
 </main></body></html>

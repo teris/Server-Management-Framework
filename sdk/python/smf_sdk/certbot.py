@@ -235,7 +235,9 @@ def inventory(output: str) -> list[dict[str, Any]]:
                 if stamp.tzinfo is None:
                     stamp = stamp.replace(tzinfo=UTC)
                 expires_at = stamp.astimezone(UTC).isoformat()
-                days_left = int((stamp.timestamp() - datetime.now(UTC).timestamp()) // 86400)
+                days_left = int(
+                    (stamp.timestamp() - datetime.now(UTC).timestamp()) // 86400
+                )
             except ValueError:
                 pass
         certificates[name] = {

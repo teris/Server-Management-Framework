@@ -55,11 +55,8 @@ class DashboardTests(unittest.TestCase):
                 "confirm": "1",
             }
             self.assertEqual(admin.request("route=connections", form)[0], 200)
-            self.assertFalse(
-                json.loads(app.config_path.read_text())["providers"]["proxmox"][
-                    "enabled"
-                ]
-            )
+            proxmox = json.loads(app.config_path.read_text())["providers"]["proxmox"]
+            self.assertFalse(proxmox["instances"]["default"]["enabled"])
             self.assertEqual(admin.request("route=inventory&provider=proxmox")[0], 404)
             self.assertNotIn("fixture-secret", connections)
             subprocess.run(

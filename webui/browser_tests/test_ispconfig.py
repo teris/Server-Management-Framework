@@ -27,7 +27,10 @@ class IspconfigBrowserTests(unittest.TestCase):
             with page.expect_navigation(wait_until="networkidle"):
                 page.get_by_role("button", name="Anmelden", exact=False).click()
             self.assertIn("5 s", page.locator("[data-dashboard-auto]").inner_text())
-            page.goto(app.base + "/?route=ispconfig", wait_until="networkidle")
+            page.goto(
+                app.base + "/?route=ispconfig&view=resources&entity=websites",
+                wait_until="networkidle",
+            )
             with page.expect_navigation(wait_until="networkidle"):
                 page.locator("#hosting-websites a").first.click()
             self.assertIn("PHP / SSI", page.locator("main").inner_text())

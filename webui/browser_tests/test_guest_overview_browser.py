@@ -36,6 +36,7 @@ class GuestOverviewBrowserTests(unittest.TestCase):
             # primary + disk/network/uptime secondary cards
             expect(page.locator("[data-guest-card]")).to_have_count(4)
             expect(page.locator('[data-guest-metric="cpu"]')).to_contain_text("12,5%")
+            page.locator(".guest-runtime-extra > summary").click()
             expect(page.locator("[data-guest-history-empty]")).to_be_visible()
             page.locator("[data-guest-refresh]").click()
             page.wait_for_function(

@@ -31,7 +31,9 @@ class ProviderHomeSmokeTests(unittest.TestCase):
             status, guest_page = guest.request("route=proxmox")
             self.assertEqual(status, 200)
             self.assertIn('name="username"', guest_page)
-            self.assertEqual(guest.request("route=inventory&provider=proxmox:default")[0], 401)
+            self.assertEqual(
+                guest.request("route=inventory&provider=proxmox:default")[0], 401
+            )
 
     def test_manifest_and_scaffold_files_present(self):
         from pathlib import Path

@@ -205,7 +205,7 @@ final class FrontController
             header('Content-Type: application/json; charset=UTF-8');
             session_write_close();
             $snapshot = $overview->snapshot($runtimeKey, ($_GET['refresh'] ?? '') === '1');
-            MetricStore::snapshot($database,$runtimeKey,$snapshot);
+            MetricStore::snapshot($database, $id, $snapshot);
             echo json_encode(['provider' => $id, 'card' => View::providerCard($id, $dashboardProviders[$id], $snapshot),
                 'metrics' => (object) ($snapshot['totals'] ?? []),
                 'issues' => DashboardOverview::fragment('issues', $id, $dashboardProviders[$id], $snapshot),

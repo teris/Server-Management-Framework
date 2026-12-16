@@ -257,7 +257,7 @@ pub(super) async fn run_ssh(
         "fingerprint": fingerprint,
         "config_dir": config.config_dir,
         "args": args,
-        "timeout": config.timeout.max(30).min(300),
+        "timeout": config.timeout.clamp(30, 300),
     });
     if let Some(key) = auth.get("private_key") {
         options["private_key"] = json!(key);

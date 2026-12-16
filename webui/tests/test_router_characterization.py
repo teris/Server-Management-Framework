@@ -30,12 +30,15 @@ class RouterCharacterizationTests(unittest.TestCase):
             status, raw = admin.request("route=raw")
             self.assertEqual(status, 200)
             self.assertIn('id="raw-form"', raw)
-            status, inv = admin.request("route=inventory&provider=proxmox:default")
+            # Single-instance types keep the stable type id as card/API key.
+            status, inv = admin.request("route=inventory&provider=proxmox")
             self.assertEqual(status, 200)
-            self.assertEqual(json.loads(inv)["provider"], "proxmox:default")
+            self.assertEqual(json.loads(inv)["provider"], "proxmox")
+            status, runtime = admin.request("route=inventory&provider=proxmox:default")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(runtime)["provider"], "proxmox")
             status, missing = admin.request("route=does-not-exist")
             self.assertEqual(status, 404)
-            self.assertEqual(admin.request("route=inventory&provider=proxmox")[0], 404)
 
             viewer = Browser(app.base)
             viewer.login("viewer")

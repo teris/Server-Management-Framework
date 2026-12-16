@@ -59,7 +59,20 @@ final class UiApi
                 if(!$auth->allows('view')){http_response_code(403);throw new RuntimeException('action_forbidden');}
                 session_write_close();
                 $overview=new DashboardOverview($registry,$inventory);
-                $data=ProviderNavStatus::forProviders($overview,array_keys($registry->all()));
+                $lookupIds=[];
+                $seenCards=[];
+                foreach(InstanceContext::cardKeysByRuntime($registry) as $runtimeKey=>$cardKey){
+                    if(isset($seenCards[$cardKey]))continue;
+                    $seenCards[$cardKey]=true;
+                    // Cache keys follow the runtime id used by overview snapshots.
+                    $lookupIds[$cardKey]=$runtimeKey;
+                }
+                $rows=ProviderNavStatus::forProviders($overview,array_values($lookupIds));
+                foreach($rows as &$row){
+                    $row['id']=InstanceContext::cardKeyFor((string)$row['id'],$registry);
+                }
+                unset($row);
+                $data=$rows;
             } elseif($route==='metrics'&&$method==='GET') {
                 if(!$auth->allows('view')){http_response_code(403);throw new RuntimeException('action_forbidden');}
                 $timeframe=$_GET['timeframe']??'1h';
@@ -68,9 +81,23 @@ final class UiApi
                 $compare=($_GET['compare_previous']??'')===''?($preferences['compare_previous']===true):in_array((string)($_GET['compare_previous']??''),['1','true'],true);
                 session_write_close();
                 $coverage=MetricCollector::collect($registry,$inventory,$database,$timeframe);
-                $alerts=MetricStore::alerts($database,array_keys($registry->all()),$preferences);
+                $cardMap=InstanceContext::cardKeysByRuntime($registry);
+                $cardKeys=array_values(array_unique(array_values($cardMap)));
+                $queryKeys=array_values(array_unique([...$cardKeys,...array_keys($registry->all())]));
+                $alerts=MetricStore::alerts($database,$queryKeys,$preferences);
+                foreach($alerts as &$alert){
+                    $alert['provider']=InstanceContext::cardKeyFor((string)$alert['provider'],$registry);
+                }
+                unset($alert);
                 MetricStore::recordThresholdActivity($database,$alerts,$preferences);
-                $data=MetricStore::series($database,array_keys($registry->all()),$timeframe,$compare)+['coverage'=>$coverage,'alerts'=>$alerts];
+                $data=MetricStore::series($database,$queryKeys,$timeframe,$compare)+['coverage'=>$coverage,'alerts'=>$alerts];
+                foreach(['series','series_previous'] as $seriesKey){
+                    if(!isset($data[$seriesKey])||!is_array($data[$seriesKey]))continue;
+                    foreach($data[$seriesKey] as &$row){
+                        $row['provider']=InstanceContext::cardKeyFor((string)$row['provider'],$registry);
+                    }
+                    unset($row);
+                }
                 $activity=$auth->allows('configure')?$database->activity(15):$database->ownActivity($auth->username());
                 $t=View::t(...);$escape=View::escape(...);
                 ob_start();require dirname(__DIR__,2).'/views/widgets/activity.php';$data['activity_html']=ob_get_clean();
@@ -80,7 +107,13 @@ final class UiApi
                 session_write_close();
                 $items=[['title'=>t('my_profile'),'group'=>t('account'),'url'=>'?route=profile','provider'=>'webui'],['title'=>t('settings'),'group'=>t('account'),'url'=>'?route=settings','provider'=>'webui']];
                 if($auth->allows('view'))$items[]=['title'=>t('overview'),'group'=>t('infrastructure'),'url'=>'?','provider'=>'webui'];
-                foreach($registry->all() as $id=>$provider)if($auth->allows('view')||$id==='opensearch')$items[]=['title'=>ConnectionWizard::label($id),'group'=>t('infrastructure'),'url'=>View::url($id),'provider'=>$id];
+                $navTypes=[];
+                foreach(InstanceContext::cardKeysByRuntime($registry) as $runtimeKey=>$cardKey){
+                    $type=\Smf\Sdk\Config\ConfigLoader::providerType($runtimeKey);
+                    if(isset($navTypes[$type]))continue;
+                    $navTypes[$type]=true;
+                    if($auth->allows('view')||$type==='opensearch')$items[]=['title'=>ConnectionWizard::label($type),'group'=>t('infrastructure'),'url'=>View::url($type),'provider'=>$cardKey];
+                }
                 if($auth->allows('configure')){
                     $items[]=['title'=>t('connections'),'group'=>t('workspace'),'url'=>'?route=connections','provider'=>'webui'];
                     $items[]=['title'=>t('module_title',module:'providersetup'),'group'=>t('workspace'),'url'=>'?route=providersetup','provider'=>'webui'];

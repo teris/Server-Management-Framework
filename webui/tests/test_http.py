@@ -262,8 +262,25 @@ class WebUiTest(unittest.TestCase):
             "configuration": '{"providers":{"ovh":{"enabled":true}}}',
             "confirm": "1",
         }
-        self.assertIn("API-Basis-URL", admin.request("route=config", edit_form)[1])
-        edit_form["configuration"] = json.dumps(
+        _, preview = admin.request("route=config", edit_form)
+        self.assertIn('name="diff_ack"', preview)
+        self.assertIn(
+            "API-Basis-URL",
+            admin.request(
+                "route=config",
+                {
+                    "csrf": csrf(preview),
+                    "revision": re.search(r'name="revision" value="([^"]+)"', preview)[
+                        1
+                    ],
+                    "configuration": '{"providers":{"ovh":{"enabled":true}}}',
+                    "confirm": "1",
+                    "diff_ack": "1",
+                },
+            )[1],
+        )
+        _, editor = admin.request("route=config")
+        docker_config = json.dumps(
             {
                 "providers": {
                     "docker": {
@@ -273,8 +290,29 @@ class WebUiTest(unittest.TestCase):
                 }
             }
         )
+        _, preview = admin.request(
+            "route=config",
+            {
+                "csrf": csrf(editor),
+                "revision": re.search(r'name="revision" value="([^"]+)"', editor)[1],
+                "configuration": docker_config,
+                "confirm": "1",
+            },
+        )
         self.assertIn(
-            "Konfiguration gespeichert", admin.request("route=config", edit_form)[1]
+            "Konfiguration gespeichert",
+            admin.request(
+                "route=config",
+                {
+                    "csrf": csrf(preview),
+                    "revision": re.search(r'name="revision" value="([^"]+)"', preview)[
+                        1
+                    ],
+                    "configuration": docker_config,
+                    "confirm": "1",
+                    "diff_ack": "1",
+                },
+            )[1],
         )
         self.assertEqual(admin.request("route=docker")[0], 200)
 
