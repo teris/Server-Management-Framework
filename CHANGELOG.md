@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## [WebUI 4.7.8] - 2026-12-16
+
+- CI/Multi-Instance: leere Provider-Registry, Single-Instance-Dashboard-Keys, Inventory-Suche über Runtime-Keys, Wizard ohne Secret-Leak in Auth-Feldern; Python UP041, Rust `cargo fmt`; Tests an `instances`-Form angepasst.
+- [DE](docs/de/sessions-connections.html#ci-478) / [EN](docs/en/sessions-connections.html#ci-478).
+
 ## [WebUI 4.7.7] - 2026-12-15
 
 - PHP-WebUI Grundsetup: `deploy/php-webui/setup.sh` gehärtet (curl/rsync, fehlende Pakete melden, Secrets nicht ins Release rsyncen, Log-Rechte); Trockenlauf/ShellCheck/CI und Docs DE/EN.

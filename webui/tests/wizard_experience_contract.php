@@ -36,7 +36,7 @@ try{
   }
  }
  WizardExperience::complete('proxmox','vm',[],$auth,$inventory);
- wizardCheck(WizardExperience::consume('proxmox',$auth,new ProviderRegistry([]),$inventory)===null,'disabled target excluded');
+ wizardCheck(WizardExperience::consume('proxmox',$auth,new ProviderRegistry(['providers'=>[]]),$inventory)===null,'disabled target excluded');
  WizardExperience::complete('proxmox','vm',[],$auth,$inventory);$_SESSION['wizard_success']['revision']='outdated';
  wizardCheck(WizardExperience::consume('proxmox',$auth,$registry,$inventory)===null,'configuration binding');
  WizardExperience::complete('proxmox','vm',[],$auth,$inventory);$_SESSION['wizard_success']['created']=time()-601;

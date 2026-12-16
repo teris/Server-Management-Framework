@@ -355,7 +355,12 @@ impl Provider {
         if let Some(token) = self.ogp_token.lock().expect("ogp token").clone() {
             return Some(token);
         }
-        if let Some(token) = self.config.auth.get("token").filter(|value| !value.is_empty()) {
+        if let Some(token) = self
+            .config
+            .auth
+            .get("token")
+            .filter(|value| !value.is_empty())
+        {
             *self.ogp_token.lock().expect("ogp token") = Some(token.clone());
             return Some(token.clone());
         }
@@ -382,7 +387,8 @@ impl Provider {
             "content-type".into(),
             "application/x-www-form-urlencoded".into(),
         )])));
-        let url = Url::parse(&format!("{}{path}?token/create", self.base())).expect("validated origin");
+        let url =
+            Url::parse(&format!("{}{path}?token/create", self.base())).expect("validated origin");
         let created = unwrap(
             self.transport
                 .as_ref()

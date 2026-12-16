@@ -129,7 +129,7 @@ final class MetricStore
         $statement=$database->getConnection()->prepare($sql);$statement->execute([time()-max(120,3*$preferences['poll_interval']),...$providers]);
         $thresholds=['cpu_percent'=>$preferences['cpu_alert'],'memory_percent'=>$preferences['memory_alert'],'storage_percent'=>$preferences['storage_alert']];$seen=[];$alerts=[];
         foreach($statement->fetchAll() as $row){$key=$row['provider'].':'.$row['metric'];if(isset($seen[$key])||!isset($thresholds[$row['metric']]))continue;$seen[$key]=true;
-            if($row['metric_value']>=$thresholds[$row['metric']])$alerts[]=['provider'=>$row['provider'],'metric'=>$row['metric'],'value'=>(float)$row['metric_value'],'threshold'=>$thresholds[$row['metric']],'url'=>View::url($row['provider']),'sampled_at'=>(int)$row['sampled_at']];
+            if($row['metric_value']>=$thresholds[$row['metric']])$alerts[]=['provider'=>$row['provider'],'metric'=>$row['metric'],'value'=>(float)$row['metric_value'],'threshold'=>$thresholds[$row['metric']],'url'=>View::url(\Smf\Sdk\Config\ConfigLoader::providerType($row['provider'])),'sampled_at'=>(int)$row['sampled_at']];
         }
         return $alerts;
     }

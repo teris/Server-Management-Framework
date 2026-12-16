@@ -206,10 +206,9 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn("Verbindung gespeichert", saved)
             current = json.loads(app.config_path.read_text())
-            self.assertEqual(
-                current["providers"]["proxmox"]["auth"]["token_secret"],
-                "fixture-secret",
-            )
+            proxmox = current["providers"]["proxmox"]
+            auth = proxmox.get("auth") or proxmox["instances"]["default"]["auth"]
+            self.assertEqual(auth["token_secret"], "fixture-secret")
             self.assertEqual(app.writes(), [])
 
     def vm_review(self, admin):

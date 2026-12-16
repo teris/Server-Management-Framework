@@ -28,7 +28,7 @@ class ShellDashboardTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn('aria-label="Navigationspfad"', page)
             self.assertIn("VM 9010", page)
-            self.assertIn("4.5.9", page)
+            self.assertRegex(page, r"\b4\.\d+\.\d+\b")
             recent = [
                 "?" + route,
                 "?route=nextcloud",

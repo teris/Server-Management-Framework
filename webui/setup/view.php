@@ -115,19 +115,23 @@ if (!empty($creating)) { $wizardQuery['create'] = '1'; }
 <?php else: ?>
 <p class="muted"><?= $t('credentials_hint') ?></p>
 <?php endif ?>
-<?php foreach ($fields as $field): $current=$entry['auth'][$field] ?? '';
-$fieldLabel = ($id === 'letsencrypt' && $leProtocol === 'ssh' && in_array($field, ['username', 'password'], true))
-    ? 'wizard_letsencrypt_ssh_' . $field
-    : 'auth_' . $field;
+<?php
+$visibleAuth = ['fingerprint', 'host', 'port', 'username', 'token_id'];
+foreach ($fields as $field):
+    $current = $entry['auth'][$field] ?? '';
+    $showValue = in_array($field, $visibleAuth, true);
+    $fieldLabel = ($id === 'letsencrypt' && $leProtocol === 'ssh' && in_array($field, ['username', 'password'], true))
+        ? 'wizard_letsencrypt_ssh_' . $field
+        : 'auth_' . $field;
 ?>
 <?php if ($field === 'private_key'): ?>
 <label><?= $t('auth_' . $field) ?><textarea name="auth_<?= $escape($field) ?>" rows="6" autocomplete="off" spellcheck="false" placeholder="<?= $current !== '' ? $t('stored') : '-----BEGIN OPENSSH PRIVATE KEY-----' ?>"></textarea></label>
 <?php elseif ($field === 'fingerprint'): ?>
 <label><?= $t('auth_fingerprint') ?><input type="text" name="auth_fingerprint" value="<?= $escape($current) ?>" autocomplete="off" placeholder="SHA256:…"></label>
 <?php else: ?>
-<label><?= $t($fieldLabel) ?><input type="<?= in_array($field, ['password', 'passphrase', 'inventory_token', 'control_token'], true) ? 'password' : 'text' ?>" name="auth_<?= $escape($field) ?>" value="<?= in_array($field, ['password', 'passphrase', 'inventory_token', 'control_token'], true) ? '' : $escape($current) ?>" autocomplete="<?= in_array($field, ['password', 'passphrase', 'inventory_token', 'control_token'], true) ? 'new-password' : 'off' ?>" placeholder="<?= $current !== '' && in_array($field, ['password', 'passphrase', 'inventory_token', 'control_token'], true) ? $t('stored') : ($field === 'port' ? '22' : '') ?>" <?= in_array($field, ['host', 'username'], true) ? 'required' : '' ?>></label>
+<label><?= $t($fieldLabel) ?><input type="<?= $showValue ? 'text' : 'password' ?>" name="auth_<?= $escape($field) ?>" value="<?= $showValue ? $escape((string) $current) : '' ?>" autocomplete="<?= $showValue ? 'off' : 'new-password' ?>" placeholder="<?= !$showValue && $current !== '' ? $t('stored') : ($field === 'port' ? '22' : '') ?>" <?= in_array($field, ['host', 'username'], true) ? 'required' : '' ?>></label>
 <?php endif ?>
-<?php if ($current !== '' && !in_array($field, ['fingerprint', 'host', 'port', 'username'], true)): ?><label class="checkbox small"><input type="checkbox" name="clear_<?= $escape($field) ?>"><?= $t('remove_stored') ?></label><?php endif ?>
+<?php if ($current !== '' && !$showValue): ?><label class="checkbox small"><input type="checkbox" name="clear_<?= $escape($field) ?>"><?= $t('remove_stored') ?></label><?php endif ?>
 <?php endforeach ?>
 <?php if ($id === 'letsencrypt' && $leProtocol === 'ssh'): ?>
 <div class="form-actions" style="justify-content:flex-start">

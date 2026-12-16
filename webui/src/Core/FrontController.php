@@ -185,13 +185,27 @@ final class FrontController
             if ($submitted || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
                 JsonApi::fail('method_unavailable', 405);
             }
-            if (!is_string($id) || !isset($dashboardProviders[$id])) {
+            if (!is_string($id) || $id === '') {
                 JsonApi::fail('provider_not_found', 404);
             }
+            if (!isset($dashboardProviders[$id])) {
+                foreach ($dashboardProviders as $cardKey => $card) {
+                    if (($card['runtime_key'] ?? '') === $id || ($card['provider_type'] ?? '') === $id) {
+                        $id = $cardKey;
+                        break;
+                    }
+                }
+            }
+            if (!isset($dashboardProviders[$id])) {
+                JsonApi::fail('provider_not_found', 404);
+            }
+            $runtimeKey = is_string($dashboardProviders[$id]['runtime_key'] ?? null)
+                ? $dashboardProviders[$id]['runtime_key']
+                : $id;
             header('Content-Type: application/json; charset=UTF-8');
             session_write_close();
-            $snapshot = $overview->snapshot($id, ($_GET['refresh'] ?? '') === '1');
-            MetricStore::snapshot($database,$id,$snapshot);
+            $snapshot = $overview->snapshot($runtimeKey, ($_GET['refresh'] ?? '') === '1');
+            MetricStore::snapshot($database,$runtimeKey,$snapshot);
             echo json_encode(['provider' => $id, 'card' => View::providerCard($id, $dashboardProviders[$id], $snapshot),
                 'metrics' => (object) ($snapshot['totals'] ?? []),
                 'issues' => DashboardOverview::fragment('issues', $id, $dashboardProviders[$id], $snapshot),
@@ -228,7 +242,8 @@ final class FrontController
             } elseif ($routeId === '' && !$submitted) {
                 $snapshots = [];
                 foreach ($providersForDashboard as $id => $module) {
-                    $snapshots[$id] = $overview->cached($id);
+                    $runtimeKey = is_string($module['runtime_key'] ?? null) ? $module['runtime_key'] : $id;
+                    $snapshots[$id] = $overview->cached($runtimeKey);
                 }
                 $activity = $auth->allows('configure') ? $database->activity(15) : $database->ownActivity($auth->username());
                 require $webui . '/views/dashboard.php';
@@ -320,6 +335,7 @@ final class FrontController
                     } catch (Throwable $exception) {
                         $problem = View::error($exception);
                         $configDiff = null;
+                        $draftConfiguration = $source;
                     }
                 }
                 ?>

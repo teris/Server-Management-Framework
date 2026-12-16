@@ -24,4 +24,7 @@
 <section class="section" id="nav-instance-count-471"><h2>WebUI 4.7.1: Navigation count</h2>
 <p>The sidebar keeps one entry per provider type. When several instances are enabled, the count appears after the title, e.g. <code>Let's Encrypt / Certbot (2)</code>. Dashboard cards remain one per instance.</p>
 </section>
+<section class="section" id="ci-478"><h2>WebUI 4.7.8: Multi-instance CI hardening</h2>
+<p>Empty provider configs yield a valid empty registry. Dashboard and inventory APIs keep the stable type id for a single instance per type (<code>data-provider-id</code>, <code>?provider=</code>); cache and SDK still use runtime keys <code>type:instance</code>. Quick search reads snapshot/hosting caches via runtime keys. The connection wizard no longer writes auth secrets into input <code>value</code> attributes (only visible fields such as host/token id).</p>
+</section>
 </main></body></html>

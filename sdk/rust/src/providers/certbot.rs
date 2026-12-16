@@ -146,7 +146,10 @@ pub(super) async fn run(
     args.extend(["--non-interactive", "--config-dir", config_dir]);
     let response = execute(config, args).await;
     if inventory && response.success {
-        return local_result(200, json!({"certificates": certificate_names(&response.raw)}));
+        return local_result(
+            200,
+            json!({"certificates": certificate_names(&response.raw)}),
+        );
     }
     response
 }
@@ -173,12 +176,9 @@ pub(super) async fn run_ssh(
     if name.is_some_and(|value| {
         value.is_empty()
             || value.len() > 100
-            || !value
-                .bytes()
-                .enumerate()
-                .all(|(index, byte)| {
-                    byte.is_ascii_alphanumeric() || (index > 0 && matches!(byte, b'.' | b'_' | b'-'))
-                })
+            || !value.bytes().enumerate().all(|(index, byte)| {
+                byte.is_ascii_alphanumeric() || (index > 0 && matches!(byte, b'.' | b'_' | b'-'))
+            })
     }) {
         return Response::failure("Invalid certificate name");
     }
@@ -285,7 +285,8 @@ fn certificate_names(output: &str) -> Vec<Value> {
         let trimmed = line.trim();
         if let Some(name) = trimmed.strip_prefix("Certificate Name:") {
             if let Some((name, expires)) = current.take() {
-                certificates.push(json!({"name": name, "expires_at": expires, "days_left": Value::Null}));
+                certificates
+                    .push(json!({"name": name, "expires_at": expires, "days_left": Value::Null}));
             }
             let name = name.trim().to_owned();
             if !name.is_empty() {

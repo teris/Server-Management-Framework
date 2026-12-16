@@ -38,7 +38,7 @@ final class ConfigManager
         try {
             $config = $this->exists() ? ConfigLoader::parse($this->contents()) : ['providers' => []];
         } catch (\Exception) {
-            return [new ProviderRegistry([]), ['Provider configuration is invalid.']];
+            return [new ProviderRegistry(['providers' => []]), ['Provider configuration is invalid.']];
         }
 
         $enabled = [];
@@ -69,7 +69,12 @@ final class ConfigManager
             if (!flock($lock, LOCK_EX) || !hash_equals(hash('sha256', $this->contents()), $revision)) {
                 throw new RuntimeException('configuration_changed');
             }
-            $incoming = self::restoreMasks($incoming, json_decode($this->contents(), false, flags: JSON_THROW_ON_ERROR));
+            // Align legacy single-object files with instances.* so ***REDACTED*** restores.
+            $stored = ConfigLoader::normalize(json_decode($this->contents(), true, flags: JSON_THROW_ON_ERROR));
+            $incoming = self::restoreMasks(
+                $incoming,
+                json_decode(json_encode($stored, JSON_THROW_ON_ERROR), false, flags: JSON_THROW_ON_ERROR)
+            );
             $json = json_encode($incoming, JSON_THROW_ON_ERROR);
             $parsed = ConfigLoader::normalize(ConfigLoader::parse($json));
             ConfigLoader::enabled($parsed);

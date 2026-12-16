@@ -24,4 +24,7 @@
 <section class="section" id="nav-instance-count-471"><h2>WebUI 4.7.1: Navigations-Zähler</h2>
 <p>Die Sidebar behält einen Eintrag pro Providertyp. Existieren mehrere enabled Instanzen, steht die Anzahl hinter dem Titel, z. B. <code>Let's Encrypt / Certbot (2)</code>. Dashboard-Karten bleiben pro Instanz getrennt.</p>
 </section>
+<section class="section" id="ci-478"><h2>WebUI 4.7.8: Multi-Instance CI-Härtung</h2>
+<p>Leere Provider-Konfigurationen liefern eine gültige leere Registry. Dashboard- und Inventory-API behalten bei einer Instanz pro Typ die stabile Typ-ID (<code>data-provider-id</code>, <code>?provider=</code>); Cache und SDK nutzen weiterhin Runtime-Keys <code>type:instance</code>. Die Schnellsuche liest Snapshot-/Hosting-Caches über Runtime-Keys. Verbindungs-Wizard gibt Auth-Geheimnisse nicht mehr in Input-<code>value</code> aus (nur sichtbare Felder wie Host/Token-ID).</p>
+</section>
 </main></body></html>

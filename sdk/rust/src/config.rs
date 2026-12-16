@@ -247,8 +247,7 @@ impl ConfigLoader {
             return Err(ConfigError("Invalid auth values".into()));
         }
         if id == "letsencrypt" && protocol == "ssh" {
-            if !(config.auth.contains_key("password") || config.auth.contains_key("private_key"))
-            {
+            if !(config.auth.contains_key("password") || config.auth.contains_key("private_key")) {
                 return Err(ConfigError(
                     "Missing auth.password or auth.private_key".into(),
                 ));

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
+use Smf\Sdk\Config\ConfigLoader;
+
 /** Read existing normalized cache entries only; never warms or refreshes inventory. */
 final class InventorySearch
 {
@@ -13,6 +15,82 @@ final class InventorySearch
     private static function id(mixed $value): string
     {
         return self::text(is_int($value) ? (string) $value : $value, 128);
+    }
+
+    /** @param array<string, mixed> $providers runtime key → provider */
+    private static function hasType(array $providers, string $type): bool
+    {
+        foreach ($providers as $key => $_) {
+            if ($key === $type || ConfigLoader::providerType((string) $key) === $type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param array<string, mixed> $providers */
+    private static function peekSnapshot(array $providers, string $type): array
+    {
+        foreach ($providers as $key => $_) {
+            if ($key !== $type && ConfigLoader::providerType((string) $key) !== $type) {
+                continue;
+            }
+            $hit = ReadCache::peek('snapshot:' . $key);
+            if (is_array($hit) && $hit !== []) {
+                return $hit;
+            }
+        }
+        $legacy = ReadCache::peek('snapshot:' . $type);
+        return is_array($legacy) ? $legacy : [];
+    }
+
+    /** @param array<string, mixed> $providers @return array<string, mixed> */
+    private static function peekHosting(array $providers, string $type): array
+    {
+        $candidates = ['hosting:' . $type . ':0:'];
+        foreach ($providers as $key => $_) {
+            if ($key !== $type && ConfigLoader::providerType((string) $key) !== $type) {
+                continue;
+            }
+            $instance = ConfigLoader::instanceId((string) $key);
+            $candidates[] = 'hosting:' . $type . ':' . $instance . ':0:';
+        }
+        foreach (array_unique($candidates) as $key) {
+            $hit = ReadCache::peek($key);
+            if (is_array($hit) && $hit !== []) {
+                return $hit;
+            }
+        }
+        return [];
+    }
+
+    /**
+     * Container/stack lists are keyed with runtime keys (containers:portainer:default:1)
+     * while legacy single-instance used containers:1 / containers:docker.
+     * @param array<string, mixed> $providers
+     * @return list<mixed>|array<string, mixed>
+     */
+    private static function peekScopedList(array $providers, string $type, string $prefix, string $id): array
+    {
+        $candidates = [$prefix . $id];
+        foreach ($providers as $key => $_) {
+            if ($key !== $type && ConfigLoader::providerType((string) $key) !== $type) {
+                continue;
+            }
+            $candidates[] = $prefix . $key . ':' . $id;
+            $candidates[] = $prefix . $type . ':' . ConfigLoader::instanceId((string) $key) . ':' . $id;
+            if ($type === 'docker') {
+                $candidates[] = $prefix . $key;
+                $candidates[] = $prefix . $type;
+            }
+        }
+        foreach (array_unique($candidates) as $key) {
+            $hit = ReadCache::peek($key);
+            if (is_array($hit) && $hit !== []) {
+                return $hit;
+            }
+        }
+        return [];
     }
 
     public static function items(array $providers, Auth $auth): array
@@ -35,8 +113,8 @@ final class InventorySearch
             ];
         };
 
-        if (isset($providers['proxmox'])) {
-            $snapshot = ReadCache::peek('snapshot:proxmox');
+        if (self::hasType($providers, 'proxmox')) {
+            $snapshot = self::peekSnapshot($providers, 'proxmox');
             foreach ($snapshot['nodes'] ?? [] as $row) {
                 if (!is_array($row)) {
                     continue;
@@ -60,9 +138,9 @@ final class InventorySearch
             }
         }
 
-        if (isset($providers['ispconfig'])) {
+        if (self::hasType($providers, 'ispconfig')) {
             $current = ReadCache::peek('ispconfig:details-v1:websites:' . hash('sha256', '[]'));
-            $hosting = ReadCache::peek('hosting:ispconfig:0:');
+            $hosting = self::peekHosting($providers, 'ispconfig');
             $websites = ($current['ok'] ?? false) ? ($current['rows'] ?? []) : ($hosting['websites'] ?? []);
             foreach ($websites as $row) {
                 if (!is_array($row)) {
@@ -87,14 +165,14 @@ final class InventorySearch
             }
         }
 
-        if (isset($providers['portainer'])) {
-            foreach (ReadCache::peek('snapshot:portainer')['environments'] ?? [] as $environment) {
+        if (self::hasType($providers, 'portainer')) {
+            foreach (self::peekSnapshot($providers, 'portainer')['environments'] ?? [] as $environment) {
                 if (!is_array($environment) || !ctype_digit($id = self::text($environment['id'] ?? null, 128))) {
                     continue;
                 }
                 $envName = self::text($environment['name'] ?? null) ?: $id;
                 $add('portainer', $envName, ['environment' => $id]);
-                foreach (ReadCache::peek('containers:' . $id) ?? [] as $row) {
+                foreach (self::peekScopedList($providers, 'portainer', 'containers:', $id) as $row) {
                     if (!is_array($row)) {
                         continue;
                     }
@@ -103,7 +181,7 @@ final class InventorySearch
                         $add('portainer', self::text($row['name'] ?? null), ['view' => 'detail', 'environment' => $id, 'id' => $container]);
                     }
                 }
-                foreach (ReadCache::peek('stacks:' . $id) ?? [] as $row) {
+                foreach (self::peekScopedList($providers, 'portainer', 'stacks:', $id) as $row) {
                     if (!is_array($row)) {
                         continue;
                     }
@@ -116,8 +194,8 @@ final class InventorySearch
             }
         }
 
-        if (isset($providers['docker'])) {
-            foreach (ReadCache::peek('containers:docker') ?? [] as $row) {
+        if (self::hasType($providers, 'docker')) {
+            foreach (self::peekScopedList($providers, 'docker', 'containers:', 'docker') as $row) {
                 if (!is_array($row)) {
                     continue;
                 }
@@ -128,8 +206,8 @@ final class InventorySearch
             }
         }
 
-        if (isset($providers['nextcloud'])) {
-            $cloud = ReadCache::peek('hosting:nextcloud:0:');
+        if (self::hasType($providers, 'nextcloud')) {
+            $cloud = self::peekHosting($providers, 'nextcloud');
             if (is_array($cloud) && ($cloud['ok'] ?? false) === true) {
                 foreach ($cloud['users'] ?? [] as $user) {
                     $label = self::text(is_array($user) ? ($user['id'] ?? $user['name'] ?? null) : $user);
@@ -146,7 +224,7 @@ final class InventorySearch
             }
         }
 
-        if (isset($providers['ovh'])) {
+        if (self::hasType($providers, 'ovh')) {
             $ovh = ReadCache::peek('ovh:workspace');
             if (is_array($ovh) && ($ovh['ok'] ?? false) === true) {
                 foreach (['vps' => 'vps', 'dedicated' => 'dedicated', 'domains' => 'domains', 'ips' => 'ips'] as $key => $view) {

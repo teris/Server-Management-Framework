@@ -52,8 +52,7 @@ impl ProviderRegistry {
         provider_type: &'a str,
     ) -> impl Iterator<Item = (&'a str, &'a Provider)> + 'a {
         self.providers.iter().filter_map(move |(key, provider)| {
-            (ConfigLoader::provider_type(key) == provider_type)
-                .then_some((key.as_str(), provider))
+            (ConfigLoader::provider_type(key) == provider_type).then_some((key.as_str(), provider))
         })
     }
 

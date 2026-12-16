@@ -85,7 +85,7 @@ def connect(options, authenticate=True):
         sock = socket.create_connection((host, port), timeout=12)
         transport = paramiko.Transport(sock)
         transport.start_client(timeout=12)
-    except (TimeoutError, socket.timeout) as error:
+    except TimeoutError as error:
         raise TimeoutError("ssh_timeout") from error
     except OSError as error:
         raise ValueError("ssh_unreachable") from error
@@ -360,18 +360,18 @@ def run_certbot(options):
         tail = shlex.join(argv[1:])
         limit = max(15, min(timeout - 5, 90))
         remote = (
-            "export PATH=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:"
-            "/snap/bin${HOME:+:$HOME/.local/bin}${PATH:+:$PATH}\"; "
+            'export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:'
+            '/snap/bin${HOME:+:$HOME/.local/bin}${PATH:+:$PATH}"; '
             "CERTBOT=$(command -v certbot 2>/dev/null); "
             "for c in /usr/bin/certbot /usr/local/bin/certbot /snap/bin/certbot "
-            "\"${HOME:-}/.local/bin/certbot\"; do "
-            "if [ -z \"$CERTBOT\" ] && [ -x \"$c\" ]; then CERTBOT=$c; fi; done; "
-            "if [ -z \"$CERTBOT\" ] || [ ! -x \"$CERTBOT\" ]; then "
+            '"${HOME:-}/.local/bin/certbot"; do '
+            'if [ -z "$CERTBOT" ] && [ -x "$c" ]; then CERTBOT=$c; fi; done; '
+            'if [ -z "$CERTBOT" ] || [ ! -x "$CERTBOT" ]; then '
             "printf '%s\\n' SMF_CERTBOT_NOT_FOUND \"PATH=$PATH\" >&2; exit 127; fi; "
             "printf '%s\\n' \"SMF_CERTBOT_BIN=$CERTBOT\" >&2; "
             "if command -v timeout >/dev/null 2>&1; then "
-            f"exec timeout {limit} \"$CERTBOT\" {tail}; "
-            f"else exec \"$CERTBOT\" {tail}; fi"
+            f'exec timeout {limit} "$CERTBOT" {tail}; '
+            f'else exec "$CERTBOT" {tail}; fi'
         )
         channel = transport.open_session()
         channel.settimeout(float(timeout))
@@ -541,15 +541,21 @@ if __name__ == "__main__":
         message = str(error)
         if isinstance(error, ValueError) and message.startswith("ssh_"):
             code = message
-        elif isinstance(error, (TimeoutError, socket.timeout)) or message == "ssh_timeout":
+        elif isinstance(error, TimeoutError) or message == "ssh_timeout":
             code = "ssh_timeout"
-        elif isinstance(error, (ConnectionRefusedError, ConnectionResetError, BrokenPipeError)):
+        elif isinstance(
+            error, (ConnectionRefusedError, ConnectionResetError, BrokenPipeError)
+        ):
             code = "ssh_unreachable"
         elif isinstance(error, OSError):
             code = "ssh_unreachable"
         else:
             code = "ssh_failed"
         detail = type(error).__name__
-        if message and not message.startswith("ssh_") and "password" not in message.lower():
+        if (
+            message
+            and not message.startswith("ssh_")
+            and "password" not in message.lower()
+        ):
             detail = (detail + ": " + message)[:180]
         print(json.dumps(response({"detail": detail}, error=code, status=400)))

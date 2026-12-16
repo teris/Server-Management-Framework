@@ -3,9 +3,29 @@ declare(strict_types=1);
 
 namespace Smf\WebUi\Core;
 
+use Smf\Sdk\Config\ConfigLoader;
+use Smf\Sdk\Registry\ProviderRegistry;
+
 /** Local route metadata only: no provider calls, resource names or secret query values. */
 final class ShellNavigation
 {
+    /** @param array<string, mixed> $providers runtime key or legacy type → provider */
+    private static function hasProvider(array $providers, string $route): bool
+    {
+        if (isset($providers[$route])) {
+            return true;
+        }
+        if (!isset(ProviderRegistry::CLASSES[$route])) {
+            return false;
+        }
+        foreach ($providers as $key => $_) {
+            if (ConfigLoader::providerType((string) $key) === $route) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private const VIEWS = [
         'overview'=>'overview', 'detail'=>'shell_detail', 'resources'=>'shell_resources',
         'config'=>'shell_configuration', 'configuration'=>'shell_configuration', 'settings'=>'settings',
@@ -51,7 +71,7 @@ final class ShellNavigation
         $home=$auth->allows('view') ? ['label'=>t('overview'),'url'=>'?'] : ['label'=>t('my_profile'),'url'=>'?route=profile'];
         $crumbs=[$home];$recent=null;$view=self::value($query,'view');$tab=self::value($query,'tab');
         $title=t(self::GLOBALS[$route]??('provider_'.$route));
-        $isProvider=isset($providers[$route])&&($auth->allows('view')||$route==='opensearch'&&$auth->allows('analytics'));
+        $isProvider=self::hasProvider($providers,$route)&&($auth->allows('view')||$route==='opensearch'&&$auth->allows('analytics'));
         if($isProvider){
             $providerTitle=t('provider_'.$route);$title=$providerTitle;
             $crumbs[]=['label'=>$providerTitle,'url'=>View::url($route)];$safe=['route'=>$route];

@@ -99,6 +99,7 @@ class SessionsConnectionsTests(unittest.TestCase):
                 "csrf": hidden(page, "csrf"),
                 "action": "test",
                 "provider": "proxmox",
+                "instance": "default",
                 "revision": hidden(page, "revision"),
             }
             before = len(app.fixture.requests)
@@ -112,11 +113,15 @@ class SessionsConnectionsTests(unittest.TestCase):
             self.assertIn("HTTP 200", admin.request("route=connections")[1])
             saved = self.rows(
                 app,
-                "SELECT setting_value FROM webui_settings WHERE setting_key='connection-check:proxmox'",
+                "SELECT setting_value FROM webui_settings WHERE setting_key='connection-check:proxmox:default'",
             )[0][0]
             self.assertNotIn("fixture-secret", saved)
             original = app.config_path.read_bytes()
-            toggle = form | {"action": "toggle", "enabled": "0"}
+            toggle = form | {
+                "action": "toggle",
+                "enabled": "0",
+                "instance": "default",
+            }
             admin.request("route=connections", toggle)
             self.assertEqual(app.config_path.read_bytes(), original)
             admin.request("route=connections", toggle | {"confirm": "1"})
@@ -125,7 +130,10 @@ class SessionsConnectionsTests(unittest.TestCase):
             )  # Empty-state route only.
             before = len(app.fixture.requests)
             _, page = admin.request("route=connections")
-            disabled = form | {"revision": hidden(page, "revision")}
+            disabled = form | {
+                "revision": hidden(page, "revision"),
+                "instance": "default",
+            }
             self.assertIn(
                 "deaktiviert", admin.request("route=connections", disabled)[1]
             )
@@ -135,11 +143,8 @@ class SessionsConnectionsTests(unittest.TestCase):
                 "zwischenzeitlich",
                 admin.request("route=connections", toggle | {"confirm": "1"})[1],
             )
-            self.assertFalse(
-                json.loads(app.config_path.read_text())["providers"]["proxmox"][
-                    "enabled"
-                ]
-            )
+            proxmox = json.loads(app.config_path.read_text())["providers"]["proxmox"]
+            self.assertFalse(proxmox["instances"]["default"]["enabled"])
 
     def test_redacted_export_editor_syntax_and_mask_retention(self):
         with Harness() as app:
@@ -170,7 +175,10 @@ class SessionsConnectionsTests(unittest.TestCase):
             )
             masked = json.loads(download)
             self.assertEqual(
-                masked["providers"]["proxmox"]["auth"]["token_secret"], "***REDACTED***"
+                masked["providers"]["proxmox"]["instances"]["default"]["auth"][
+                    "token_secret"
+                ],
+                "***REDACTED***",
             )
             self.assertNotIn("fixture-secret", download)
             original = app.config_path.read_bytes()
@@ -185,12 +193,23 @@ class SessionsConnectionsTests(unittest.TestCase):
             self.assertNotIn("invalid-secret-value", denied)
             self.assertEqual(app.config_path.read_bytes(), original)
             form["configuration"] = download
-            _, saved = admin.request("route=config", form)
+            _, preview = admin.request("route=config", form)
+            self.assertIn('name="diff_ack"', preview)
+            _, saved = admin.request(
+                "route=config",
+                {
+                    "csrf": hidden(preview, "csrf"),
+                    "revision": hidden(preview, "revision"),
+                    "confirm": "1",
+                    "diff_ack": "1",
+                    "configuration": download,
+                },
+            )
             self.assertIn("Konfiguration gespeichert", saved)
             self.assertEqual(
-                json.loads(app.config_path.read_text())["providers"]["proxmox"]["auth"][
-                    "token_secret"
-                ],
+                json.loads(app.config_path.read_text())["providers"]["proxmox"][
+                    "instances"
+                ]["default"]["auth"]["token_secret"],
                 "fixture-secret",
             )
             self.assertNotIn("fixture-secret", saved)
@@ -211,13 +230,14 @@ class SessionsConnectionsTests(unittest.TestCase):
                 "csrf": hidden(page, "csrf"),
                 "revision": hidden(page, "revision"),
                 "provider": "proxmox",
+                "instance": "default",
                 "action": "duplicate",
             }
             admin.request("route=connections", duplicate)
             self.assertEqual(app.config_path.read_bytes(), original)
             _, draft = admin.request("route=connections", duplicate | {"confirm": "1"})
             self.assertIn('value="17"', draft)
-            self.assertIn("kein zweiter", draft)
+            self.assertIn("zusätzliche Instanz", draft)
             for secret in [
                 "fixture-secret",
                 "fixture@pve!api",
@@ -255,9 +275,16 @@ class SessionsConnectionsTests(unittest.TestCase):
             self.assertEqual(app.config_path.read_bytes(), original)
             _, saved = admin.request(route, save | {"confirm": "1"})
             self.assertIn("Verbindung gespeichert", saved)
-            entry = json.loads(app.config_path.read_text())["providers"]["proxmox"]
-            self.assertEqual(entry["auth"]["token_secret"], "new-fixture-secret")
-            self.assertNotIn("headers", entry)
+            instances = json.loads(app.config_path.read_text())["providers"]["proxmox"][
+                "instances"
+            ]
+            created = [
+                entry
+                for entry in instances.values()
+                if (entry.get("auth") or {}).get("token_secret") == "new-fixture-secret"
+            ]
+            self.assertEqual(len(created), 1)
+            self.assertNotIn("headers", created[0])
             after = app.config_path.read_bytes()
             admin.request(route, save | {"confirm": "1"})
             self.assertEqual(app.config_path.read_bytes(), after)

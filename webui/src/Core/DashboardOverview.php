@@ -20,7 +20,8 @@ final class DashboardOverview
             'ovh' => ['view' => in_array($view, ['overview', 'vps', 'dedicated', 'domains', 'ips'], true) ? $view : 'overview'],
             default => $view !== '' ? ['view' => $view] : [],
         };
-        if (is_string($instance) && $instance !== '') {
+        // Omit default so single-instance links stay ?route=type&view=… without noise.
+        if (is_string($instance) && $instance !== '' && $instance !== 'default') {
             $params['instance'] = $instance;
         }
         return View::url($type, $params);

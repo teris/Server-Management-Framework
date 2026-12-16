@@ -68,7 +68,7 @@ final class ConfigLoader
      */
     public static function normalize(array $config): array
     {
-        $providers = $config['providers'] ?? null;
+        $providers = $config['providers'] ?? [];
         if (!is_array($providers)) {
             throw new InvalidArgumentException('providers must be an object');
         }

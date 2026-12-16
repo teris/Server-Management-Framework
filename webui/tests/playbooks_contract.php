@@ -43,7 +43,7 @@ foreach($databases as $database){
  $database->saveSetting('module:playbooks',false);
  pbCheck(!isset($loader->routes($registry,$auth,$database)['playbooks']),'off flag hides route');
  $database->saveSetting('module:playbooks',true);
- pbCheck(isset($loader->routes(new ProviderRegistry([]),$auth,$database)['playbooks']),'enabled module can explain missing providers');
+ pbCheck(isset($loader->routes(new ProviderRegistry(['providers'=>[]]),$auth,$database)['playbooks']),'enabled module can explain missing providers');
  $engine=new PlaybookEngine($registry,$inventory,$database);
  $catalog=$engine->catalog();
  pbCheck(count($catalog)===3,'three declarative templates');
@@ -51,7 +51,7 @@ foreach($databases as $database){
  pbCheck(($catalog[1]['id']??'')==='website-dns'&&$catalog[1]['available'],'website-dns available with ispconfig');
  pbCheck(($catalog[2]['id']??'')==='dns-cert'&&$catalog[2]['available'],'dns-cert available with letsencrypt');
  pbReject(fn()=>$engine->preflight('',false),'pb_choose_dns');
- $empty=new PlaybookEngine(new ProviderRegistry([]),$inventory,$database);
+ $empty=new PlaybookEngine(new ProviderRegistry(['providers'=>[]]),$inventory,$database);
  pbCheck(!$empty->preflight('ispconfig',false)['proxmox']['ok'],'required providers absent blocks');
  $emptyCatalog=$empty->catalog();
  pbCheck(!$emptyCatalog[0]['available']&&in_array('proxmox',$emptyCatalog[0]['missing'],true),'catalog marks missing providers');

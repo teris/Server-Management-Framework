@@ -67,11 +67,17 @@ final class InstanceContext
 
     /**
      * Expand type-keyed modules into dashboard cards (one per enabled instance).
+     * Single-instance types keep the stable type id as card key (inventory/DOM);
+     * multi-instance types use the runtime key.
      * @param array<string, array<string, mixed>> $modules
      * @return array<string, array<string, mixed>>
      */
     public static function dashboardCards(array $modules, ProviderRegistry $registry): array
     {
+        $byType = [];
+        foreach ($registry->all() as $runtimeKey => $_) {
+            $byType[ConfigLoader::providerType($runtimeKey)][] = $runtimeKey;
+        }
         $cards = [];
         foreach ($registry->all() as $runtimeKey => $_) {
             $type = ConfigLoader::providerType($runtimeKey);
@@ -82,7 +88,8 @@ final class InstanceContext
                 'instance' => ConfigLoader::instanceId($runtimeKey),
                 'display_name' => ConfigLoader::defaultDisplayName($type),
             ];
-            $cards[$runtimeKey] = $modules[$type] + [
+            $cardKey = count($byType[$type] ?? []) === 1 ? $type : $runtimeKey;
+            $cards[$cardKey] = $modules[$type] + [
                 'runtime_key' => $runtimeKey,
                 'provider_type' => $type,
                 'instance_id' => $meta['instance'],
