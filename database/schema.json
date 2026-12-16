@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -770,6 +770,68 @@
         [
           "state",
           "updated_at"
+        ]
+      ]
+    },
+    "webui_api_tokens": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "name": {
+          "type": "string",
+          "length": 160
+        },
+        "token_prefix": {
+          "type": "string",
+          "length": 16
+        },
+        "token_hash": {
+          "type": "string",
+          "length": 64
+        },
+        "scopes_json": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_used_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        },
+        "revoked_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        },
+        "expires_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "username",
+          "created_at"
+        ],
+        [
+          "token_prefix"
+        ],
+        [
+          "token_hash"
         ]
       ]
     }

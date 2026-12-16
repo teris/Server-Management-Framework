@@ -12,6 +12,8 @@ final class Auth
         'analytics' => ['analytics'],
     ];
 
+    private ?string $apiUsername = null;
+
     public function __construct(private readonly array $users, private readonly string $stateDirectory) {}
 
     public static function fromFile(string $file, string $stateDirectory): self
@@ -21,8 +23,33 @@ final class Auth
         return new self(is_array($users) ? $users : [], $stateDirectory);
     }
 
+    /**
+     * Bind a validated API-token user for this request (no session cookie mutation).
+     */
+    public function bindApiUser(string $username): bool
+    {
+        $record = $this->users[$username] ?? [];
+        $role = $record['role'] ?? '';
+        $hash = $record['password_hash'] ?? '';
+        if (!isset(self::PERMISSIONS[$role]) || !is_string($hash) || ($record['enabled'] ?? true) !== true) {
+            return false;
+        }
+        $this->apiUsername = $username;
+        return true;
+    }
+
+    public function isApiTokenAuth(): bool
+    {
+        return $this->apiUsername !== null;
+    }
+
     public function role(): ?string
     {
+        if ($this->apiUsername !== null) {
+            $record = $this->users[$this->apiUsername] ?? [];
+            $role = $record['role'] ?? '';
+            return isset(self::PERMISSIONS[$role]) && ($record['enabled'] ?? true) === true ? $role : null;
+        }
         $user = $_SESSION['user'] ?? '';
         $record = $this->users[$user] ?? [];
         $role = $record['role'] ?? '';
@@ -44,7 +71,10 @@ final class Auth
 
     public function username(): string
     {
-        return $this->role() === null ? '' : (string) ($_SESSION['user'] ?? '');
+        if ($this->role() === null) {
+            return '';
+        }
+        return $this->apiUsername ?? (string) ($_SESSION['user'] ?? '');
     }
 
     public static function credential(array $record): string

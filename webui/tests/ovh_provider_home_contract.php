@@ -4,7 +4,8 @@ declare(strict_types=1);
 use Smf\Sdk\Contracts\TransportInterface;
 use Smf\Sdk\Http\Response;
 use Smf\Sdk\Registry\ProviderRegistry;
-use Smf\WebUi\Core\{Auth, Csrf, DashboardOverview, DatabaseManager, Inventory, LanguageManager, OvhWorkspace, ProviderHome, ReadCache, ShellNavigation, View};
+use Smf\WebUi\Core\{Auth, Csrf, DashboardOverview, DatabaseManager, Inventory, LanguageManager, ProviderHome, ReadCache, ShellNavigation, View};
+use Smf\WebUi\Modules\Ovh\OvhWorkspace;
 use function Smf\WebUi\Core\t;
 
 require dirname(__DIR__) . '/bootstrap.php';

@@ -238,3 +238,21 @@ CREATE TABLE IF NOT EXISTS webui_async_jobs (
     KEY webui_async_jobs_owner (owner, created_at),
     KEY webui_async_jobs_state (state, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Personal/device API tokens (hash only, plaintext shown once at creation).
+CREATE TABLE IF NOT EXISTS webui_api_tokens (
+    id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    name VARCHAR(160) NOT NULL,
+    token_prefix VARCHAR(16) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    scopes_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    last_used_at BIGINT NULL,
+    revoked_at BIGINT NULL,
+    expires_at BIGINT NULL,
+    PRIMARY KEY (id),
+    KEY webui_api_tokens_owner (username, created_at),
+    KEY webui_api_tokens_prefix (token_prefix),
+    KEY webui_api_tokens_hash (token_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

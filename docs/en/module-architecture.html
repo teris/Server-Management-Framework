@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Module architecture (N4)</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="module-architecture.html">Module architecture</a></li>
+<li><a href="../de/module-architecture.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Module architecture</h1><p>Framework Next N4 – slim Core</p></header>
+<section class="section">
+<h2>Goal</h2>
+<p>Provider domain logic moves stepwise from <code>webui/src/Core/*Workspace.php</code> into <code>webui/src/Modules/&lt;provider&gt;/</code>. <code>FrontController</code> stays thin (routing/pipeline). No big-bang – one provider at a time.</p>
+</section>
+<section class="section" id="n4-502">
+<h2>WebUI 5.0.2 – OVH</h2>
+<p><code>OvhWorkspace</code> lives under <code>Modules/ovh/OvhWorkspace.php</code> (<code>Smf\WebUi\Modules\Ovh</code>). The Core path remains as a compatibility alias. Next slices: ProxmoxManagement, IspconfigWorkspace, HostingCloudWorkspace.</p>
+</section>
+</main>
+</body>
+</html>

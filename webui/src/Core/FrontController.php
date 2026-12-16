@@ -41,9 +41,17 @@ final class FrontController
         }
         $usersPath = getenv('SMF_WEBUI_USERS_FILE') ?: $project . '/config/webui-users.json';
         $auth = Auth::fromFile($usersPath, $state);
+        $apiToken = null;
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        if (is_string($authorization) && preg_match('/^Bearer\s+(\S+)/i', $authorization, $bearerMatch) === 1) {
+            $apiToken = (new ApiTokenStore($database))->authenticate($bearerMatch[1]);
+            if ($apiToken !== null && !$auth->bindApiUser($apiToken['username'])) {
+                $apiToken = null;
+            }
+        }
         $sessions = new SessionStore($database);
         try {
-            if ($auth->role() !== null && !$sessions->resume($auth)) {
+            if (!$auth->isApiTokenAuth() && $auth->role() !== null && !$sessions->resume($auth)) {
                 $auth->logout();
                 $_SESSION['notice'] = 'session_ended_notice';
             }
@@ -58,6 +66,28 @@ final class FrontController
         }
         $config = new ConfigManager(getenv('SMF_PROVIDERS_CONFIG') ?: $project . '/config/providers.json', $project . '/config/providers.example.json');
         $routeId = $_GET['route'] ?? '';
+        if (!is_string($routeId)) {
+            $routeId = '';
+        }
+        if (PublicApi::isApiRoute($routeId)) {
+            if (is_string($authorization) && str_starts_with(strtolower($authorization), 'bearer ') && $apiToken === null) {
+                JsonApi::fail('login_required', 401);
+            }
+            $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            $csrfOk = $method === 'GET' || Csrf::valid($_POST['csrf'] ?? null)
+                || Csrf::valid($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            PublicApi::dispatch(
+                PublicApi::path($routeId),
+                $method,
+                $auth,
+                $apiToken,
+                $database,
+                $config,
+                $project,
+                $state,
+                $csrfOk
+            );
+        }
         $submitted = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
         $problem = null;
         $notice = $_SESSION['notice'] ?? null;

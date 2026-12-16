@@ -1,0 +1,10 @@
+{
+  "product_line": "Framework Next",
+  "workspace_folder": "Version 4.0.0",
+  "sdk": "5.0.0",
+  "webui": "5.0.2",
+  "schema": 10,
+  "bump_scheme": "x.y.0 … x.y.9 → x.(y+1).0",
+  "changelog_headers": ["[SDK - <semver>]", "[WebUI - <semver>]"],
+  "notes": "SDK and WebUI versions may diverge. Keep VERSIONS.json, package metadata and WebUiVersion/SdkVersion in sync when bumping."
+}

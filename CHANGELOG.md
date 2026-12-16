@@ -2,6 +2,31 @@
 
 Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei dokumentiert.
 
+## Versionsformat (ab Framework Next / 5.0.0)
+
+- Einträge getrennt nach Produktlinie: `[SDK - x.y.z]` und `[WebUI - x.y.z]`.
+- SDK- und WebUI-Versionen dürfen **voneinander abweichen**.
+- Patch-Schema: `5.0.0` … `5.0.9`, danach `5.1.0` … `5.1.9`, usw. (Quelle der Wahrheit: `VERSIONS.json`).
+- SDK-Bump nur bei Änderungen an `sdk/php`, `sdk/python`, `sdk/rust` oder `sdk/spec` (alle drei Sprachen gemeinsam).
+- WebUI-Bump bei Änderungen unter `webui/`, Deploy der PHP-WebUI, WebUI-Docs/XML und zugehörigem Schema, das die UI betrifft.
+- Historische Einträge vor 5.0.0 behalten die alte Form `[WebUI 4.x.y]`.
+
+## [WebUI - 5.0.1]
+
+- N1 Public API v1: Routen `api/v1/*` (Session oder Bearer `smf_…`), Scopes read/operate/admin, Token-Store (`webui_api_tokens`, Schema **10**), Endpunkte health/providers/inventory/alerts/activity/tokens.
+- OpenAPI `docs/openapi-webui-v1.yaml`, Docs DE/EN; Docker-nginx-Rewrite `/api/…` + `Authorization`-Weitergabe; Contract-Test.
+- [DE](docs/de/public-api.html) / [EN](docs/en/public-api.html).
+
+## [SDK - 5.0.0]
+
+- Framework Next: gemeinsame SDK-SemVer **5.0.0** für PHP (`Smf\Sdk\SdkVersion`), Python (`smf_sdk.__version__`) und Rust (`smf_sdk::VERSION` / `Cargo.toml`).
+- Release-Policy, `VERSIONS.json`, Migrationshinweise 4.x → 5.0 und Changelog-Trennung SDK vs. WebUI.
+- [DE](docs/de/release-policy.html) / [EN](docs/en/release-policy.html) · [migration.md](docs/migration.md#framework-next-5).
+
+## [WebUI - 5.0.0]
+
+- Framework Next: WebUI-SemVer **5.0.0** (`WebUiVersion::VERSION`); Docker-Image-Tags und Docs auf 5.0.0 angeglichen.
+
 ## [WebUI 4.8.2] - 2026-12-16
 
 - Offizielles PHP-WebUI Docker/Compose unter `deploy/php-webui/docker/`: Multi-Target-Dockerfile (php-fpm 8.4 + nginx-Sidecar), Entrypoint ohne Default-Passwort, Volumes für Config/State, Healthchecks, `.dockerignore`, CI-Image-Build ohne Registry-Push.
@@ -12,9 +37,7 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 
 - Versionsbump auf 4.8.1 inkl. W2.10 Analytics (KPI-Alerts, Export-Worker-Status, Layout-Vorlagen) und W2.11 OGP/LE (Detail-Lifecycle, Ablaufkalender, Protokoll-Vergleich certbot/ssh/sentry).
 - [DE Analytics](docs/de/opensearch-analytics-design.html#analytics-4710) / [EN Analytics](docs/en/opensearch-analytics-design.html#analytics-4710) · [DE OGP/LE](docs/de/workspace.html#ogp-le-4711) / [EN OGP/LE](docs/en/workspace.html#ogp-le-4711).
-
 - OGP/LE (W2.11): OGP-Detail mit Instance-URLs und Lifecycle-Confirm; LE-Ablaufkalender inkl. Archivliste, Protokoll-Vergleich certbot/ssh/sentry (aktives Protokoll aus Config); CSRF/Read-only-Nachweise; Raw-API-Link behalten.
-
 - OpenSearch Analytics (W2.10): KPI-Schwellwerte mit Toast und deduplizierter Activity; Export-Liste inkl. Worker/Timer-Hinweis; Layout-Vorlagen je Quelle mit Kopie auf das persönliche Dashboard; compare_previous und Export-Fehlerallowlist unverändert; kein Schema-Drift.
 - [DE](docs/de/opensearch-analytics-design.html#analytics-4710) / [EN](docs/en/opensearch-analytics-design.html#analytics-4710).
 

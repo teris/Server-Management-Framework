@@ -1,6 +1,6 @@
 # Server Management Framework
 
-Aktiver Framework-Stand: **4.0.0**, **WebUI: 4.8.2**. Der separate Ordner **Version 3.2.7** ist ein Backup. Für GitHub gehört der Inhalt von `Version 4.0.0` direkt in die Repository-Wurzel, einschließlich `.github/`.
+Produktlinie **Framework Next**: **SDK 5.0.0**, **WebUI 5.0.2** (Quelle [`VERSIONS.json`](VERSIONS.json)). Release-Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html). Changelog ab 5.0: `[SDK - x.y.z]` / `[WebUI - x.y.z]`.
 
 ![SMF WebUI Overview](Overview.webp)
 
@@ -20,7 +20,6 @@ Dieses Monorepo bündelt drei eigenständige Headless-SDKs und ein modulares Web
 | Portainer | ✓ | ✓ | ✓ | ✓ |
 | Let's Encrypt / Certbot | ✓ | ✓ | ✓ | ✓ |
 
-
 Proxmox-/ISPConfig-Verwaltung und Community-Script-Aufträge: [DE](docs/de/infrastructure-management.html) · [EN](docs/en/infrastructure-management.html). SSH-Zugangsdaten werden je Auftrag neu eingegeben.
 
 ## Konfiguration
@@ -35,7 +34,6 @@ cp config/providers.example.json config/providers.json
 Setze beim gewünschten Provider `enabled` auf `true`, trage seine API-Basis-URL ein und hinterlege die benötigten Zugangsdaten. Ein Wert wie `${SMF_PVE_TOKEN_SECRET}` verweist auf eine Umgebungsvariable des SDK-Prozesses. Beim Docker-Beispiel genügt lokal ein erreichbarer Unix-Socket mit den passenden Berechtigungen. Die Vorlage startet mit allen Providern deaktiviert.
 
 Das [Schema](sdk/spec/providers.schema.json) beschreibt die Konfiguration und das Resultat. Der [Operationskatalog](sdk/spec/operations.json) enthält die Fachmethoden und ihre Endpunkte. [Provider und Protokolle](docs/providers.md) erläutert Authentifizierung, TLS und versionsabhängige Funktionen.
-
 
 Phase 1 des modernen PHP-Dashboards: anpassbare Widgets, echte Zeitreihen, Verbindungen und Raw-/Query-Workbench ohne Node-Build. Anleitung und Grenzen: [DE](docs/de/dashboard-workbench.html) · [EN](docs/en/dashboard-workbench.html).
 
@@ -122,7 +120,7 @@ Für einen eigenständigen Debian-13-LXC mit Nginx und PHP-FPM stehen geprüfte 
 
 ## Docker (PHP-WebUI)
 
-Offizieller PHP-WebUI-Weg neben debian13/`setup.sh`. Compose unter [`deploy/php-webui/docker/`](deploy/php-webui/docker/): **php-fpm 8.4** + **nginx**-Sidecar, Volumes für Config/State, Healthchecks, kein Default-Admin-Passwort. Python- und Rust-SDKs bleiben headless; dieses Image ist nur die PHP-WebUI. Anleitung [DE](docs/de/php-webui-docker.html) · [EN](docs/en/php-webui-docker.html).
+Offizieller PHP-WebUI-Weg neben debian13/`setup.sh`. Compose unter [`deploy/php-webui/docker/`](deploy/php-webui/docker/): **php-fpm 8.4** + **nginx**-Sidecar, Image-Tags `smf-php-webui-*:5.0.2`, Volumes für Config/State, Healthchecks, kein Default-Admin-Passwort. Public API: [DE](docs/de/public-api.html) · [EN](docs/en/public-api.html) · [OpenAPI](docs/openapi-webui-v1.yaml). Python- und Rust-SDKs bleiben headless; dieses Image ist nur die PHP-WebUI. Anleitung [DE](docs/de/php-webui-docker.html) · [EN](docs/en/php-webui-docker.html).
 
 ```sh
 cd deploy/php-webui/docker
@@ -175,7 +173,6 @@ cargo test --locked --manifest-path sdk/rust/Cargo.toml
 Die [Migrationsnotizen](docs/migration.md) ordnen die bisherigen Provider-Anbindungen den neuen SDKs zu und beschreiben den Umstieg von Version 3.11.6.
 
 Apache-2.0. Siehe [LICENSE](LICENSE).
-
 
 Die WebUI bietet lokale Benutzerverwaltung und persönliche Profile (Kontaktdaten, Sprache, Zeitzone, Passwort). Die Startseite lädt Providerdaten im Hintergrund; ein gemeinsamer Lesecache reduziert wiederholte API-Aufrufe. Anleitung: [DE](docs/de/accounts-performance.html) / [EN](docs/en/accounts-performance.html). `SMF_WEBUI_READ_ONLY=0` erlaubt bestätigte Provider-Änderungen.
 

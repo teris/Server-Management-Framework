@@ -43,8 +43,8 @@ docker compose up -d --build
 </code></pre>
 <p>HTTP port: <code>SMF_WEBUI_HTTP_PORT</code> (default 8080) → container port 8080. Healthchecks run <code>php-fpm -t</code> and <code>GET /index.php</code> inside the nginx container.</p>
 <p>Images without Compose:</p>
-<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:4.8.2 .
-docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:4.8.2 .
+<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.0.0 .
+docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.0.0 .
 </code></pre>
 </section>
 
@@ -107,8 +107,8 @@ printf '%s' 'your-secure-password' | docker compose exec -T php \
 </section>
 
 <section class="section" id="docker-482">
-<h2>WebUI 4.8.2</h2>
-<p>First official PHP WebUI Compose package under <code>deploy/php-webui/docker/</code>, including multi-target Dockerfile, entrypoint, healthchecks and a CI image build without registry push.</p>
+<h2>WebUI 4.8.2 / 5.0.0</h2>
+<p>First official PHP WebUI Compose package under <code>deploy/php-webui/docker/</code>, including multi-target Dockerfile, entrypoint, healthchecks and a CI image build without registry push. From Framework Next, image tags follow the WebUI SemVer (currently <code>5.0.0</code>).</p>
 </section>
 </main>
 </body>

@@ -431,6 +431,10 @@
   <overview_auto_stop>Live updates on (30 s)</overview_auto_stop>
   <overview_capacity_limit>Capacity overview shows the first 20 entries for this service.</overview_capacity_limit>
   <login_required>Please sign in again.</login_required>
+  <api_not_found>Unknown API path.</api_not_found>
+  <api_token_invalid>Invalid token name or user.</api_token_invalid>
+  <api_token_scopes_required>At least one valid scope is required.</api_token_scopes_required>
+  <api_token_not_found>Token not found or already revoked.</api_token_not_found>
   <ui_state_invalid>Invalid UI preferences or dashboard layout.</ui_state_invalid>
   <copied>Copied to clipboard.</copied>
   <copy>Copy</copy>

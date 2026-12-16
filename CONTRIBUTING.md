@@ -2,6 +2,15 @@
 
 Änderungen an Provider-Pfaden und -Protokollen brauchen passende Methoden in den drei SDKs und einen Eintrag im [Operationskatalog](sdk/spec/operations.json). Konfigurationsänderungen gehören zusätzlich in das Schema, die Vorlage und die [Provider-Dokumentation](docs/providers.md).
 
+## Versionen und Changelog (Framework Next)
+
+Quelle der Wahrheit: [`VERSIONS.json`](VERSIONS.json). Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html).
+
+- **SDK** und **WebUI** haben getrennte SemVer und dürfen divergieren. Patch-Schema: `5.0.0`…`5.0.9` → `5.1.0`.
+- SDK-Bump: `VERSIONS.json` → `sdk`, `Smf\Sdk\SdkVersion`, `smf_sdk.__version__`, `smf_sdk::VERSION` / `Cargo.toml` – immer PHP+Python+Rust+Spec zusammen.
+- WebUI-Bump: `VERSIONS.json` → `webui`, `WebUiVersion::VERSION`, Docker-Tags falls betroffen.
+- `CHANGELOG.md`: Überschriften `## [SDK - x.y.z]` bzw. `## [WebUI - x.y.z]` (nicht gemischt ohne Kennzeichnung).
+
 ## PHP-Laufzeitmatrix (WebUI)
 
 | Version | Status |

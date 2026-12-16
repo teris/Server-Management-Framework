@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Public API v1</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · API</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="release-policy.html">Release policy</a></li>
+<li><a href="public-api.html">Public API v1</a></li>
+<li><a href="../de/public-api.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Public API v1</h1><p>WebUI 5.0.1 – JSON for clients and automation</p></header>
+
+<section class="section" id="overview">
+<h2>Overview</h2>
+<p>The Public API is additive to the session WebUI. Entry: <code>?route=api/v1/…</code> or under Docker <code>/api/v1/…</code>. OpenAPI: <a href="../openapi-webui-v1.yaml"><code>docs/openapi-webui-v1.yaml</code></a>.</p>
+<p>Responses use the JsonApi envelope <code>{success,data}</code> or <code>{success,code,error}</code>. No secrets in responses (provider auth is omitted/redacted).</p>
+</section>
+
+<section class="section" id="auth">
+<h2>Authentication</h2>
+<ul>
+<li><strong>Session:</strong> Cookie <code>smf_webui</code> after login; mutating calls need CSRF (<code>X-CSRF-Token</code> or form field).</li>
+<li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token plaintext is shown only once at creation; only the hash is stored. Scopes: <code>read</code>, <code>operate</code>, <code>admin</code>.</li>
+</ul>
+<pre><code>POST ?route=api/v1/tokens
+Content-Type: application/json
+X-CSRF-Token: …
+{"name":"laptop","scopes":["read","admin"]}
+</code></pre>
+</section>
+
+<section class="section" id="endpoints">
+<h2>Endpoints</h2>
+<table>
+<thead><tr><th>Method</th><th>Path</th><th>Scope</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>v1/health</code></td><td>optional</td><td>Minimal public; full when authenticated</td></tr>
+<tr><td>GET</td><td><code>v1/providers</code></td><td>read</td><td>Types/instances without secrets</td></tr>
+<tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Summary; <code>refresh=1</code> forces snapshot</td></tr>
+<tr><td>GET</td><td><code>v1/alerts</code></td><td>read</td><td>Metric thresholds</td></tr>
+<tr><td>GET</td><td><code>v1/activity</code></td><td>read</td><td>Activity (own or global with admin)</td></tr>
+<tr><td>GET/POST/DELETE</td><td><code>v1/tokens</code></td><td>admin</td><td>List, create, revoke</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="section" id="schema">
+<h2>Schema</h2>
+<p>Table <code>webui_api_tokens</code> from SQL schema <strong>10</strong>. Migration is idempotent via <code>DatabaseManager</code>.</p>
+</section>
+</main>
+</body>
+</html>

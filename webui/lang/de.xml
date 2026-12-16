@@ -431,6 +431,10 @@
   <overview_auto_stop>Live-Aktualisierung an (30 s)</overview_auto_stop>
   <overview_capacity_limit>Die Kapazitätsübersicht zeigt die ersten 20 Einträge dieses Dienstes.</overview_capacity_limit>
   <login_required>Bitte melde dich erneut an.</login_required>
+  <api_not_found>Unbekannter API-Pfad.</api_not_found>
+  <api_token_invalid>Token-Name oder Benutzer ungültig.</api_token_invalid>
+  <api_token_scopes_required>Mindestens ein gültiger Scope ist erforderlich.</api_token_scopes_required>
+  <api_token_not_found>Token nicht gefunden oder bereits widerrufen.</api_token_not_found>
   <ui_state_invalid>Die UI-Einstellungen oder das Layout sind ungültig.</ui_state_invalid>
   <copied>In die Zwischenablage kopiert.</copied>
   <copy>Kopieren</copy>

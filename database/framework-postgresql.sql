@@ -230,3 +230,20 @@ CREATE TABLE IF NOT EXISTS webui_async_jobs (
 );
 CREATE INDEX IF NOT EXISTS webui_async_jobs_owner ON webui_async_jobs (owner, created_at);
 CREATE INDEX IF NOT EXISTS webui_async_jobs_state ON webui_async_jobs (state, updated_at);
+
+-- Personal/device API tokens (hash only, plaintext shown once at creation).
+CREATE TABLE IF NOT EXISTS webui_api_tokens (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    username VARCHAR(128) NOT NULL,
+    name VARCHAR(160) NOT NULL,
+    token_prefix VARCHAR(16) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    scopes_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    last_used_at BIGINT NULL,
+    revoked_at BIGINT NULL,
+    expires_at BIGINT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_api_tokens_owner ON webui_api_tokens (username, created_at);
+CREATE INDEX IF NOT EXISTS webui_api_tokens_prefix ON webui_api_tokens (token_prefix);
+CREATE INDEX IF NOT EXISTS webui_api_tokens_hash ON webui_api_tokens (token_hash);

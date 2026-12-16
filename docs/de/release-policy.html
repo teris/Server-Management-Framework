@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Versions- und Release-Policy</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="release-policy.html">Release-Policy</a></li>
+<li><a href="../migration.md">Migration</a></li>
+<li><a href="../en/release-policy.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Versions- und Release-Policy</h1><p>Framework Next ab 5.0.0</p></header>
+
+<section class="section" id="decision">
+<h2>Arbeitsordner und Produktlinie</h2>
+<p>Der Quellbaum bleibt vorerst unter dem Ordnernamen <code>Version 4.0.0/</code> (historischer Checkout-Pfad). Die <strong>Produktlinie</strong> heißt Framework Next und startet bei <strong>SDK 5.0.0</strong> und <strong>WebUI 5.0.0</strong>. Für GitHub gehört der Inhalt dieses Ordners weiterhin in die Repository-Wurzel; Tags/Releases beziehen sich auf die SemVer in <code>VERSIONS.json</code>, nicht auf den Ordnernamen. Eine spätere Umbenennung des Ordners ist optional und kein Breaking Change.</p>
+</section>
+
+<section class="section" id="semver">
+<h2>SemVer und Bumps</h2>
+<table>
+<thead><tr><th>Linie</th><th>Quelle</th><th>Wann erhöhen</th></tr></thead>
+<tbody>
+<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust Metadaten</td><td>Änderungen in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code> oder <code>sdk/spec</code> – immer alle drei Sprachen zusammen</td></tr>
+<tr><td>WebUI</td><td><code>VERSIONS.json</code> → <code>webui</code>; <code>WebUiVersion::VERSION</code></td><td>Änderungen unter <code>webui/</code>, PHP-WebUI-Deploy/Docker, UI-Docs/XML, UI-relevantes Schema</td></tr>
+</tbody>
+</table>
+<p>Patch-Schema: <code>5.0.0</code> … <code>5.0.9</code>, danach <code>5.1.0</code> … <code>5.1.9</code>. Breaking SDK-Änderungen nur mit Major (z.&nbsp;B. 6.0.0) und Migrationsnotiz. SDK- und WebUI-Versionen dürfen abweichen.</p>
+</section>
+
+<section class="section" id="changelog">
+<h2>Changelog</h2>
+<p>Neue Einträge in <code>CHANGELOG.md</code> nutzen die Überschriften:</p>
+<pre><code>## [SDK - 5.0.0] - YYYY-MM-DD
+## [WebUI - 5.0.1] - YYYY-MM-DD
+</code></pre>
+<p>Nur-SDK-Arbeit → nur SDK-Abschnitt. Nur-WebUI-Arbeit → nur WebUI-Abschnitt. Gemischte Arbeit → beide Abschnitte mit jeweils eigener Patch-Nummer, falls nötig.</p>
+</section>
+
+<section class="section" id="compat">
+<h2>Kompatibilität 4.x → 5.0</h2>
+<ul>
+<li>Config: Multi-Instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> bleibt; flache Legacy-Einträge bei Bedarf normalisieren (<code>normalize-providers.php</code>).</li>
+<li>SQL-Schema: aktuell Version <strong>9</strong>; Migrationen idempotent über <code>DatabaseManager</code>.</li>
+<li>Deprecations: werden eine Minor-Welle lang dokumentiert; Secrets gehören nie ins Image oder Repo.</li>
+</ul>
+<p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>
+</section>
+
+<section class="section" id="truth">
+<h2>Eine Wahrheit</h2>
+<p><code>VERSIONS.json</code>, README-Kopfzeile, <code>WebUiVersion</code>, SDK-Versionen und Docker-Tags (<code>smf-php-webui-*:5.0.0</code>) müssen nach jedem Bump übereinstimmen. CI kann später auf Drift prüfen (Docs DX / N14).</p>
+</section>
+</main>
+</body>
+</html>

@@ -20,7 +20,7 @@ services:
       target: php
       args:
         PHP_VERSION: ${SMF_PHP_VERSION:-8.4}
-    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-4.8.2}
+    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.0.2}
     restart: unless-stopped
     # Compose loads `.env` next to this file for ${VAR} substitution (see .env.example).
     environment:
@@ -58,7 +58,7 @@ services:
       context: ../../..
       dockerfile: deploy/php-webui/docker/Dockerfile
       target: web
-    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-4.8.2}
+    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.0.2}
     restart: unless-stopped
     depends_on:
       php:

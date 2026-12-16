@@ -53,7 +53,7 @@ final class JsonApi
         if ($code === 'confirmation_required') {
             $status = 400;
         }
-        $known = in_array($code, ['login_required', 'csrf_failed', 'action_forbidden', 'method_unavailable', 'read_only_notice', 'provider_not_found', 'ui_state_invalid', 'request_failed', 'layout_revision_conflict', 'confirmation_required', 'layout_template_missing', 'layout_template_limit'], true);
+        $known = in_array($code, ['login_required', 'csrf_failed', 'action_forbidden', 'method_unavailable', 'read_only_notice', 'provider_not_found', 'ui_state_invalid', 'request_failed', 'layout_revision_conflict', 'confirmation_required', 'layout_template_missing', 'layout_template_limit', 'api_not_found', 'api_token_invalid', 'api_token_scopes_required', 'api_token_not_found', 'database_unavailable'], true);
         self::fail($known ? $code : 'request_failed', $status, $known ? t($code) : View::error($error));
     }
 }

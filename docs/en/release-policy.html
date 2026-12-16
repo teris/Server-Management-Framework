@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Version and release policy</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="release-policy.html">Release policy</a></li>
+<li><a href="../migration.md">Migration</a></li>
+<li><a href="../de/release-policy.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Version and release policy</h1><p>Framework Next from 5.0.0</p></header>
+
+<section class="section" id="decision">
+<h2>Workspace folder and product line</h2>
+<p>The source tree remains under the folder name <code>Version 4.0.0/</code> for now (historical checkout path). The <strong>product line</strong> is Framework Next and starts at <strong>SDK 5.0.0</strong> and <strong>WebUI 5.0.0</strong>. For GitHub, the contents of this folder still belong at the repository root; tags/releases follow SemVer in <code>VERSIONS.json</code>, not the folder name. Renaming the folder later is optional and not a breaking change.</p>
+</section>
+
+<section class="section" id="semver">
+<h2>SemVer and bumps</h2>
+<table>
+<thead><tr><th>Line</th><th>Source</th><th>When to bump</th></tr></thead>
+<tbody>
+<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust metadata</td><td>Changes in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code>, or <code>sdk/spec</code> – always all three languages together</td></tr>
+<tr><td>WebUI</td><td><code>VERSIONS.json</code> → <code>webui</code>; <code>WebUiVersion::VERSION</code></td><td>Changes under <code>webui/</code>, PHP WebUI deploy/Docker, UI docs/XML, UI-related schema</td></tr>
+</tbody>
+</table>
+<p>Patch scheme: <code>5.0.0</code> … <code>5.0.9</code>, then <code>5.1.0</code> … <code>5.1.9</code>. Breaking SDK changes only with a major (e.g. 6.0.0) plus a migration note. SDK and WebUI versions may diverge.</p>
+</section>
+
+<section class="section" id="changelog">
+<h2>Changelog</h2>
+<p>New entries in <code>CHANGELOG.md</code> use:</p>
+<pre><code>## [SDK - 5.0.0] - YYYY-MM-DD
+## [WebUI - 5.0.1] - YYYY-MM-DD
+</code></pre>
+<p>SDK-only work → SDK section only. WebUI-only work → WebUI section only. Mixed work → both sections, each with its own patch number when needed.</p>
+</section>
+
+<section class="section" id="compat">
+<h2>Compatibility 4.x → 5.0</h2>
+<ul>
+<li>Config: multi-instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> remains; normalize flat legacy entries if needed (<code>normalize-providers.php</code>).</li>
+<li>SQL schema: currently version <strong>9</strong>; migrations stay idempotent via <code>DatabaseManager</code>.</li>
+<li>Deprecations: documented for one minor wave; secrets never belong in the image or repo.</li>
+</ul>
+<p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>
+</section>
+
+<section class="section" id="truth">
+<h2>Single source of truth</h2>
+<p><code>VERSIONS.json</code>, the README header, <code>WebUiVersion</code>, SDK versions, and Docker tags (<code>smf-php-webui-*:5.0.0</code>) must match after every bump. CI may later check for drift (Docs DX / N14).</p>
+</section>
+</main>
+</body>
+</html>

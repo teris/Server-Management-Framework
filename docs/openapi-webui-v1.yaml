@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: SMF PHP-WebUI Public API
+  version: 1.0.0
+  description: |
+    Versioned JSON API for health, providers, inventory summaries, alerts, activity and API tokens.
+    Base access via `?route=api/v1/...` or `/api/v1/...` (nginx rewrite).
+    Auth: session cookie **or** `Authorization: Bearer smf_…`.
+    CSRF required for mutating calls when using session auth (header `X-CSRF-Token` or form field).
+servers:
+  - url: /index.php
+    description: Query-string entry (`?route=api/v1/health`)
+paths:
+  /?route=api/v1/health:
+    get:
+      summary: Health
+      security: []
+      responses:
+        '200':
+          description: Minimal public or full authenticated health
+  /?route=api/v1/providers:
+    get:
+      summary: Provider instances (no secrets)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Provider type/instance list
+  /?route=api/v1/inventory:
+    get:
+      summary: Inventory summary cards
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: refresh
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Per-provider summary
+  /?route=api/v1/alerts:
+    get:
+      summary: Metric threshold alerts
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Alert list
+  /?route=api/v1/activity:
+    get:
+      summary: Activity feed
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Activity rows
+  /?route=api/v1/tokens:
+    get:
+      summary: List own API tokens
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Token metadata (no secrets)
+    post:
+      summary: Create API token (plaintext once)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scopes]
+              properties:
+                name:
+                  type: string
+                scopes:
+                  type: array
+                  items:
+                    type: string
+                    enum: [read, operate, admin]
+                expires_at:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Created token including plaintext `token`
+  /?route=api/v1/tokens/{id}:
+    delete:
+      summary: Revoke token
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Revoked
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: smf_
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: smf_webui
