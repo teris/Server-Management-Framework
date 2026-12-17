@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <translations>
   <module_title>__MODULE_LABEL__</module_title>
-  <module_description>New module – replace this description.</module_description>
+  <module_description>New module – replace this description. Writes need CSRF, confirm, and ActionPolicy.</module_description>
 </translations>

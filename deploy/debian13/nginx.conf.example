@@ -10,6 +10,27 @@ server {
     access_log /var/log/nginx/smf-access.log;
     error_log /var/log/nginx/smf-error.log;
 
+    # Static documentation (DE/EN + Swagger). Absent when docs/ was not shipped.
+    location /docs/ {
+        alias SMF_INSTALL_ROOT/current/docs/;
+        index index.html;
+        default_type text/plain;
+        types {
+            text/html                             html htm;
+            text/css                              css;
+            application/javascript                js;
+            application/yaml                      yaml yml;
+            image/png                             png;
+            image/svg+xml                         svg;
+            image/x-icon                          ico;
+            font/woff2                            woff2;
+        }
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header X-Frame-Options DENY always;
+        add_header Content-Security-Policy "default-src 'self'; base-uri 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'" always;
+    }
+
     # SMF uses query-string routes. Unknown filesystem paths must return 404.
     location / {
         try_files $uri $uri/ =404;

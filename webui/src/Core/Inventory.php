@@ -129,7 +129,24 @@ final class Inventory
     {
         $containers = $this->containers('', $runtimeKey);
         $running = count(array_filter($containers, static fn (array $row) => $row['status'] === 'running'));
-        return ['ok' => true, 'containers' => $containers, 'running' => $running, 'stopped' => count($containers) - $running];
+        $paused = count(array_filter($containers, static fn (array $row) => $row['status'] === 'paused'));
+        $instanceId = ConfigLoader::instanceId($runtimeKey);
+        $assets = ['image_count' => 0, 'volume_count' => 0, 'network_count' => 0];
+        try {
+            $assets = DockerResources::inventory($this->registry, $instanceId);
+        } catch (\Throwable) {
+            // Asset counts are optional; container list remains authoritative.
+        }
+        return [
+            'ok' => true,
+            'containers' => $containers,
+            'running' => $running,
+            'paused' => $paused,
+            'stopped' => count($containers) - $running - $paused,
+            'image_count' => (int) ($assets['image_count'] ?? 0),
+            'volume_count' => (int) ($assets['volume_count'] ?? 0),
+            'network_count' => (int) ($assets['network_count'] ?? 0),
+        ];
     }
 
     public function containers(string $environment = '', string $provider = 'portainer'): array
@@ -143,8 +160,9 @@ final class Inventory
 
     private function loadContainers(string $environment, string $provider = 'portainer'): array
     {
-        $instance = $this->registry->get($provider) ?? throw new RuntimeException('provider_not_found');
         $type = ConfigLoader::providerType($provider);
+        $instanceId = ConfigLoader::instanceId($provider);
+        $instance = $this->registry->get($type, $instanceId) ?? throw new RuntimeException('provider_not_found');
         $rows = $type === 'docker'
             ? self::data($instance->listContainers())
             : self::data($instance->listContainers($environment));

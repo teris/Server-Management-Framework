@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Docker Vertiefung</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="docker-deepening.html">Docker</a></li>
+<li><a href="workspace.html">Workspace</a></li>
+<li><a href="../en/docker-deepening.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Docker Provider Deepening</h1><p>WebUI 5.1.2 – N11 · SDK unverändert 5.0.1</p></header>
+
+<section class="section">
+<h2>Scope</h2>
+<p>Bestehende typed SDK-Methoden (<code>list_images</code>/<code>pull_image</code>/<code>delete_images</code>, Volumes, Networks, <code>pause_container</code>/<code>unpause_container</code>) werden im WebUI-Modul sichtbar. Keine neuen Engine-Endpoints, kein Pseudo ohne API.</p>
+</section>
+
+<section class="section">
+<h2>UI</h2>
+<ul>
+<li>Overview-Metriken: Container, Running, Paused, Images, Volumes, Networks</li>
+<li>Tabs Images / Volumes / Networks mit Listen und Confirm-Mutationen</li>
+<li>Container-Detail: Pause / Unpause neben Start/Stop/Restart/Delete</li>
+<li>Instance-Switcher unverändert (<code>?instance=</code>)</li>
+</ul>
+</section>
+
+<section class="section">
+<h2>Sicherheit</h2>
+<p>Schreibaktionen: Rolle <code>operate</code>, CSRF, Confirm, Read-only-Sperre. Builtin-Netzwerke <code>bridge</code>/<code>host</code>/<code>none</code> ohne Delete-Link.</p>
+</section>
+</main>
+</body>
+</html>

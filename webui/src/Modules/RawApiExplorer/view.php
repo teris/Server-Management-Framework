@@ -15,7 +15,7 @@ $highlight = ['php' => 'php', 'python' => 'python', 'rust' => 'rust', 'curl' => 
 ?>
 <div class="page-heading"><div><p class="eyebrow"><?= $t('developer_tools') ?></p><h1><?= $t('raw_api') ?></h1><p class="muted"><?= $t('advanced_hint') ?></p></div></div>
 <p class="alert" role="status"><?= $t('raw_admin_notice') ?></p>
-<nav class="tabs"><a class="active" href="?route=raw"><?= $t('raw_api') ?></a><a href="?route=raw&amp;tab=query"><?= $t('query_assistant') ?></a></nav>
+<nav class="tabs"><a class="active" href="?route=raw"><?= $t('raw_api') ?></a><a href="?route=raw&amp;tab=query"><?= $t('query_assistant') ?></a><?php $docsUrl = \Smf\WebUi\Core\DocsPortal::entryUrl(); if ($docsUrl !== null): ?><a href="<?= $escape($docsUrl) ?>" target="_blank" rel="noopener"><?= $t('documentation') ?></a><?php endif ?></nav>
 <?php if ($error !== null): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
 <div class="workbench-columns"><section class="panel">
 <?php if (!$providerRoutes): ?><p><?= $t('empty_connections') ?></p>

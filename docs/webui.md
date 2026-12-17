@@ -10,11 +10,14 @@ Der Dokumentenstamm ist `webui/public/`. Der HTTP-Einstieg delegiert an `Smf\Web
 
 WebUI läuft auf **PHP 8.3, 8.4 und 8.5** (CI-Matrix in `.github/workflows/security.yml`). **8.6** wird vorbereitet: keine abgekündigten APIs, gleiche Extensions (`curl`, `soap`, `mbstring`, `simplexml`, `dom`, PDO). Details: [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-| Rolle | Provider lesen | Provider-Aktionen schreiben | Raw-API, Einrichtung und Konfiguration |
-| --- | :---: | :---: | :---: |
-| `viewer` | ✓ | | |
-| `operator` | ✓ | ✓ | |
-| `admin` | ✓ | ✓ | ✓ |
+| Rolle | view | operate | analytics | raw | configure | users |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `viewer` | ✓ | | ✓ | | | |
+| `operator` | ✓ | ✓ | ✓ | | | |
+| `admin` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `analytics` | | | ✓ | | | |
+
+Vollständige Matrix inkl. Threat-Model: [DE](de/security.html) / [EN](en/security.html).
 
 `php webui/setup/create-user.php USER ROLE` erstellt oder aktualisiert einen Datensatz mit Passwort-Hash und Rolle. Es liest das Passwort von STDIN. Nutzer und Provider-Konfiguration liegen außerhalb des Webroots. Das Standardverzeichnis `config/` benötigt Schreibzugriff des WebUI-Prozesses für Änderungen durch den Einrichtungsassistenten und Editor. Das WebUI prüft Nutzerdatensätze bei jeder Anfrage, sodass eine Änderung des Passwort-Hashes bestehende Sessions ungültig macht.
 

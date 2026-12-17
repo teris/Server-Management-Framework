@@ -89,3 +89,42 @@ class ISPConfig3(Provider):
 
     def get_website_ssl(self, payload: dict[str, Any]) -> Response:
         return self.rpc("sites_web_domain_get", payload)
+
+    def list_clients(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc("client_get", payload or {"client_id": -1})
+
+    def list_databases(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc("sites_database_get", payload or {})
+
+    def list_mailboxes(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc("mail_user_get", payload or {})
+
+    def get_mail_domain(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("mail_domain_get", payload)
+
+    def create_mail_domain(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("mail_domain_add", payload)
+
+    def update_mail_domain(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("mail_domain_update", payload)
+
+    def delete_mail_domain(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("mail_domain_delete", payload)
+
+    def list_mail_domains(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc("mail_domain_get", payload or {})
+
+    def get_cron(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("sites_cron_get", payload)
+
+    def create_cron(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("sites_cron_add", payload)
+
+    def update_cron(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("sites_cron_update", payload)
+
+    def delete_cron(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("sites_cron_delete", payload)
+
+    def list_crons(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc("sites_cron_get", payload or {})

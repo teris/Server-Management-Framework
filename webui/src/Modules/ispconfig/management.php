@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-use Smf\WebUi\Core\{IspconfigWorkspace, IspconfigCrud, View};
+use Smf\WebUi\Core\{InstanceContext, IspconfigWorkspace, IspconfigCrud, View};
 
 $escape = View::escape(...);
 $h = static fn (string $key, array $parameters = []): string => View::t($key, $parameters, 'ispconfig');
@@ -25,7 +25,9 @@ $table = static function (string $kind, array $rows, string $tableId) use ($esca
 <?php endforeach ?></tbody></table></div>
 <?php };
 ?>
-<div class="page-heading"><div><p class="eyebrow"><?= $h('workspace') ?></p><h1><?= $h('module_title') ?></h1><p class="muted"><?= $h('ic_description') ?></p></div><div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('ispconfig',array_merge(array_intersect_key($_GET,array_flip(['view','entity','id','group','page','search','size','related_from','related_id','related_kind','related_page','related_search','related_size'])),['refresh'=>'1']))) ?>">↻ <?= $h('refresh') ?></a><?php if ($auth->allows('operate')): ?><a class="button" href="<?= $escape(View::url('ispconfig',['view'=>'wizard','kind'=>'website'])) ?>"><?= $h('hc_create_website') ?></a><a class="button secondary" href="<?= $escape(View::url('ispconfig',['view'=>'wizard','kind'=>'dns_zone'])) ?>"><?= $h('hc_create_dns_zone') ?></a><?php endif ?></div></div>
+<div class="page-heading"><div><p class="eyebrow"><?= $h('workspace') ?></p><h1><?= $h('module_title') ?></h1><p class="muted"><?= $h('ic_description') ?></p>
+<?= InstanceContext::switcherHtml('ispconfig', $instanceContext ?? ['instance' => 'default', 'display_name' => '', 'options' => []]) ?>
+</div><div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('ispconfig',array_merge(array_intersect_key($_GET,array_flip(['view','entity','id','group','page','search','size','related_from','related_id','related_kind','related_page','related_search','related_size'])),['refresh'=>'1']))) ?>">↻ <?= $h('refresh') ?></a><?php if ($auth->allows('operate')): ?><a class="button" href="<?= $escape(View::url('ispconfig',['view'=>'wizard','kind'=>'website'])) ?>"><?= $h('hc_create_website') ?></a><a class="button secondary" href="<?= $escape(View::url('ispconfig',['view'=>'wizard','kind'=>'dns_zone'])) ?>"><?= $h('hc_create_dns_zone') ?></a><?php endif ?></div></div>
 <nav class="tabs"><a class="<?= $view === '' ? 'active' : '' ?>" href="?route=ispconfig"><?= $h('overview') ?></a><a class="<?= in_array($view,['resources','detail'],true) && $entity !== 'servers' ? 'active' : '' ?>" href="<?= $escape($listUrl('websites')) ?>"><?= $h('ic_resources') ?></a><a class="<?= $entity === 'servers' ? 'active' : '' ?>" href="<?= $escape($listUrl('servers')) ?>"><?= $h('ic_configuration') ?></a><a class="<?= $view === 'logs' ? 'active' : '' ?>" href="?route=ispconfig&amp;view=logs"><?= $h('ic_logs') ?></a><?php if ($auth->allows('configure')): ?><a href="?route=ispconfig&amp;view=api"><?= $h('api_tools') ?></a><?php endif ?></nav>
 <nav class="isp-resource-nav" aria-label="<?= $h('ic_resources') ?>"><?php foreach (IspconfigWorkspace::ENTITIES as $kind=>$spec): ?><a class="<?= $entity === $kind && $view !== 'logs' ? 'selected' : '' ?>" href="<?= $escape($listUrl($kind)) ?>"><?= $h('ic_entity_'.$kind) ?></a><?php endforeach ?></nav>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $h($error) ?></p><?php endif ?>

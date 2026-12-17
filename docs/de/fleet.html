@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Flotte</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="fleet.html">Flotte</a></li>
+<li><a href="sessions-connections.html">Verbindungen</a></li>
+<li><a href="../en/fleet.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Flotte / Multi-Instance</h1><p>WebUI 5.1.1 – N6</p></header>
+
+<section class="section" id="overview">
+<h2>Vergleichs-Dashboard</h2>
+<p>Route <code>?route=fleet</code> listet alle Instanzen aus <code>providers.json</code> (Runtime-Key <code>type:instance</code>), Anzeigename, Tags, Enable-Status und letzte Verbindungsprüfung. Filter nach Typ und Tag. Klick „Öffnen“ führt zum Modul mit <code>&amp;instance=</code>.</p>
+</section>
+
+<section class="section" id="tags">
+<h2>Tags</h2>
+<p>Tags werden in der WebUI unter Setting <code>instance_tags</code> gespeichert (Slug <code>^[a-z][a-z0-9_-]{0,31}$</code>). Optionales Array <code>tags</code> in der Instanz-Config wird mitgelesen. Kein Schema-Bump.</p>
+</section>
+
+<section class="section" id="bulk">
+<h2>Bulk-Probe</h2>
+<p>Nur sichere Cross-Instance-Aktion: Verbindungsprüfung (wie unter Verbindungen), mit CSRF und Confirm. Keine Start/Stop/Delete über die Flotte.</p>
+</section>
+
+<section class="section" id="switcher">
+<h2>Instance-Switcher</h2>
+<p>Neben Proxmox/Docker/Portainer/OGP/LetsEncrypt auch OVH, ISPConfig und Nextcloud: Switcher setzt <code>?instance=</code> und lädt die Registry per Runtime-Key.</p>
+<p>Card-Keys: Single-Instance behält Typ-ID; Multi-Instance nutzt Runtime-Key (keine Regression).</p>
+</section>
+</main>
+</body>
+</html>

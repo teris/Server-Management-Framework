@@ -24,11 +24,20 @@ final class OvhWorkspace
     ];
     private const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV'];
     private const BULK_MAX_ROWS = 20;
+    private static string $activeInstance = 'default';
+
+    private static function provider(ProviderRegistry $registry): \Smf\Sdk\Providers\Provider
+    {
+        return $registry->get('ovh', self::$activeInstance) ?? throw new RuntimeException('provider_not_found');
+    }
+
 
     public static function show(array $route, Auth $auth, array $catalog, bool $submitted, array $providers, ProviderRegistry $registry, Inventory $inventory, DatabaseManager $database): void
     {
         $providerId = 'ovh';
-        if (!isset($providers[$providerId]) || !$registry->get($providerId)) {
+        $instanceContext = $route['instance_context'] ?? \Smf\WebUi\Core\InstanceContext::resolve('ovh', $registry);
+        self::$activeInstance = (string) ($instanceContext['instance'] ?? 'default');
+        if (!isset($providers[$providerId]) || self::$activeInstance === '' || $registry->get('ovh', self::$activeInstance) === null) {
             throw new RuntimeException('provider_not_found');
         }
         $view = $_GET['view'] ?? 'overview';
@@ -95,8 +104,8 @@ final class OvhWorkspace
 
     public static function snapshot(ProviderRegistry $registry, bool $refresh = false): array
     {
-        return ReadCache::remember('ovh:workspace', static function () use ($registry): array {
-            $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+        return ReadCache::remember('ovh:workspace:' . self::$activeInstance, static function () use ($registry): array {
+            $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
             try {
                 $vps = self::names(Inventory::data($provider->listVps()));
                 $dedicated = self::names(Inventory::data($provider->listDedicated()));
@@ -151,7 +160,7 @@ final class OvhWorkspace
         }
         $ids = array_values(array_filter($ids, static fn ($id): bool => is_string($id) && $id !== ''));
         return ReadCache::remember('ovh:catalog:' . $kind, static function () use ($registry, $kind, $ids): array {
-            $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+            $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
             $rows = [];
             foreach (array_slice($ids, 0, 80) as $id) {
                 if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/D', $id)) {
@@ -208,7 +217,7 @@ final class OvhWorkspace
         if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/D', $service)) {
             throw new RuntimeException('resource_target_invalid');
         }
-        $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+        $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
         $response = $kind === 'vps' ? $provider->getVps($service) : $provider->getDedicated($service);
         $data = Inventory::data($response);
         if (!is_array($data)) {
@@ -440,7 +449,7 @@ final class OvhWorkspace
     public static function ipInventory(ProviderRegistry $registry, bool $refresh = false): array
     {
         return ReadCache::remember('ovh:ip-inventory', static function () use ($registry): array {
-            $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+            $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
             try {
                 $blocks = self::names(Inventory::data($provider->listIps()));
                 $macByService = [];
@@ -594,7 +603,7 @@ final class OvhWorkspace
         if (!DnsTargets::domain($zone)) {
             throw new RuntimeException('resource_target_invalid');
         }
-        $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+        $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
         $ids = Inventory::data($provider->listDnsRecords($zone));
         if (!is_array($ids)) {
             throw new RuntimeException('provider_error');
@@ -622,7 +631,7 @@ final class OvhWorkspace
 
     private static function virtualMacs(ProviderRegistry $registry, string $service): array
     {
-        $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+        $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
         try {
             $rows = Inventory::data($provider->listVirtualMacs($service));
             return is_array($rows) ? array_values(array_filter($rows, 'is_string')) : [];
@@ -633,6 +642,8 @@ final class OvhWorkspace
 
     private static function action(ProviderRegistry $registry, Inventory $inventory, Auth $auth, DatabaseManager $database): void
     {
+        $requested = is_string($_GET['instance'] ?? null) ? (string) $_GET['instance'] : self::$activeInstance;
+        self::$activeInstance = $requested !== '' ? $requested : 'default';
         if (!$auth->allows('operate')) {
             throw new RuntimeException('action_forbidden');
         }
@@ -671,7 +682,7 @@ final class OvhWorkspace
                     throw new RuntimeException('confirmation_required');
                 }
                 unset($_SESSION['ovh_action']);
-                $provider = $registry->get('ovh') ?? throw new RuntimeException('provider_not_found');
+                $provider = self::provider($registry) ?? throw new RuntimeException('provider_not_found');
                 if ($action === 'dns_bulk') {
                     $rows = self::decodeBulkRecords($fields['records']);
                     $results = [];

@@ -86,6 +86,7 @@ assertPerf($local['success'] && $local['data']['ok'] && $local['data']['access']
 assertPerf($local['data']['webui_version'] === WebUiVersion::VERSION, 'health exposes version only');
 assertPerf(!isset($local['data']['providers']), 'health has no provider payloads');
 assertPerf(isset($local['data']['cache']['hits'], $local['data']['cache']['misses']), 'health cache metadata includes hit/miss');
+assertPerf(isset($local['data']['queues']['async_active'], $local['data']['provider_probes']['total']), 'health queues and probe summary');
 assertPerf($local['data']['metrics_retention_days'] === MetricStore::retentionDays(), 'health retention days match MetricStore');
 assertPerf(WebUiHealth::isLocalRequest('127.0.0.1') && WebUiHealth::isLocalRequest('::1') && !WebUiHealth::isLocalRequest('10.77.0.200'), 'health local-only policy');
 
@@ -95,6 +96,7 @@ $closePos = strpos($router, 'session_write_close();', $inventoryPos ?: 0);
 $snapshotPos = strpos($router, '$overview->snapshot', $inventoryPos ?: 0);
 assertPerf($inventoryPos !== false && $closePos !== false && $snapshotPos !== false && $closePos < $snapshotPos, 'inventory releases session lock before provider snapshot');
 assertPerf(str_contains($router, "routeId === 'health'"), 'health route is registered');
+assertPerf(str_contains($router, "routeId === 'metrics-prom'"), 'prometheus metrics route is registered');
 assertPerf(str_contains((string) file_get_contents($project . '/webui/public/index.php'), 'FrontController::run'), 'thin index delegates to FrontController');
 
 foreach (glob($temp . '/read-cache/*/*') ?: [] as $file) {

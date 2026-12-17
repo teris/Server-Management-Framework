@@ -28,6 +28,25 @@ final class Connections
         }
         $history[] = $row;
         $database->saveSetting('connection-history:' . $id, array_values(array_slice($history, -self::HISTORY_LIMIT)));
+        // N10: failed probes feed the notification center (deduped hourly).
+        if ($row['ok'] !== true) {
+            try {
+                $dedupeKey = 'notification_health_dedupe:' . $id;
+                $previous = $database->setting($dedupeKey, null);
+                $now = time();
+                if (!is_array($previous) || !is_int($previous['at'] ?? null) || $now - (int) $previous['at'] >= 3600) {
+                    EventBus::emit($database, 'provider.health', 'system', $id, $id, [
+                        'ok' => false,
+                        'status' => $row['status'],
+                        'error' => $row['error'],
+                        'url' => '?route=connections',
+                    ]);
+                    $database->saveSetting($dedupeKey, ['at' => $now]);
+                }
+            } catch (\Throwable) {
+                // Event/notification tables may be missing mid-migration.
+            }
+        }
     }
 
     public static function clearHealth(DatabaseManager $database, string $id): void

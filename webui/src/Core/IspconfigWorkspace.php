@@ -11,6 +11,8 @@ use Smf\Sdk\Registry\ProviderRegistry;
 /** ISPConfig read models. All calls use the configured public PHP SDK. */
 final class IspconfigWorkspace
 {
+    private static string $activeInstance = 'default';
+
     public const ENTITIES = [
         'websites' => ['method'=>'sites_web_domain_get', 'id'=>'domain_id'],
         'clients' => ['method'=>'client_get_all', 'id'=>'client_id'],
@@ -306,7 +308,9 @@ final class IspconfigWorkspace
     public static function show(array $route, Auth $auth, array $catalog, bool $submitted, array $providers, ProviderRegistry $registry, Inventory $inventory, DatabaseManager $database): void
     {
         if ($submitted) { http_response_code(405); throw new RuntimeException('method_unavailable'); }
-        $provider = $registry->get('ispconfig') ?? throw new RuntimeException('provider_not_found');
+        $instanceContext = $route['instance_context'] ?? InstanceContext::resolve('ispconfig', $registry);
+        self::$activeInstance = (string) ($instanceContext['instance'] ?? 'default');
+        $provider = $registry->get('ispconfig', self::$activeInstance) ?? throw new RuntimeException('provider_not_found');
         $view = $_GET['view'] ?? '';
         $entity = $_GET['entity'] ?? 'websites';
         if (!is_string($view) || !in_array($view, ['', 'resources','detail','configuration','logs'], true) || !is_string($entity) || !isset(self::ENTITIES[$entity])) throw new RuntimeException('ic_invalid_target');

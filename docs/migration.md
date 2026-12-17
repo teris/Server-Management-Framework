@@ -7,7 +7,7 @@ Produktlinie **Framework Next** startet mit **SDK 5.0.0** und **WebUI 5.0.0** (Q
 | Thema | Verhalten 5.0 |
 | --- | --- |
 | Provider-Config | Multi-Instance `providers.<type>.instances.<slug>` (seit WebUI 4.7.0) bleibt Pflichtformat; Runtime-Keys `type:instance`. Flache Altlasten mit `webui/bin/normalize-providers.php` überführen. |
-| SQL-Schema | Aktuell **10** (`webui_api_tokens` seit WebUI 5.0.1); `DatabaseManager::migrate()` idempotent. Kein MongoDB. |
+| SQL-Schema | Aktuell **12** (API-Tokens, Events/Jobs/Outbox, Notifications); `DatabaseManager::migrate()` idempotent. Sync-Test + Retention: [DE](de/schema-governance.html) / [EN](en/schema-governance.html). Kein MongoDB. |
 | SDK | Gemeinsame Version PHP/Python/Rust; Breaking nur mit Major + dieser Datei. Response-Modell unverändert (`success`, `status_code`, `data`, `error`, `raw`). |
 | WebUI | Session-Auth wie bisher; Public API (N1) kommt additiv. Docker unter `deploy/php-webui/docker/` ist offizieller Betriebsweg neben debian13/`setup.sh`. |
 | Changelog | Ab 5.0.0: `[SDK - x.y.z]` bzw. `[WebUI - x.y.z]`; Linien dürfen divergieren. Patch `x.y.0`…`x.y.9` → `x.(y+1).0`. |

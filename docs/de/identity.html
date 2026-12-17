@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Identität (TOTP / OIDC)</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="identity.html">Identität</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="../en/identity.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Identität</h1><p>WebUI 5.0.8 – N2</p></header>
+
+<section class="section" id="flags">
+<h2>Feature-Flags</h2>
+<ul>
+<li><code>auth:totp_enabled</code> (Settings, default aus) – schaltet TOTP-Enroll frei.</li>
+<li><code>auth:oidc_enabled</code> (Settings, default aus) – zusätzlich Env <code>SMF_WEBUI_OIDC_*</code> (HTTPS-Issuer).</li>
+</ul>
+<p>Lokale <code>webui-users.json</code>-Konten bleiben Fallback (Air-Gap). Kein SAML in dieser Welle. Schema bleibt <strong>12</strong> (nur Settings-Keys + User-JSON-Felder).</p>
+</section>
+
+<section class="section" id="totp">
+<h2>TOTP</h2>
+<ol>
+<li>Admin schaltet Feature frei.</li>
+<li>Benutzer richtet TOTP im Profil ein (QR-Code mit Quiet Zone scannen oder manuell), bestätigt einen Code; Recovery-Codes einmalig.</li>
+<li>Login: Passwort → Zwischenschritt <code>?route=login-2fa</code> → Session.</li>
+</ol>
+<p>API-Bearer (<code>smf_…</code>) ohne TOTP. Secrets nie in Activity/Logs.</p>
+</section>
+
+<section class="section" id="oidc">
+<h2>OIDC</h2>
+<p>Authorization-Code-Flow. Redirect <code>?route=oidc-callback</code>. Benutzer muss lokal existieren (Username oder <code>oidc_sub</code>). Optionales Role-Mapping über <code>SMF_WEBUI_OIDC_ROLE_MAP</code> (JSON Group→Rolle).</p>
+</section>
+
+<section class="section" id="tests">
+<h2>Tests</h2>
+<p>Contract: <code>webui/tests/identity_contract.php</code> (TOTP + Mock-IdP via HTTP-Override).</p>
+</section>
+</main>
+</body>
+</html>

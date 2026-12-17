@@ -1,6 +1,6 @@
 # Mitwirken
 
-Änderungen an Provider-Pfaden und -Protokollen brauchen passende Methoden in den drei SDKs und einen Eintrag im [Operationskatalog](sdk/spec/operations.json). Konfigurationsänderungen gehören zusätzlich in das Schema, die Vorlage und die [Provider-Dokumentation](docs/providers.md).
+Änderungen an Provider-Pfaden und -Protokollen brauchen passende Methoden in den drei SDKs und einen Eintrag im [Operationskatalog](sdk/spec/operations.json). Vor dem Push: `python sdk/spec/check_parity.py --strict` (CI-Job `sdk_parity`). Konfigurationsänderungen gehören zusätzlich in das Schema, die Vorlage und die [Provider-Dokumentation](docs/providers.md).
 
 ## Versionen und Changelog (Framework Next)
 
@@ -37,6 +37,32 @@ Vorlage: `webui/src/Modules/_template/` (vom `ModuleLoader` ignoriert). Jedes Mo
 HTTP-Charaktertests: `webui/tests/test_router_characterization.py`. Manifest-Contract: `webui/tests/modules_manifest_contract.php`.
 Provider-Home-Smoke (HTTP): `webui/tests/test_provider_homes.py`. Optional Playwright-Matrix: `webui/browser_tests/test_provider_homes_browser.py`.
 Die PHP-Fixture (`workspace_fixture.py`) schließt `php.log` vor dem Temp-Cleanup – erforderlich für Windows.
+
+## Docs DX (N14)
+
+Portal: [Getting Started](docs/de/getting-started.html) · [Architektur](docs/de/architecture.html) · [Clients](docs/de/clients.html) · [Swagger SDK](docs/de/swagger-sdk.html) · [Swagger WebUI](docs/de/swagger-webui.html) (EN unter `docs/en/`).
+
+- DE/EN-HTML müssen denselben Basename-Satz haben.
+- Nach WebUI-Bump: `VERSIONS.json`, README, `WebUiVersion`, Index-Header, Docker-Tags und Build-Beispiele in `php-webui-docker.html` angleichen.
+- SDK-OpenAPI nach Katalog-Änderung: `python sdk/spec/generate_openapi_sdk.py` (CI: `--check`).
+- Admin-Link „Dokumentation“ erscheint nur, wenn `docs/de/index.html` + `docs/en/index.html` im Release liegen (`DocsPortal`); nginx liefert `/docs/`.
+- CI: `php webui/tests/docs_dx_contract.php` + `docs_portal_contract.php` (auch über `run.php`).
+
+Modul-Scaffold: `php webui/bin/create-module.php --help`.
+
+## Quality Gates (N13)
+
+Dokumentation: [DE](docs/de/quality-gates.html) · [EN](docs/en/quality-gates.html).
+
+| Ebene | Einstieg | CI-Job |
+| --- | --- | --- |
+| Unit / Contract | `php webui/tests/run.php` (inkl. Orphan-Contracts, Budget-Smoke) | `php` |
+| HTTP | `python -m unittest discover -s webui/tests` · Public API: `test_public_api_http.py` | `php`, `performance_smoke` |
+| Browser Smoke | `webui/browser_tests/` (Playwright, Fixtures) | `webui_browser` |
+| SDK-Parität | `python sdk/spec/check_parity.py --strict` | `sdk_parity` |
+| Performance | `performance_budget_smoke.php` (Hit-Quote ≥ 0,5, Health &lt; 250 ms) | `performance_smoke` |
+
+PHP-Matrix nicht absenken. Flaky Keep-Alive am PHP-Built-in-Server: Retry in `workspace_fixture.py` und `test_http.py`.
 
 ## Prüfung
 

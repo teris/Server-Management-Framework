@@ -51,8 +51,8 @@ final class ShellNavigation
         'dns_records'=>'shell_dns_records', 'servers'=>'shell_servers', 'cron'=>'shell_cron',
     ];
     private const GLOBALS = [
-        ''=>'overview', 'profile'=>'my_profile', 'settings'=>'settings', 'connections'=>'connections',
-        'setup'=>'new_connection', 'config'=>'configuration', 'users'=>'user_management', 'raw'=>'developer_tools','playbooks'=>'playbooks_title',
+        ''=>'overview', 'fleet'=>'fleet_title', 'profile'=>'my_profile', 'settings'=>'settings', 'connections'=>'connections',
+        'setup'=>'new_connection', 'config'=>'configuration', 'users'=>'user_management', 'raw'=>'developer_tools','playbooks'=>'playbooks_title','maintenance_window'=>'module_title',
         'providersetup'=>'module_title', 'audit'=>'audit_title',
     ];
 
@@ -145,6 +145,7 @@ final class ShellNavigation
             if(count($crumbs)>2)$title=$providerTitle.' · '.implode(' · ',array_column(array_slice($crumbs,2),'label'));
         }elseif(isset(self::GLOBALS[$route])){
             $allowed=match($route){
+                'fleet'=>$auth->allows('view'),
                 'connections','setup','config','providersetup'=>$auth->allows('configure'),
                 'users'=>$auth->allows('users'),
                 'raw'=>$auth->allows('raw'),
@@ -156,7 +157,7 @@ final class ShellNavigation
             if($route==='audit')$title=t('audit_title');
             if($route!=='')$crumbs[]=['label'=>$title,'url'=>View::url($route)];
             if(isset(self::VIEWS[$view])){$title.=' · '.t(self::VIEWS[$view]);$crumbs[]=['label'=>t(self::VIEWS[$view]),'url'=>null];}
-            if($allowed&&in_array($route,['','profile','settings','connections','users','raw','providersetup','audit'],true)&&$view===''&&!array_diff(array_keys($query),['route','provider','path','mode','target','step','done']))$recent=$route===''?'?':View::url($route);
+            if($allowed&&in_array($route,['','fleet','profile','settings','connections','users','raw','providersetup','audit'],true)&&$view===''&&!array_diff(array_keys($query),['route','provider','path','mode','target','step','done','type','tag','instance']))$recent=$route===''?'?':View::url($route);
         }else{
             $label=t('provider_'.$route);$title=$label!==('provider_'.$route)?$label:t('workspace');$recent=null;
         }

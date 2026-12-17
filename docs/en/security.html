@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Security</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="security.html">Security</a></li>
+<li><a href="identity.html">Identity</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="operations.html">Operations</a></li>
+<li><a href="../de/security.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Security</h1><p>WebUI 5.1.0 – N9 defense in depth</p></header>
+
+<section class="section" id="threat-model">
+<h2>Threat model (short)</h2>
+<p>Assumption: the WebUI is operated by <strong>infrastructure administrators</strong> (admin LAN or jump host). Admins can set provider credentials and run arbitrary API operations — intentional, not a multi-tenant SaaS model.</p>
+<table>
+<thead><tr><th>Attacker / scenario</th><th>Controls</th></tr></thead>
+<tbody>
+<tr><td>Unauthenticated network access</td><td>Login + throttle (10 / 5 min / IP), CSRF on POST, session cookie HttpOnly/SameSite=Strict, CSP, X-Frame-Options, Permissions-Policy</td></tr>
+<tr><td>Stolen session (XSS/MitM)</td><td>CSP without script unsafe-inline; Secure cookie behind TLS; 30 min idle; session revoke in profile; credential digest on password/role change</td></tr>
+<tr><td>Stolen API bearer</td><td>Scopes read/operate/admin; plaintext once; revoke; no TOTP on bearer (device tokens)</td></tr>
+<tr><td>Insider with viewer role</td><td>Permission matrix; read-only default; writes need operate + confirm + CSRF</td></tr>
+<tr><td>Repo / CI leak</td><td>Gitleaks + Composer/pip/cargo audit in CI (<code>security_pass</code>)</td></tr>
+</tbody>
+</table>
+<p>Not a product promise: internet exposure without reverse proxy/TLS, shared hosting with untrusted co-tenants, offensive testing against third-party systems.</p>
+</section>
+
+<section class="section" id="permissions">
+<h2>Permission matrix</h2>
+<p>Source: <code>Auth::permissions()</code>. Plus module/route gates and API scopes.</p>
+<table>
+<thead><tr><th>Role</th><th>view</th><th>operate</th><th>analytics</th><th>raw</th><th>configure</th><th>users</th></tr></thead>
+<tbody>
+<tr><td><code>viewer</code></td><td>✓</td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td><code>operator</code></td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td><code>admin</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td><code>analytics</code></td><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>view</strong> – dashboard/provider reads; inventory; alerts.</li>
+<li><strong>operate</strong> – confirmed writes (when not read-only).</li>
+<li><strong>analytics</strong> – OpenSearch analytics.</li>
+<li><strong>raw</strong> – raw API workbench.</li>
+<li><strong>configure</strong> – connections/wizard/config/audit/webhooks.</li>
+<li><strong>users</strong> – user management.</li>
+</ul>
+<p>Public API scopes: <code>read</code> ≈ view, <code>operate</code> ≈ operate, <code>admin</code> ≈ configure/users/events/jobs/tokens. Session mutations require CSRF; bearer does not.</p>
+</section>
+
+<section class="section" id="hardening">
+<h2>Session &amp; headers (5.1.0)</h2>
+<ul>
+<li>Session: strict mode, cookies only, lifetime 0, 30 min idle, longer SID on PHP ≥ 8.3.</li>
+<li>Login rotates CSRF (<code>Csrf::rotate</code>); pending 2FA keeps CSRF for the form.</li>
+<li>Headers: CSP (nonce), <code>X-Frame-Options: DENY</code>, <code>Permissions-Policy</code> (camera/mic/geo/payment/USB off).</li>
+</ul>
+</section>
+
+<section class="section" id="ci">
+<h2>CI</h2>
+<p>Job <code>security_pass</code> in <code>.github/workflows/security.yml</code>: gitleaks, <code>composer audit</code>, pip-audit, <code>cargo audit</code>. Reporting: <a href="../../SECURITY.md">SECURITY.md</a>.</p>
+</section>
+</main>
+</body>
+</html>

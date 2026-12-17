@@ -262,6 +262,12 @@ impl Ovh<'_> {
             .await
     }
 
+    pub async fn list_dns_zones(&self, query: Option<&Parameters>) -> Response {
+        self.0
+            .request("GET", "/domain/zone", None, query, None)
+            .await
+    }
+
     pub async fn list_dns_records(&self, zone: &str, query: Option<&Parameters>) -> Response {
         self.0
             .request(

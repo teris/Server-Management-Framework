@@ -1,5 +1,7 @@
 # Rust-SDK
 
+Interaktive API-Referenz (alle Provider-Methoden, Klassen, Raw-`request`): [Swagger SDK](de/swagger-sdk.html) · Spec [`openapi-sdk-v1.yaml`](openapi-sdk-v1.yaml). Katalog: [`sdk/spec/operations.json`](../sdk/spec/operations.json).
+
 Binde die Crate über den Pfad `sdk/rust` ein. Die Registry stellt mit `get(id)` Raw-HTTP und RPC bereit. Provider-spezifische Accessoren wie `docker()` oder `proxmox()` stellen zusätzlich Fachmethoden bereit.
 
 ```rust

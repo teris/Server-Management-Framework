@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Fleet</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="fleet.html">Fleet</a></li>
+<li><a href="sessions-connections.html">Connections</a></li>
+<li><a href="../de/fleet.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Fleet / multi-instance</h1><p>WebUI 5.1.1 – N6</p></header>
+
+<section class="section" id="overview">
+<h2>Comparison dashboard</h2>
+<p>Route <code>?route=fleet</code> lists every instance from <code>providers.json</code> (runtime key <code>type:instance</code>), display name, tags, enable state, and last connection probe. Filter by type and tag. “Open” deep-links into the module with <code>&amp;instance=</code>.</p>
+</section>
+
+<section class="section" id="tags">
+<h2>Tags</h2>
+<p>Tags are stored in the WebUI setting <code>instance_tags</code> (slug <code>^[a-z][a-z0-9_-]{0,31}$</code>). An optional <code>tags</code> array on the instance config is merged when present. No schema bump.</p>
+</section>
+
+<section class="section" id="bulk">
+<h2>Bulk probe</h2>
+<p>Only safe cross-instance action: connection probe (same as Connections), with CSRF and confirm. No start/stop/delete across the fleet.</p>
+</section>
+
+<section class="section" id="switcher">
+<h2>Instance switcher</h2>
+<p>In addition to Proxmox/Docker/Portainer/OGP/LetsEncrypt, OVH, ISPConfig, and Nextcloud now set <code>?instance=</code> and resolve the registry by runtime key.</p>
+<p>Card keys: single-instance keeps the type id; multi-instance uses the runtime key (no regression).</p>
+</section>
+</main>
+</body>
+</html>

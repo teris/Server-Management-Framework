@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/bootstrap.php';
 
-use Smf\WebUi\Core\{ActionPolicy, Auth, Csrf, WebUiVersion};
+use Smf\WebUi\Core\{ActionPolicy, Auth, Csrf, Session, WebUiVersion};
 
 function securityCheck(bool $ok, string $why): void
 {
@@ -12,8 +12,14 @@ function securityCheck(bool $ok, string $why): void
     }
 }
 
-securityCheck(WebUiVersion::VERSION === '5.0.2', 'webui version 5.0.2');
+securityCheck(version_compare(WebUiVersion::VERSION, '5.0.9', '>='), 'webui >= 5.0.9');
 securityCheck(ActionPolicy::readOnly() === (getenv('SMF_WEBUI_READ_ONLY') !== '0'), 'readOnly mirrors env');
+
+$perms = Auth::permissions();
+securityCheck(($perms['viewer'] ?? []) === ['view', 'analytics'], 'viewer permissions');
+securityCheck(($perms['operator'] ?? []) === ['view', 'operate', 'analytics'], 'operator permissions');
+securityCheck(($perms['admin'] ?? []) === ['view', 'operate', 'raw', 'configure', 'users', 'analytics'], 'admin permissions');
+securityCheck(($perms['analytics'] ?? []) === ['analytics'], 'analytics permissions');
 
 $state = sys_get_temp_dir() . '/smf-security-' . bin2hex(random_bytes(4));
 mkdir($state, 0700);
@@ -39,6 +45,8 @@ securityCheck($auth->login('bob', 'x', '192.0.2.11') === false, 'login bool wrap
 $_SESSION = ['csrf' => 'fixture-token'];
 securityCheck(Csrf::valid('fixture-token'), 'csrf accepts session token');
 securityCheck(!Csrf::valid('other'), 'csrf rejects mismatch');
+$rotated = Csrf::rotate();
+securityCheck($rotated !== 'fixture-token' && Csrf::valid($rotated) && !Csrf::valid('fixture-token'), 'csrf rotate');
 
 $authBanner = new Auth($users, $state);
 $_SESSION = ['user' => 'alice', 'credential' => Auth::credential($users['alice']), 'last_seen' => time()];
@@ -64,8 +72,24 @@ try {
 putenv('SMF_WEBUI_READ_ONLY');
 $_POST = [];
 
+$_SESSION = ['csrf' => 'pre-login-token'];
+$auth->establishSession('alice', $users['alice'], 'password');
+securityCheck(!Csrf::valid('pre-login-token'), 'login rotates csrf');
+securityCheck(isset($_SESSION['csrf']) && is_string($_SESSION['csrf']) && strlen($_SESSION['csrf']) === 64, 'csrf after login');
+
+$sessionSource = (string) file_get_contents(dirname(__DIR__) . '/src/Core/Session.php');
+securityCheck(str_contains($sessionSource, "session.cookie_lifetime"), 'session cookie lifetime hardening');
+securityCheck(str_contains($sessionSource, 'use_strict_mode'), 'session strict mode');
+
+$fc = (string) file_get_contents(dirname(__DIR__) . '/src/Core/FrontController.php');
+securityCheck(str_contains($fc, 'Permissions-Policy'), 'permissions-policy header');
+securityCheck(str_contains($fc, 'Content-Security-Policy'), 'csp header');
+
 securityCheck(is_file(dirname(__DIR__) . '/src/Core/JsonApi.php'), 'JsonApi helper');
 securityCheck(is_file(dirname(__DIR__) . '/src/Core/Session.php'), 'Session hardening module');
+$project = dirname(__DIR__, 2);
+securityCheck(is_file($project . '/docs/de/security.html') && is_file($project . '/docs/en/security.html'), 'security docs');
+securityCheck(str_contains((string) file_get_contents($project . '/.github/workflows/security.yml'), 'security_pass'), 'ci security_pass job');
 
 foreach (['de', 'en'] as $language) {
     \Smf\WebUi\Core\LanguageManager::getInstance()->setLanguage($language);

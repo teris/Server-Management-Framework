@@ -12,7 +12,7 @@ function leWizardCheck(bool $ok, string $why): void
     }
 }
 
-leWizardCheck(WebUiVersion::VERSION === '5.0.2', 'webui version 5.0.2');
+leWizardCheck(version_compare(WebUiVersion::VERSION, '5.0.0', '>='), 'webui >= 5.0.0');
 
 $fieldsFor = new ReflectionMethod(ConnectionWizard::class, 'fieldsFor');
 $fieldsFor->setAccessible(true);

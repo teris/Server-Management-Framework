@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
-use Smf\WebUi\Core\{NextcloudWorkspace,View};
+use Smf\WebUi\Core\{InstanceContext,NextcloudWorkspace,View};
 $escape=View::escape(...);$h=static fn(string $key,array $args=[]):string=>View::t($key,$args,'nextcloud');
 $active=in_array($view,['user','users'],true)?'users':(in_array($view,['group','groups'],true)?'groups':($view==='apps'?'apps':'overview'));
 $args=['view'=>$view]+($id!==''?['id'=>$id]:[]);
 ?>
-<div class="page-heading"><div><p class="eyebrow"><?= $h('workspace') ?></p><h1><?= $h('module_title') ?></h1><p class="muted"><?= $h('nc_workspace_description') ?></p></div><div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('nextcloud',$args+['refresh'=>'1','offset'=>$offset,'search'=>$search])) ?>">↻ <?= $h('refresh') ?></a></div></div>
+<div class="page-heading"><div><p class="eyebrow"><?= $h('workspace') ?></p><h1><?= $h('module_title') ?></h1><p class="muted"><?= $h('nc_workspace_description') ?></p>
+<?= InstanceContext::switcherHtml('nextcloud', $instanceContext ?? ['instance' => 'default', 'display_name' => '', 'options' => []]) ?>
+</div><div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('nextcloud',$args+['refresh'=>'1','offset'=>$offset,'search'=>$search])) ?>">↻ <?= $h('refresh') ?></a></div></div>
 <nav class="tabs" aria-label="<?= $h('nc_navigation') ?>"><?php foreach(['overview','users','groups','apps'] as $tab): ?><a href="<?= $escape(View::url('nextcloud',['view'=>$tab])) ?>" class="<?= $active===$tab?'active':'' ?>" <?= $active===$tab?'aria-current="page"':'' ?>><?= $h('nc_tab_'.$tab) ?></a><?php endforeach ?><?php if($auth->allows('configure')): ?><a href="?route=nextcloud&amp;view=api"><?= $h('api_tools') ?></a><?php endif ?></nav>
 <?php if($auth->allows('operate')): ?><div class="form-actions"><?php foreach(['user','group','membership'] as $kind): ?><a class="button secondary" href="<?= $escape(View::url('nextcloud',['view'=>'wizard','kind'=>$kind])) ?>"><?= $h('hc_create_'.$kind) ?></a><?php endforeach ?></div><?php endif ?>
 <?php if(!$state['ok']): ?><section class="panel"><p role="alert" class="alert error"><?= $h($state['error']??'nc_connection_failed') ?></p><p class="muted"><?= $h('nc_scope_help') ?></p></section>

@@ -50,6 +50,21 @@ export SMF_PROVIDERS_CONFIG="${PROVIDERS}"
 export SMF_WEBUI_USERS_FILE="${USERS}"
 export SMF_WEBUI_DB_DSN="${SMF_WEBUI_DB_DSN:-sqlite:${STATE_DIR}/webui.sqlite3}"
 
+# Schema migrate before workers accept traffic (same contract as setup.sh first-request migrate).
+if [ "${SMF_WEBUI_MIGRATE_ON_START:-1}" = "1" ]; then
+    if [ "$(id -u)" = "0" ]; then
+        su -s /bin/sh -c "php '${INSTALL_ROOT}/webui/bin/migrate.php'" www-data || {
+            echo "smf-entrypoint: migrate failed" >&2
+            exit 1
+        }
+    else
+        php "${INSTALL_ROOT}/webui/bin/migrate.php" || {
+            echo "smf-entrypoint: migrate failed" >&2
+            exit 1
+        }
+    fi
+fi
+
 if [ "$#" -eq 0 ]; then
     set -- php-fpm -F
 fi

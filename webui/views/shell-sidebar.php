@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Smf\WebUi\Core\{Favorites, Icons, UiState, View, WebUiVersion};
+use Smf\WebUi\Core\{DocsPortal, Favorites, Icons, UiState, View, WebUiVersion};
 use function Smf\WebUi\Core\t;
 $mainProviders=['ispconfig','nextcloud','opensearch','portainer','proxmox'];
 $analyticsOnly=$auth->role()==='analytics';
@@ -27,7 +27,7 @@ $brandHref=$analyticsOnly?'?route=opensearch':'?';
 <?php endforeach ?></nav>
 <?php endif ?>
 <nav aria-label="<?= $tr('navigation') ?>" data-nav-providers><p class="nav-section nav-label"><?= $tr($analyticsOnly?'shell_analytics':'infrastructure') ?></p>
-<?php if($auth->allows('view'))$nav('?',t('overview'),'grid',$routeId===''); ?>
+<?php if($auth->allows('view')){$nav('?',t('overview'),'grid',$routeId==='');$nav('?route=fleet',t('fleet_title'),'server',$routeId==='fleet');} ?>
 <?php foreach($orderedProviders as $id):
     if(!isset($providers[$id]))continue;
     $module=$providers[$id];
@@ -48,11 +48,28 @@ $brandHref=$analyticsOnly?'?route=opensearch':'?';
 <?php endif ?>
 </div>
 <?php endforeach ?>
-<?php if($auth->allows('configure')||$auth->allows('users')||isset($modules['playbooks'])): ?><div class="nav-divider"></div><?php endif ?>
+<?php
+$extensionNav = [];
+if ($auth->role() !== null) {
+    $extensionNav = \Smf\WebUi\Core\ExtensionRegistry::enabledNavItems(dirname(__DIR__) . '/src/Modules', $database, $auth);
+}
+$hasExtraNav = $auth->allows('configure') || $auth->allows('users') || isset($modules['playbooks']) || $extensionNav !== [];
+?>
+<?php if($hasExtraNav): ?><div class="nav-divider"></div><?php endif ?>
 <?php if($auth->allows('configure')){$nav('?route=connections',t('connections'),'link',in_array($routeId,['connections','setup','config'],true));$nav('?route=providersetup',t('module_title',module:'providersetup'),'server',$routeId==='providersetup');} ?>
 <?php if($auth->role()==='admin')$nav('?route=audit',t('audit_title'),'grid',$routeId==='audit'); ?>
 <?php if($auth->allows('users'))$nav('?route=users',t('user_management'),'users',$routeId==='users'); ?>
 <?php if(isset($modules['playbooks']))$nav('?route=playbooks',t('module_title',module:'playbooks'),'grid',$routeId==='playbooks'); ?>
-</nav></div><div class="sidebar-bottom"><nav aria-label="<?= $tr('account') ?>"><?php $nav('?route=profile',t('my_profile'),'user',$routeId==='profile');$nav('?route=settings',t('settings'),'settings',$routeId==='settings');if($auth->allows('raw'))$nav('?route=raw',t('developer_tools'),'code',$routeId==='raw'); ?></nav>
+<?php foreach($extensionNav as $extNav):
+    if ($extNav['id'] === 'playbooks') {
+        continue;
+    }
+    $extLabel = t('module_title', module: $extNav['id']);
+    if ($extLabel === 'module_title') {
+        $extLabel = $extNav['label'];
+    }
+    $nav($extNav['url'], $extLabel, $extNav['icon'], $routeId === $extNav['id']);
+endforeach ?>
+</nav></div><div class="sidebar-bottom"><nav aria-label="<?= $tr('account') ?>"><?php $nav('?route=profile',t('my_profile'),'user',$routeId==='profile');$nav('?route=settings',t('settings'),'settings',$routeId==='settings');if($auth->allows('raw')){$nav('?route=raw',t('developer_tools'),'code',$routeId==='raw');$docsUrl=DocsPortal::entryUrl();if($docsUrl!==null){$nav($docsUrl,t('documentation'),'help',false);}} ?></nav>
 <div class="sidebar-footer"><span class="avatar"><?= $escape(strtoupper(substr($auth->username(),0,1))) ?></span><div class="nav-label"><strong><a href="?route=profile"><?= $escape(($account['display_name']??'')?:$auth->username()) ?></a></strong><small><?= $tr($auth->role()) ?></small></div></div></div></aside>
 <button class="sidebar-backdrop" type="button" data-sidebar-close tabindex="-1" aria-hidden="true" aria-label="<?= $tr('close') ?>" hidden></button>

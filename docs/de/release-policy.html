@@ -26,7 +26,7 @@
 <table>
 <thead><tr><th>Linie</th><th>Quelle</th><th>Wann erhöhen</th></tr></thead>
 <tbody>
-<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust Metadaten</td><td>Änderungen in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code> oder <code>sdk/spec</code> – immer alle drei Sprachen zusammen</td></tr>
+<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust Metadaten</td><td>Änderungen in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code> oder <code>sdk/spec</code> – immer alle drei Sprachen zusammen; vor Merge <code>python sdk/spec/check_parity.py --strict</code> (CI <code>sdk_parity</code>)</td></tr>
 <tr><td>WebUI</td><td><code>VERSIONS.json</code> → <code>webui</code>; <code>WebUiVersion::VERSION</code></td><td>Änderungen unter <code>webui/</code>, PHP-WebUI-Deploy/Docker, UI-Docs/XML, UI-relevantes Schema</td></tr>
 </tbody>
 </table>
@@ -46,7 +46,7 @@
 <h2>Kompatibilität 4.x → 5.0</h2>
 <ul>
 <li>Config: Multi-Instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> bleibt; flache Legacy-Einträge bei Bedarf normalisieren (<code>normalize-providers.php</code>).</li>
-<li>SQL-Schema: aktuell Version <strong>9</strong>; Migrationen idempotent über <code>DatabaseManager</code>.</li>
+<li>SQL-Schema: aktuell Version <strong>10</strong>; Migrationen idempotent über <code>DatabaseManager</code>.</li>
 <li>Deprecations: werden eine Minor-Welle lang dokumentiert; Secrets gehören nie ins Image oder Repo.</li>
 </ul>
 <p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>
@@ -54,7 +54,7 @@
 
 <section class="section" id="truth">
 <h2>Eine Wahrheit</h2>
-<p><code>VERSIONS.json</code>, README-Kopfzeile, <code>WebUiVersion</code>, SDK-Versionen und Docker-Tags (<code>smf-php-webui-*:5.0.0</code>) müssen nach jedem Bump übereinstimmen. CI kann später auf Drift prüfen (Docs DX / N14).</p>
+<p><code>VERSIONS.json</code>, README-Kopfzeile, <code>WebUiVersion</code>, SDK-Versionen und Docker-Tags (<code>smf-php-webui-*:&lt;webui&gt;</code>) müssen nach jedem Bump übereinstimmen. CI prüft Drift über <code>webui/tests/docs_dx_contract.php</code> (DE/EN-HTML-Parität, Index-Versionen, Docker-Build-Tags, Portal-Seiten).</p>
 </section>
 </main>
 </body>

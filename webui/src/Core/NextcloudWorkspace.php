@@ -9,6 +9,8 @@ use Smf\Sdk\Registry\ProviderRegistry;
 /** Scope-specific, allowlisted read models; every request uses SDK Nextcloud. */
 final class NextcloudWorkspace
 {
+    private static string $activeInstance = 'default';
+
     public const PAGE_SIZE=25;
     public static function identifier(mixed $id): bool
     {
@@ -46,7 +48,7 @@ final class NextcloudWorkspace
     }
     public static function load(ProviderRegistry $registry,string $view,int $offset=0,string $search='',string $id=''): array
     {
-        $provider=$registry->get('nextcloud')??throw new RuntimeException('provider_not_found');
+        $provider=$registry->get('nextcloud', self::$activeInstance)??throw new RuntimeException('provider_not_found');
         $key='nextcloud:workspace-v1:'.hash('sha256',json_encode([$view,$view==='group'?0:$offset,$view==='group'?'':$search,$id],JSON_THROW_ON_ERROR));
         return ReadCache::remember($key,static function()use($view,$offset,$search,$id,$provider):array{
             $list=static fn(string $kind,int $limit,int $start,string $query):array=>self::read($kind,static fn()=>$kind==='users'?$provider->listUsers(['limit'=>$limit,'offset'=>$start,'search'=>$query]):$provider->listGroups(['limit'=>$limit,'offset'=>$start,'search'=>$query]),static fn(array $data):array=>['ids'=>self::identifiers($data,$kind)]);
@@ -70,7 +72,9 @@ final class NextcloudWorkspace
     }
     public static function show(array $route,Auth $auth,array $catalog,bool $submitted,array $providers,ProviderRegistry $registry,Inventory $inventory,DatabaseManager $database): void
     {
-        if(!$registry->get('nextcloud')){http_response_code(404);throw new RuntimeException('provider_not_found');}
+        $instanceContext = $route['instance_context'] ?? InstanceContext::resolve('nextcloud', $registry);
+        self::$activeInstance = (string) ($instanceContext['instance'] ?? 'default');
+        if(!$registry->get('nextcloud', self::$activeInstance)){http_response_code(404);throw new RuntimeException('provider_not_found');}
         if(!$auth->allows('view')){http_response_code(403);throw new RuntimeException('action_forbidden');}
         $view=$_GET['view']??'';
         if(!is_string($view)||!in_array($view,['','overview','users','groups','user','group','apps','action'],true)){http_response_code(400);throw new RuntimeException('nc_view_invalid');}
@@ -94,7 +98,7 @@ final class NextcloudWorkspace
 
     public static function loadApps(ProviderRegistry $registry,string $search=''): array
     {
-        $provider=$registry->get('nextcloud')??throw new RuntimeException('provider_not_found');
+        $provider=$registry->get('nextcloud', self::$activeInstance)??throw new RuntimeException('provider_not_found');
         return ReadCache::remember('nextcloud:apps-v1:'.hash('sha256',$search),static function()use($provider,$search):array{
             $apps=self::read('apps',static fn()=>$provider->getAppsStatus(),static function(array $data)use($search):array{
                 $ids=self::identifiers($data,'apps');
@@ -128,7 +132,7 @@ final class NextcloudWorkspace
                     throw new RuntimeException('draft_expired');
                 }
                 unset($_SESSION['nc_action']);
-                $provider=$registry->get('nextcloud')??throw new RuntimeException('provider_not_found');
+                $provider=$registry->get('nextcloud', self::$activeInstance)??throw new RuntimeException('provider_not_found');
                 $response=match($action){
                     'enable_user'=>$provider->enableUser($id),
                     'disable_user'=>$provider->disableUser($id),

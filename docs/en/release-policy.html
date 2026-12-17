@@ -26,7 +26,7 @@
 <table>
 <thead><tr><th>Line</th><th>Source</th><th>When to bump</th></tr></thead>
 <tbody>
-<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust metadata</td><td>Changes in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code>, or <code>sdk/spec</code> – always all three languages together</td></tr>
+<tr><td>SDK</td><td><code>VERSIONS.json</code> → <code>sdk</code>; PHP/Python/Rust metadata</td><td>Changes in <code>sdk/php</code>, <code>sdk/python</code>, <code>sdk/rust</code>, or <code>sdk/spec</code> – always all three languages together; before merge run <code>python sdk/spec/check_parity.py --strict</code> (CI <code>sdk_parity</code>)</td></tr>
 <tr><td>WebUI</td><td><code>VERSIONS.json</code> → <code>webui</code>; <code>WebUiVersion::VERSION</code></td><td>Changes under <code>webui/</code>, PHP WebUI deploy/Docker, UI docs/XML, UI-related schema</td></tr>
 </tbody>
 </table>
@@ -46,7 +46,7 @@
 <h2>Compatibility 4.x → 5.0</h2>
 <ul>
 <li>Config: multi-instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> remains; normalize flat legacy entries if needed (<code>normalize-providers.php</code>).</li>
-<li>SQL schema: currently version <strong>9</strong>; migrations stay idempotent via <code>DatabaseManager</code>.</li>
+<li>SQL schema: currently version <strong>10</strong>; migrations stay idempotent via <code>DatabaseManager</code>.</li>
 <li>Deprecations: documented for one minor wave; secrets never belong in the image or repo.</li>
 </ul>
 <p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>
@@ -54,7 +54,7 @@
 
 <section class="section" id="truth">
 <h2>Single source of truth</h2>
-<p><code>VERSIONS.json</code>, the README header, <code>WebUiVersion</code>, SDK versions, and Docker tags (<code>smf-php-webui-*:5.0.0</code>) must match after every bump. CI may later check for drift (Docs DX / N14).</p>
+<p><code>VERSIONS.json</code>, the README header, <code>WebUiVersion</code>, SDK versions, and Docker tags (<code>smf-php-webui-*:&lt;webui&gt;</code>) must match after every bump. CI checks drift via <code>webui/tests/docs_dx_contract.php</code> (DE/EN HTML parity, index versions, Docker build tags, portal pages).</p>
 </section>
 </main>
 </body>

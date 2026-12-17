@@ -11,6 +11,7 @@
   <activity>Aktivitätsverlauf</activity>
   <settings>Einstellungen</settings>
   <developer_tools>Entwicklerwerkzeuge</developer_tools>
+  <documentation>Dokumentation</documentation>
   <api_tools>API-Werkzeuge</api_tools>
   <raw_api>Raw-API-Konsole</raw_api>
   <configuration>Erweiterte Konfiguration</configuration>
@@ -87,6 +88,27 @@
   <servers>Server</servers>
   <guests>VMs und LXC</guests>
   <containers>Container</containers>
+  <images>Images</images>
+  <volumes>Volumes</volumes>
+  <networks>Netzwerke</networks>
+  <paused>Pausiert</paused>
+  <pause>Pausieren</pause>
+  <unpause>Fortsetzen</unpause>
+  <size>Größe</size>
+  <create_volume>Volume anlegen</create_volume>
+  <create_network>Netzwerk anlegen</create_network>
+  <pull_image_action>Image pullen</pull_image_action>
+  <docker_image_tags>Tags</docker_image_tags>
+  <docker_driver>Treiber</docker_driver>
+  <docker_mountpoint>Mountpoint</docker_mountpoint>
+  <docker_scope>Scope</docker_scope>
+  <docker_asset_form_help>Werte prüfen und anschließend mit CSRF und Bestätigung ausführen.</docker_asset_form_help>
+  <docker_image_ref>Image (Repository)</docker_image_ref>
+  <docker_image_tag>Tag (optional)</docker_image_tag>
+  <docker_network_driver>Netzwerk-Treiber</docker_network_driver>
+  <delete_image>Image löschen</delete_image>
+  <delete_volume>Volume löschen</delete_volume>
+  <delete_network>Netzwerk löschen</delete_network>
   <environments>Umgebungen</environments>
   <stacks>Stacks</stacks>
   <nodes>Nodes</nodes>
@@ -435,6 +457,20 @@
   <api_token_invalid>Token-Name oder Benutzer ungültig.</api_token_invalid>
   <api_token_scopes_required>Mindestens ein gültiger Scope ist erforderlich.</api_token_scopes_required>
   <api_token_not_found>Token nicht gefunden oder bereits widerrufen.</api_token_not_found>
+  <api_tokens_title>API-Tokens</api_tokens_title>
+  <api_tokens_help>Persönliche Bearer-Tokens (`smf_…`) für native Clients und Automationen. Klartext nur einmal bei Erstellung. Für den Monitoring-Companion reicht Scope `read`.</api_tokens_help>
+  <api_tokens_empty>Noch keine aktiven Tokens.</api_tokens_empty>
+  <api_tokens_no_scopes>Keine berechtigten Scopes für dieses Konto.</api_tokens_no_scopes>
+  <api_token_name>Bezeichnung</api_token_name>
+  <api_token_prefix>Präfix</api_token_prefix>
+  <api_token_scopes>Scopes</api_token_scopes>
+  <api_token_create>Token erzeugen</api_token_create>
+  <api_token_revoke>Widerrufen</api_token_revoke>
+  <api_token_confirm_create>Token erzeugen und Klartext einmalig anzeigen.</api_token_confirm_create>
+  <api_token_confirm_revoke>Dieses Token unwiderruflich widerrufen.</api_token_confirm_revoke>
+  <api_token_created_once>Token erzeugt. Klartext jetzt kopieren — er wird nicht erneut angezeigt.</api_token_created_once>
+  <api_token_copy_hint>Im Monitoring-Client unter Companion als Bearer-Token hinterlegen.</api_token_copy_hint>
+  <api_token_revoked_notice>API-Token widerrufen.</api_token_revoked_notice>
   <ui_state_invalid>Die UI-Einstellungen oder das Layout sind ungültig.</ui_state_invalid>
   <copied>In die Zwischenablage kopiert.</copied>
   <copy>Kopieren</copy>
@@ -578,7 +614,28 @@
   <favorites_limit>Maximale Anzahl Favoriten erreicht.</favorites_limit>
   <filter>Filtern</filter>
   <audit_title>Audit &amp; Jobs</audit_title>
-  <audit_description>Schreibende WebUI-Aktionen und asynchrone Aufgaben mit strikter Geheimnis-Redaction.</audit_description>
+  <audit_description>Schreibende WebUI-Aktionen, Events, Webhooks und asynchrone Aufgaben mit strikter Geheimnis-Redaction.</audit_description>
+  <audit_tab_events>Events</audit_tab_events>
+  <audit_tab_webhooks>Webhooks</audit_tab_webhooks>
+  <event_type>Event-Typ</event_type>
+  <events_outbox_summary>Outbox: {pending} wartend · {delivered} zugestellt · {failed} fehlgeschlagen · {dead} tot</events_outbox_summary>
+  <events_redaction_notice>Event-Payloads sind redigiert; Secrets und Klartext-Credentials werden nicht gespeichert.</events_redaction_notice>
+  <webhook_create_title>Webhook anlegen</webhook_create_title>
+  <webhook_create>Webhook speichern</webhook_create>
+  <webhook_url>Ziel-URL (HTTPS)</webhook_url>
+  <webhook_event_filter>Event-Filter (Komma, optional, z. B. activity.*,webhook.test)</webhook_event_filter>
+  <webhook_https_only>Nur HTTPS-URLs. Signatur: Header X-SMF-Signature (HMAC-SHA256 über timestamp.body).</webhook_https_only>
+  <webhook_secret_prefix>Secret-Präfix</webhook_secret_prefix>
+  <webhook_secret_once>Secret nur jetzt sichtbar – bitte sicher speichern:</webhook_secret_once>
+  <webhook_created_notice>Webhook angelegt.</webhook_created_notice>
+  <webhook_test>Test senden</webhook_test>
+  <webhook_test_queued>Test-Event in die Outbox gestellt.</webhook_test_queued>
+  <webhook_enable>Aktivieren</webhook_enable>
+  <webhook_disable>Deaktivieren</webhook_disable>
+  <webhook_url_https_required>Webhook-URL muss mit https:// beginnen.</webhook_url_https_required>
+  <job_enqueue_demo>Demo-Job einreihen</job_enqueue_demo>
+  <job_enqueued_notice>Job in die Queue gestellt.</job_enqueued_notice>
+  <job_worker_hint>Verarbeitung: php webui/bin/event-worker.php (Timer unter deploy/debian13/).</job_worker_hint>
   <audit_tab_log>Audit-Log</audit_tab_log>
   <audit_tab_jobs>Job-Historie</audit_tab_jobs>
   <audit_export_csv>CSV exportieren</audit_export_csv>
@@ -1020,10 +1077,30 @@
   <cache_cleared>Lesecache geleert.</cache_cleared>
   <cache_clear_status>Provider {provider}: {removed} Einträge entfernt, {remaining} verbleiben.</cache_clear_status>
   <health_local_only>Health-JSON ist nur von localhost erreichbar.</health_local_only>
+  <metrics_prom_local_only>Prometheus-Metriken sind nur von localhost erreichbar.</metrics_prom_local_only>
   <configuration_json_line>JSON-Syntaxfehler nahe Zeile {line}. Nichts wurde gespeichert; der Editor zeigt den gespeicherten Stand.</configuration_json_line>
   <configuration_mask_unknown>Ein maskierter Wert hat an dieser Stelle keinen gespeicherten Ursprung. Gib einen neuen Wert ein oder entferne das Feld.</configuration_mask_unknown>
   <display_name>Anzeigename</display_name>
   <instance>Instanz</instance>
+  <fleet_title>Flotte</fleet_title>
+  <fleet_description>Vergleich aller Provider-Instanzen: Zustand, letzte Prüfung, Tags. Bulk-Probe prüft nur die Verbindung (keine Start/Stop-Aktionen).</fleet_description>
+  <fleet_all_types>Alle Typen</fleet_all_types>
+  <fleet_all_tags>Alle Tags</fleet_all_tags>
+  <fleet_tag>Tag</fleet_tag>
+  <fleet_filter>Filtern</fleet_filter>
+  <fleet_empty>Keine Instanzen</fleet_empty>
+  <fleet_empty_hint>Lege unter Verbindungen Provider-Instanzen an.</fleet_empty_hint>
+  <fleet_instances>Instanzen</fleet_instances>
+  <fleet_select>Auswahl</fleet_select>
+  <fleet_probe>Prüfung</fleet_probe>
+  <fleet_bulk_probe>Ausgewählte prüfen</fleet_bulk_probe>
+  <fleet_probe_confirm>Verbindungsprüfung für die Auswahl ausführen?</fleet_probe_confirm>
+  <fleet_probe_summary>Probe: {ok} OK, {fail} Fehler, {skipped} übersprungen.</fleet_probe_summary>
+  <fleet_open>Öffnen</fleet_open>
+  <fleet_edit_tags>Tags bearbeiten</fleet_edit_tags>
+  <fleet_tags_help>Kommagetrennte Tags (z. B. prod, staging). Werden in der WebUI gespeichert; optionale tags in providers.json werden mitgelesen.</fleet_tags_help>
+  <fleet_tags_input>Tags</fleet_tags_input>
+  <fleet_enabled_offline>Aktiv, nicht geladen</fleet_enabled_offline>
   <instance_id>Instanz-ID</instance_id>
   <instance_id_help>Kurzname (Slug): klein, a–z, 0–9, Bindestrich; nach dem Anlegen unveränderlich. Umbenennen nur über den Anzeigenamen.</instance_id_help>
   <instance_id_invalid>Ungültige Instanz-ID (Slug: a–z, 0–9, Bindestrich, max. 32 Zeichen).</instance_id_invalid>
@@ -1138,6 +1215,12 @@
   <optional_modules>Optionale Module</optional_modules>
   <playbooks_title>Playbooks</playbooks_title>
   <playbooks_activation_help>Standardmäßig deaktiviertes Modul für einzeln bestätigte Abläufe über mehrere Dienste. Anbieter werden dadurch nicht aktiviert.</playbooks_activation_help>
+  <extensions_admin_help>Optionale Module und path-basierte Extensions (N12). Kein Remote-Download; nur Ordner unter webui/src/Modules.</extensions_admin_help>
+  <extension_activation_help>Standardmäßig deaktiviert. Aktivieren lädt Routes/Hooks lokal aus dem Modulordner.</extension_activation_help>
+  <extension_kind>Extension</extension_kind>
+  <extension_widget>Extension-Widget</extension_widget>
+  <widget_ext_maintenance_window>Wartungsfenster</widget_ext_maintenance_window>
+  <mw_activation_help>Beispiel-Extension: Wartungsfenster mit Nav, Dashboard-Widget und Event-Consumer.</mw_activation_help>
   <enable_module>Modul aktivieren</enable_module>
   <disable_module>Modul deaktivieren</disable_module>
   <module_changed>Modulaktivierung geändert</module_changed>
@@ -1152,4 +1235,64 @@
   <mg_unsaved_notice>Es gibt ungespeicherte Änderungen. Prüfe und bestätige sie, um sie zu speichern.</mg_unsaved_notice>
   <dns_followup>DNS-Folgeschritt</dns_followup>
   <dns_followup_publish>DNS-Zone veröffentlichen</dns_followup_publish>
+  <notifications_title>Benachrichtigungen</notifications_title>
+  <notifications_empty>Keine Benachrichtigungen.</notifications_empty>
+  <notifications_mark_all>Alle gelesen</notifications_mark_all>
+  <notifications_mark_read>Als gelesen markieren</notifications_mark_read>
+  <notifications_quiet_active>Ruhezeiten aktiv – Toasts pausiert.</notifications_quiet_active>
+  <notifications_prefs_title>Benachrichtigungen</notifications_prefs_title>
+  <notifications_prefs_help>In-App-Inbox aus Events (Schwellwerte, KPI, Webhook-Tests, Provider-Health). Mute und Ruhezeiten gelten pro Benutzer.</notifications_prefs_help>
+  <notifications_toasts>Toast-Hinweise anzeigen</notifications_toasts>
+  <notifications_mute_type>Stummschalten: {type}</notifications_mute_type>
+  <notifications_quiet_start>Ruhezeit Beginn</notifications_quiet_start>
+  <notifications_quiet_end>Ruhezeit Ende</notifications_quiet_end>
+  <notifications_quiet_tz>Ruhezeit Zeitzone</notifications_quiet_tz>
+  <notification_metric_threshold>Metrik-Schwellwert überschritten</notification_metric_threshold>
+  <notification_analytics_kpi>Analytics-KPI-Schwellwert</notification_analytics_kpi>
+  <notification_webhook_test>Webhook-Test ausgelöst</notification_webhook_test>
+  <notification_provider_health>Provider-Verbindung fehlgeschlagen</notification_provider_health>
+  <notification_not_found>Benachrichtigung nicht gefunden</notification_not_found>
+  <auth_features_title>Anmeldung &amp; Identität</auth_features_title>
+  <auth_features_help>TOTP und OIDC sind standardmäßig aus. Lokale Benutzer bleiben Fallback (Air-Gap).</auth_features_help>
+  <totp_title>Zwei-Faktor (TOTP)</totp_title>
+  <totp_help>Zeitbasierte Einmalcodes aus einer Authenticator-App. API-Bearer-Tokens bleiben ohne TOTP gültig.</totp_help>
+  <totp_admin_help>Schaltet die TOTP-Funktion für alle Benutzer frei. Jeder aktiviert TOTP optional im eigenen Profil.</totp_admin_help>
+  <totp_feature_enable>TOTP freischalten</totp_feature_enable>
+  <totp_feature_disable>TOTP deaktivieren</totp_feature_disable>
+  <totp_begin>TOTP einrichten</totp_begin>
+  <totp_enable>TOTP bestätigen und aktivieren</totp_enable>
+  <totp_disable>TOTP deaktivieren</totp_disable>
+  <totp_confirm_enable>Ich habe die Authenticator-App und Recovery-Codes gesichert.</totp_confirm_enable>
+  <totp_confirm_disable>TOTP für dieses Konto wirklich deaktivieren.</totp_confirm_disable>
+  <totp_status_on>TOTP aktiv</totp_status_on>
+  <totp_scan_help>QR-Code mit der Authenticator-App scannen und den aktuellen Code bestätigen. Manuelle Eingabe ist optional.</totp_scan_help>
+  <totp_qr_caption>QR-Code für Authenticator-Apps</totp_qr_caption>
+  <totp_manual_entry>Manuell eingeben (Secret / otpauth)</totp_manual_entry>
+  <totp_secret_label>Geheimer Schlüssel</totp_secret_label>
+  <totp_code>Einmalcode</totp_code>
+  <totp_verify>Bestätigen</totp_verify>
+  <totp_login_title>Zwei-Faktor-Bestätigung</totp_login_title>
+  <totp_login_description>Passwort akzeptiert. Bitte TOTP- oder Recovery-Code eingeben.</totp_login_description>
+  <totp_invalid>Ungültiger Einmalcode.</totp_invalid>
+  <totp_expired>Die Zwei-Faktor-Sitzung ist abgelaufen. Bitte erneut anmelden.</totp_expired>
+  <totp_disabled>TOTP ist serverseitig nicht freigeschaltet.</totp_disabled>
+  <totp_already_enabled>TOTP ist bereits aktiv.</totp_already_enabled>
+  <totp_setup_missing>Keine laufende TOTP-Einrichtung. Bitte erneut starten.</totp_setup_missing>
+  <totp_setup_ready>TOTP-Einrichtung gestartet. Secret übernehmen und Code bestätigen.</totp_setup_ready>
+  <totp_enabled_notice>TOTP aktiviert. Recovery-Codes nur einmalig sichtbar.</totp_enabled_notice>
+  <totp_disabled_notice>TOTP deaktiviert.</totp_disabled_notice>
+  <totp_recovery_once>Speichere diese Recovery-Codes jetzt. Sie werden nicht erneut angezeigt.</totp_recovery_once>
+  <oidc_title>OpenID Connect (SSO)</oidc_title>
+  <oidc_admin_help>Erfordert HTTPS-Issuer sowie Client-ID/Secret/Redirect in der Prozessumgebung. Benutzer müssen lokal existieren oder per oidc_sub verknüpft sein.</oidc_admin_help>
+  <oidc_feature_enable>OIDC freischalten</oidc_feature_enable>
+  <oidc_feature_disable>OIDC deaktivieren</oidc_feature_disable>
+  <oidc_configured>Umgebung konfiguriert</oidc_configured>
+  <oidc_not_configured>OIDC-Umgebung fehlt (Issuer/Client/Redirect).</oidc_not_configured>
+  <oidc_unavailable>OIDC-Anmeldung ist nicht verfügbar.</oidc_unavailable>
+  <oidc_or>oder</oidc_or>
+  <oidc_login>Mit SSO anmelden</oidc_login>
+  <oidc_login_failed>OIDC-Anmeldung fehlgeschlagen.</oidc_login_failed>
+  <oidc_state_invalid>OIDC-State ungültig oder abgelaufen.</oidc_state_invalid>
+  <oidc_user_unknown>Kein lokales Konto für diesen SSO-Benutzer.</oidc_user_unknown>
+  <oidc_user_disabled>Lokales Konto für SSO ist deaktiviert.</oidc_user_disabled>
 </translations>

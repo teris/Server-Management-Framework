@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Events, webhooks &amp; jobs</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="operations.html">Operations</a></li>
+<li><a href="events-jobs.html">Events &amp; jobs</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="../de/events-jobs.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Events, webhooks &amp; jobs</h1><p>WebUI 5.0.4 – N3</p></header>
+
+<section class="section" id="model">
+<h2>Model</h2>
+<ul>
+<li><strong>Events</strong> (<code>webui_events</code>): append-only; payloads always pass <code>RequestHistory::redact</code> – no secrets.</li>
+<li><strong>Outbox</strong> (<code>webui_outbox</code>): webhook delivery with retry/backoff and dead-letter (<code>dead</code> after max attempts).</li>
+<li><strong>Webhooks</strong> (<code>webui_webhook_endpoints</code>): HTTPS only; secret shown once; signature <code>X-SMF-Signature: sha256=&lt;hmac&gt;</code> over <code>timestamp.body</code>.</li>
+<li><strong>Jobs</strong>: <code>AsyncJobs::enqueue</code> → worker <code>webui/bin/event-worker.php</code> (claim <code>queued</code>→<code>running</code>).</li>
+</ul>
+<p>The SDK stays queue-free; the WebUI orchestrates. Schema version <strong>11</strong>.</p>
+</section>
+
+<section class="section" id="emit">
+<h2>Emission</h2>
+<p><code>DatabaseManager::record()</code> also emits <code>activity.success</code> / <code>activity.error</code>. Explicit: <code>EventBus::emit($db, 'webhook.test', …)</code>. Endpoint filters: exact type, <code>*</code>, or prefix with <code>*</code> (e.g. <code>activity.*</code>).</p>
+</section>
+
+<section class="section" id="worker">
+<h2>Worker</h2>
+<pre><code>php webui/bin/event-worker.php
+# Debian: deploy/debian13/smf-event-worker.{service,timer}.example
+</code></pre>
+<p>Drains outbox deliveries and known job actions (<code>outbox.deliver</code>, <code>demo.echo</code>).</p>
+</section>
+
+<section class="section" id="ui-api">
+<h2>UI &amp; API</h2>
+<ul>
+<li>Admin route <code>?route=audit</code> tabs: Audit, Jobs, Events, Webhooks (CSRF + confirm, respects read-only).</li>
+<li>Public API (admin scope): <code>GET api/v1/events</code>, <code>GET api/v1/jobs</code>.</li>
+</ul>
+</section>
+
+<section class="section" id="n3-504">
+<h2>WebUI 5.0.4</h2>
+<p>Contract: <code>webui/tests/events_jobs_contract.php</code>. Health exposes outbox summary under <code>queues.outbox</code>.</p>
+</section>
+</main>
+</body>
+</html>

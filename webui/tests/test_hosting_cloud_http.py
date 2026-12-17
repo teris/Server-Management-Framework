@@ -1,3 +1,4 @@
+import http.client
 import http.cookiejar
 import http.server
 import json
@@ -92,16 +93,37 @@ class HostingCloudApi(http.server.BaseHTTPRequestHandler):
 class Client:
     def __init__(self, base):
         self.base = base
+        self.cookies = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+            urllib.request.ProxyHandler({}),
+            urllib.request.HTTPCookieProcessor(self.cookies),
         )
 
     def request(self, route="", form=None):
         data = urllib.parse.urlencode(form).encode() if form is not None else None
-        try:
-            response = self.opener.open(self.base + "/?" + route, data=data, timeout=10)
-        except urllib.error.HTTPError as error:
-            response = error
+        last_error = None
+        for _ in range(2):
+            try:
+                response = self.opener.open(
+                    self.base + "/?" + route, data=data, timeout=10
+                )
+                break
+            except urllib.error.HTTPError as error:
+                response = error
+                break
+            except (
+                http.client.RemoteDisconnected,
+                ConnectionResetError,
+                urllib.error.URLError,
+            ) as error:
+                last_error = error
+                self.opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({}),
+                    urllib.request.HTTPCookieProcessor(self.cookies),
+                )
+                time.sleep(0.05)
+        else:
+            raise last_error
         with response:
             return response.status, response.read().decode()
 

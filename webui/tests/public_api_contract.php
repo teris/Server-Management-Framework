@@ -12,7 +12,7 @@ function apiCheck(bool $ok, string $msg): void
     }
 }
 
-apiCheck(WebUiVersion::VERSION === '5.0.2', 'webui version 5.0.2');
+apiCheck(version_compare(WebUiVersion::VERSION, '5.0.0', '>='), 'webui >= 5.0.0');
 apiCheck(PublicApi::isApiRoute('api'), 'route api');
 apiCheck(PublicApi::isApiRoute('api/v1/health'), 'route api/v1/health');
 apiCheck(!PublicApi::isApiRoute('health'), 'legacy health route is not PublicApi');
@@ -47,6 +47,25 @@ apiCheck(is_array($authed) && $authed['username'] === 'apitest', 'authenticate a
 apiCheck(in_array('read', $authed['scopes'], true), 'scopes retained');
 apiCheck($store->revoke('apitest', $created['id']), 'revoke');
 apiCheck($store->authenticate($created['token']) === null, 'revoked token rejected');
+
+$viewerFile = sys_get_temp_dir() . '/smf-api-viewer-' . bin2hex(random_bytes(4)) . '.json';
+file_put_contents($viewerFile, json_encode([
+    'viewer' => [
+        'role' => 'viewer',
+        'enabled' => true,
+        'password_hash' => password_hash('TestPassw0rd!!', PASSWORD_DEFAULT),
+        'session_version' => bin2hex(random_bytes(8)),
+    ],
+], JSON_THROW_ON_ERROR));
+$viewerAuth = Auth::fromFile($viewerFile, sys_get_temp_dir());
+apiCheck($viewerAuth->bindApiUser('viewer'), 'bind viewer');
+$viewerScopes = \Smf\WebUi\Core\AccountController::allowedTokenScopes($viewerAuth);
+apiCheck($viewerScopes === ['read'], 'viewer scopes read-only');
+$viewerTok = $store->create('viewer', 'companion', $viewerScopes);
+apiCheck(str_starts_with($viewerTok['token'], 'smf_'), 'viewer token minted');
+@unlink($viewerFile);
+
+apiCheck(str_contains((string) file_get_contents(dirname(__DIR__) . '/views/profile.php'), 'api_token_create'), 'profile token UI');
 
 @unlink($usersFile);
 echo "public_api_contract: ok\n";

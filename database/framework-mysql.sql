@@ -256,3 +256,74 @@ CREATE TABLE IF NOT EXISTS webui_api_tokens (
     KEY webui_api_tokens_prefix (token_prefix),
     KEY webui_api_tokens_hash (token_hash)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Framework Next N3: event log (redacted payloads only).
+CREATE TABLE IF NOT EXISTS webui_events (
+    id VARCHAR(32) NOT NULL,
+    type VARCHAR(96) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    actor VARCHAR(128) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_events_created (created_at),
+    KEY webui_events_type (type, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_outbox (
+    id VARCHAR(32) NOT NULL,
+    event_id VARCHAR(32) NOT NULL,
+    endpoint_id VARCHAR(32) NOT NULL,
+    state VARCHAR(24) NOT NULL,
+    attempts INT NOT NULL,
+    next_attempt_at BIGINT NOT NULL,
+    last_error VARCHAR(255) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_outbox_state (state, next_attempt_at),
+    KEY webui_outbox_event (event_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_webhook_endpoints (
+    id VARCHAR(32) NOT NULL,
+    name VARCHAR(160) NOT NULL,
+    url VARCHAR(512) NOT NULL,
+    secret_value TEXT NOT NULL,
+    secret_prefix VARCHAR(16) NOT NULL,
+    event_filter_json TEXT NOT NULL,
+    enabled TINYINT NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    last_delivery_at BIGINT NULL,
+    last_status VARCHAR(24) NULL,
+    PRIMARY KEY (id),
+    KEY webui_webhook_endpoints_enabled (enabled, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Framework Next N10: in-app notification inbox (redacted bodies only).
+CREATE TABLE IF NOT EXISTS webui_notifications (
+    id VARCHAR(32) NOT NULL,
+    audience VARCHAR(128) NOT NULL,
+    type VARCHAR(96) NOT NULL,
+    severity VARCHAR(16) NOT NULL,
+    title_key VARCHAR(128) NOT NULL,
+    body_json TEXT NOT NULL,
+    link VARCHAR(512) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    source_event_id VARCHAR(32) NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_notifications_created (created_at),
+    KEY webui_notifications_audience (audience, created_at),
+    KEY webui_notifications_type (type, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_notification_reads (
+    notification_id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    read_at BIGINT NOT NULL,
+    PRIMARY KEY (notification_id, username),
+    KEY webui_notification_reads_user (username, read_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

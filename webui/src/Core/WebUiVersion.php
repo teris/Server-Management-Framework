@@ -6,5 +6,5 @@ namespace Smf\WebUi\Core;
 /** WebUI release, independent of the framework and SDK package versions. */
 final class WebUiVersion
 {
-    public const VERSION = '5.0.2';
+    public const VERSION = '5.2.0';
 }

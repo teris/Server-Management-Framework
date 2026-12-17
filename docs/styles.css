@@ -99,6 +99,62 @@ body {
     border-left-color: #fff;
 }
 
+.sidebar-nav .nav-group {
+    margin: 16px 0 6px;
+    padding: 0 15px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #888;
+}
+
+.portal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.portal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    border-radius: 10px;
+    background: #f8f9fc;
+    border: 1px solid #e5e7eb;
+    color: #333;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.portal-card:hover {
+    border-color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(102, 126, 234, 0.15);
+}
+
+.portal-card strong {
+    font-size: 1.05rem;
+    color: #4c5fd7;
+}
+
+.portal-card span {
+    color: #555;
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.portal-card-primary {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.12), rgba(118, 75, 162, 0.08));
+    border-color: #c7d0f8;
+}
+
+.muted {
+    color: #666;
+    font-size: 0.95rem;
+}
+
 .sidebar-toggle {
     position: fixed;
     top: 20px;

@@ -35,21 +35,30 @@ final class UiState
             'nav_order' => [],
             'threshold_activity' => false,
             'compare_previous' => false,
+            'notifications_toasts' => true,
+            'notifications_muted' => [],
+            'quiet_hours_start' => '',
+            'quiet_hours_end' => '',
+            'quiet_hours_tz' => 'UTC',
         ], $stored);
         try {
             $merged['nav_order'] = self::normalizeNavOrder($merged['nav_order'] ?? []);
         } catch (RuntimeException) {
             $merged['nav_order'] = [];
         }
-        foreach (['threshold_activity', 'compare_previous'] as $flag) {
+        foreach (['threshold_activity', 'compare_previous', 'notifications_toasts'] as $flag) {
             $merged[$flag] = ($merged[$flag] ?? false) === true;
+        }
+        $merged['notifications_muted'] = NotificationCenter::mutedTypes(['notifications_muted' => $merged['notifications_muted'] ?? []]);
+        foreach (['quiet_hours_start', 'quiet_hours_end', 'quiet_hours_tz'] as $field) {
+            $merged[$field] = is_string($merged[$field] ?? null) ? $merged[$field] : '';
         }
         return $merged;
     }
 
     public static function savePreferences(DatabaseManager $database, string $username, array $values): array
     {
-        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','threshold_activity','compare_previous'];
+        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','threshold_activity','compare_previous','notifications_toasts','notifications_muted','quiet_hours_start','quiet_hours_end','quiet_hours_tz'];
         if (array_diff(array_keys($values), $allowed)) throw new RuntimeException('ui_state_invalid');
         if (array_key_exists('nav_order', $values)) {
             $values['nav_order'] = self::normalizeNavOrder($values['nav_order']);
@@ -59,21 +68,46 @@ final class UiState
                 $values[$intField] = (int) $values[$intField];
             }
         }
-        foreach (['threshold_activity', 'compare_previous', 'sidebar_collapsed', 'auto_refresh'] as $boolField) {
+        foreach (['threshold_activity', 'compare_previous', 'notifications_toasts', 'sidebar_collapsed', 'auto_refresh'] as $boolField) {
             if (array_key_exists($boolField, $values)) {
                 $values[$boolField] = $values[$boolField] === true || $values[$boolField] === 1 || $values[$boolField] === '1';
             }
         }
+        if (array_key_exists('notifications_muted', $values)) {
+            $values['notifications_muted'] = NotificationCenter::mutedTypes(['notifications_muted' => $values['notifications_muted']]);
+        }
+        foreach (['quiet_hours_start', 'quiet_hours_end'] as $field) {
+            if (array_key_exists($field, $values)) {
+                $v = is_string($values[$field]) ? $values[$field] : '';
+                if ($v !== '' && !preg_match('/^\d{2}:\d{2}$/', $v)) {
+                    throw new RuntimeException('ui_state_invalid');
+                }
+                $values[$field] = $v;
+            }
+        }
+        if (array_key_exists('quiet_hours_tz', $values)) {
+            $tz = is_string($values['quiet_hours_tz']) ? trim($values['quiet_hours_tz']) : 'UTC';
+            if ($tz === '') {
+                $tz = 'UTC';
+            }
+            try {
+                new \DateTimeZone($tz);
+            } catch (\Throwable) {
+                throw new RuntimeException('ui_state_invalid');
+            }
+            $values['quiet_hours_tz'] = substr($tz, 0, 64);
+        }
         $current = array_replace(self::preferences($database, $username), $values);
         if (!in_array($current['theme'], ['dark','light'], true) || !in_array($current['timeframe'], ['15m','1h','24h','7d'], true)
             || !is_int($current['poll_interval']) || $current['poll_interval'] < 5 || $current['poll_interval'] > 300 || !is_bool($current['sidebar_collapsed']) || !is_bool($current['auto_refresh'])
-            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous'])) throw new RuntimeException('ui_state_invalid');
+            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous']) || !is_bool($current['notifications_toasts'])) throw new RuntimeException('ui_state_invalid');
         foreach (['cpu_alert','memory_alert','storage_alert'] as $field) if (!is_int($current[$field]) || $current[$field] < 1 || $current[$field] > 100) throw new RuntimeException('ui_state_invalid');
         if (!is_string($current['portainer_environment']) || strlen($current['portainer_environment']) > 64
             || ($current['portainer_environment'] !== '' && !preg_match('/^[A-Za-z0-9._-]+$/', $current['portainer_environment']))) {
             throw new RuntimeException('ui_state_invalid');
         }
         $current['nav_order'] = self::normalizeNavOrder($current['nav_order'] ?? []);
+        $current['notifications_muted'] = NotificationCenter::mutedTypes(['notifications_muted' => $current['notifications_muted'] ?? []]);
         $database->saveSetting('preferences:' . $username, $current);
         return $current;
     }
@@ -120,13 +154,24 @@ final class UiState
         return $result;
     }
 
+    /** @return list<string> */
+    public static function allowedWidgets(DatabaseManager $database): array
+    {
+        $modulesDir = dirname(__DIR__, 2) . '/src/Modules';
+        return array_values(array_unique([
+            ...self::WIDGETS,
+            ...ExtensionRegistry::enabledWidgetIds($modulesDir, $database),
+        ]));
+    }
+
     public static function layout(DatabaseManager $database, string $username): array
     {
         $stored=$database->setting('dashboard:' . $username, self::DEFAULT_LAYOUT);
         if(!is_array($stored)||!array_is_list($stored))return self::DEFAULT_LAYOUT;
+        $allowed = self::allowedWidgets($database);
         $result=[];$seen=[];
         foreach($stored as $widget){
-            try{self::validateLayout([$widget]);}catch(RuntimeException){continue;}
+            try{self::validateLayout([$widget], $allowed);}catch(RuntimeException){continue;}
             if(isset($seen[$widget['id']]))continue;
             $seen[$widget['id']]=true;$result[]=self::normalizeWidget($widget);
         }
@@ -141,7 +186,7 @@ final class UiState
 
     public static function saveLayout(DatabaseManager $database, string $username, array $layout, ?int $expectedRevision = null): int
     {
-        self::validateLayout($layout);
+        self::validateLayout($layout, self::allowedWidgets($database));
         if ($expectedRevision !== null && $expectedRevision !== self::layoutRevision($database, $username)) {
             throw new RuntimeException('layout_revision_conflict');
         }
@@ -169,7 +214,7 @@ final class UiState
                 continue;
             }
             try {
-                self::validateLayout($layout);
+                self::validateLayout($layout, self::allowedWidgets($database));
             } catch (RuntimeException) {
                 continue;
             }
@@ -194,7 +239,7 @@ final class UiState
         if ($name === '' || strlen($name) > 80 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
             throw new RuntimeException('ui_state_invalid');
         }
-        self::validateLayout($layout);
+        self::validateLayout($layout, self::allowedWidgets($database));
         $templates = self::templates($database);
         if (count($templates) >= 12) {
             throw new RuntimeException('layout_template_limit');
@@ -257,14 +302,18 @@ final class UiState
         return $widget;
     }
 
-    private static function validateLayout(array $layout): void
+    /** @param list<string>|null $allowed */
+    private static function validateLayout(array $layout, ?array $allowed = null): void
     {
-        if (!array_is_list($layout) || count($layout) > count(self::WIDGETS)) throw new RuntimeException('ui_state_invalid');
+        $allowed ??= self::WIDGETS;
+        if (!array_is_list($layout) || count($layout) > max(count($allowed), count(self::WIDGETS) + 8)) {
+            throw new RuntimeException('ui_state_invalid');
+        }
         $ids = [];
         foreach ($layout as $widget) {
             if (!is_array($widget)) throw new RuntimeException('ui_state_invalid');
             $widget = self::normalizeWidget($widget);
-            if (array_diff(array_keys($widget), ['id','x','y','w','h']) || !in_array($widget['id'] ?? '', self::WIDGETS, true) || isset($ids[$widget['id']])) throw new RuntimeException('ui_state_invalid');
+            if (array_diff(array_keys($widget), ['id','x','y','w','h']) || !in_array($widget['id'] ?? '', $allowed, true) || isset($ids[$widget['id']])) throw new RuntimeException('ui_state_invalid');
             foreach (['x','y','w','h'] as $key) if (!isset($widget[$key]) || !is_int($widget[$key])) throw new RuntimeException('ui_state_invalid');
             if ($widget['x'] < 0 || $widget['y'] < 0 || $widget['y'] > 200 || $widget['w'] < 2 || $widget['w'] > 12 || $widget['x'] + $widget['w'] > 12 || $widget['h'] < 2 || $widget['h'] > 16) throw new RuntimeException('ui_state_invalid');
             $ids[$widget['id']] = true;

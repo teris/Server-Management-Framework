@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Smf\WebUi\Core\{ActionPolicy, View};
+use Smf\WebUi\Core\{ActionPolicy, InstanceContext, View};
 $escape = View::escape(...);
 $t = static fn (string $key): string => View::t($key, module: 'ovh');
 $core = View::t(...);
@@ -8,13 +8,16 @@ $canWrite = $auth->allows('operate') && !ActionPolicy::readOnly();
 $tabs = ['overview' => 'ovh_tab_overview', 'vps' => 'ovh_tab_vps', 'dedicated' => 'ovh_tab_dedicated', 'domains' => 'ovh_tab_domains', 'ips' => 'ovh_tab_ips'];
 ?>
 <div class="page-heading">
-<div><p class="eyebrow"><?= $core('workspace') ?> / <?= $t('module_title') ?></p><h1><?= $t('module_title') ?></h1><p class="muted"><?= $t('workspace_description') ?></p></div>
-<div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => $view, 'refresh' => '1'] + array_filter(['service' => $service, 'zone' => $zone, 'ip' => $ip]))) ?>">↻ <?= $core('refresh') ?></a>
+<div><p class="eyebrow"><?= $core('workspace') ?> / <?= $t('module_title') ?></p><h1><?= $t('module_title') ?></h1><p class="muted"><?= $t('workspace_description') ?></p>
+<?= InstanceContext::switcherHtml('ovh', $instanceContext ?? ($route['instance_context'] ?? ['instance' => 'default', 'display_name' => '', 'options' => []])) ?>
+</div>
+<div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => $view, 'refresh' => '1', 'instance' => ($instanceContext['instance'] ?? ($route['instance_context']['instance'] ?? 'default'))] + array_filter(['service' => $service, 'zone' => $zone, 'ip' => $ip]))) ?>">↻ <?= $core('refresh') ?></a>
 <?php if ($auth->allows('configure')): ?><a class="button secondary" href="<?= $escape(View::url('ovh', ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
 </div></div>
 <nav class="tabs" aria-label="<?= $core('resources') ?>">
-<?php foreach ($tabs as $id => $label): ?><a class="<?= $view === $id ? 'active' : '' ?>" href="<?= $escape(View::url('ovh', ['view' => $id])) ?>"><?= $t($label) ?></a><?php endforeach ?>
-<?php if ($auth->allows('configure')): ?><a href="<?= $escape(View::url('ovh', ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
+<?php $ovhInstance = ['instance' => ($instanceContext['instance'] ?? ($route['instance_context']['instance'] ?? 'default'))]; ?>
+<?php foreach ($tabs as $id => $label): ?><a class="<?= $view === $id ? 'active' : '' ?>" href="<?= $escape(View::url('ovh', $ovhInstance + ['view' => $id])) ?>"><?= $t($label) ?></a><?php endforeach ?>
+<?php if ($auth->allows('configure')): ?><a href="<?= $escape(View::url('ovh', $ovhInstance + ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
 </nav>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape(is_string($error) ? ($error === 'provider_error' ? $core('provider_error') : $error) : $error) ?></p><?php endif ?>
 <?php if (!$snapshot['ok']): ?><section class="panel empty-state"><h2><?= $core('unavailable') ?></h2><p><?= $core('provider_error') ?></p></section>

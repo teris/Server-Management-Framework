@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Extensions</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="extensions.html">Extensions</a></li>
+<li><a href="events-jobs.html">Events &amp; jobs</a></li>
+<li><a href="../de/extensions.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Plugin / extension system</h1><p>WebUI 5.1.3 – N12 · SDK unchanged 5.0.1</p></header>
+
+<section class="section" id="scope">
+<h2>Scope</h2>
+<p>Path-based add-on modules under <code>webui/src/Modules/&lt;id&gt;/</code> with a <code>module.json</code> manifest. <strong>No</strong> remote download, no <code>eval</code>, no PHP fetched from the network. Only folders already present in the deployment.</p>
+</section>
+
+<section class="section" id="manifest">
+<h2>Manifest</h2>
+<ul>
+<li><code>id</code> – lowercase/underscore; for extensions with <code>activation_key</code> the folder name must equal <code>id</code></li>
+<li><code>activation_key</code> – form <code>module:&lt;id&gt;</code>; toggled in Settings (admin)</li>
+<li><code>default_enabled</code> – defaults to <code>false</code></li>
+<li><code>kind</code> – <code>provider</code> | <code>module</code> | <code>extension</code></li>
+<li><code>api_version</code> – currently <code>1</code></li>
+<li><code>capabilities</code> – subset of <code>nav</code>, <code>dashboard_widget</code>, <code>webhook_consumer</code></li>
+<li><code>hooks</code> – nav icon, widget id (<code>ext_*</code>), event patterns for consumers</li>
+<li><code>entrypoint</code> – local PHP (e.g. <code>extension.php</code>) returning a callable for consumers</li>
+</ul>
+</section>
+
+<section class="section" id="loader">
+<h2>Loader safety</h2>
+<p><code>ExtensionManifest</code> checks paths with <code>realpath</code> containment; entrypoints are filenames only (no traversal). <code>ModuleLoader</code> loads routes only from the module folder. Disabled extensions appear neither in nav, as widgets, nor as consumers.</p>
+</section>
+
+<section class="section" id="example">
+<h2>Example: maintenance_window</h2>
+<p>Extension with nav (<code>?route=maintenance_window</code>), dashboard widget <code>ext_maintenance_window</code>, and consumer for <code>provider.health</code> / <code>maintenance.*</code>. Enable under Settings → optional modules.</p>
+</section>
+
+<section class="section" id="admin">
+<h2>Admin toggle</h2>
+<p>Action <code>module_toggle</code> accepts all IDs from <code>ExtensionRegistry::toggleableIds</code> (CSRF + confirm). Setting keys: <code>module:&lt;id&gt;</code>.</p>
+</section>
+</main>
+</body>
+</html>

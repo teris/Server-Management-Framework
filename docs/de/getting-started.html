@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Getting Started</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="getting-started.html">Getting Started</a></li>
+<li><a href="architecture.html">Architektur</a></li>
+<li><a href="swagger-sdk.html">Swagger SDK</a></li>
+<li><a href="swagger-webui.html">Swagger WebUI</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="clients.html">Clients</a></li>
+<li><a href="operations.html">Betrieb</a></li>
+<li><a href="php-webui-setup.html">Setup.sh</a></li>
+<li><a href="php-webui-docker.html">Docker</a></li>
+<li><a href="../en/getting-started.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Getting Started in 15 Minuten</h1><p>WebUI 5.1.5 – N14 · SDK 5.0.1</p></header>
+
+<section class="section" id="choose">
+<h2>1. Weg wählen (≈ 1 Min)</h2>
+<p>Arbeitsverzeichnis: <code>Version 4.0.0/</code>. Quelle der Wahrheit: <a href="../../VERSIONS.json">VERSIONS.json</a>.</p>
+<ul>
+<li><strong>Docker</strong> – schnell lokal: <a href="php-webui-docker.html">php-webui-docker.html</a></li>
+<li><strong>Debian/LXC</strong> – produktivnah: <a href="php-webui-setup.html">setup.sh</a> bzw. <a href="debian13.html">debian13</a></li>
+</ul>
+</section>
+
+<section class="section" id="docker">
+<h2>2a. Docker (≈ 8 Min)</h2>
+<pre><code>cd Version 4.0.0
+cp deploy/php-webui/docker/.env.example deploy/php-webui/docker/.env
+# Admin-Passwort und Secrets in .env setzen
+docker compose -f deploy/php-webui/docker/docker-compose.yml build
+docker compose -f deploy/php-webui/docker/docker-compose.yml up -d
+</code></pre>
+<p>Image-Tags folgen <code>SMF_WEBUI_IMAGE_TAG</code> (aktuell WebUI-SemVer). Health/Backup: <a href="operations.html">operations.html</a>.</p>
+</section>
+
+<section class="section" id="setup">
+<h2>2b. setup.sh (≈ 10 Min)</h2>
+<pre><code>sudo bash deploy/php-webui/setup.sh
+</code></pre>
+<p>Skript legt PHP-FPM/nginx, State-Dir und Nutzer an. Details: <a href="php-webui-setup.html">PHP-WebUI Grundsetup</a>.</p>
+</section>
+
+<section class="section" id="login">
+<h2>3. Anmelden &amp; Provider (≈ 4 Min)</h2>
+<ol>
+<li>WebUI öffnen, Admin-Login</li>
+<li>Unter Verbindungen / Setup einen Provider aktivieren (<a href="setup-guide.html">Dienste einrichten</a>)</li>
+<li>Optional: Public API Token unter Profil/API (<a href="public-api.html">public-api.html</a>)</li>
+</ol>
+</section>
+
+<section class="section" id="module">
+<h2>4. Eigenes Modul (optional)</h2>
+<pre><code>php webui/bin/create-module.php my_module [provider_id] ["Anzeigename"]
+php webui/bin/create-module.php --help
+</code></pre>
+<p>Vorlage: <code>webui/src/Modules/_template/</code>. Siehe <a href="module-architecture.html">Modul-Architektur</a> und <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+</section>
+</main>
+</body>
+</html>

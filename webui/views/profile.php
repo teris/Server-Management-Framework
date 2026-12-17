@@ -32,4 +32,96 @@ $t = View::t(...); $escape = View::escape(...);
 <?php endforeach ?></tbody></table></div>
 <?php endif ?>
 <form method="post" id="sessions-form"><?= Csrf::field() ?><input type="hidden" name="action" value="revoke_sessions"><input type="hidden" name="revision" value="<?= $escape($revision) ?>">
-<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('confirm_session_revocation') ?></label><button><?= $t('revoke_other_sessions') ?></button></form></section></div>
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('confirm_session_revocation') ?></label><button><?= $t('revoke_other_sessions') ?></button></form></section>
+
+<section class="panel span-full" aria-labelledby="api-tokens-heading"><h2 id="api-tokens-heading"><?= $t('api_tokens_title') ?></h2>
+<p class="muted"><?= $t('api_tokens_help') ?></p>
+<?php if (!empty($apiTokenOnce) && is_array($apiTokenOnce)): ?>
+<p role="status" class="alert success"><?= $t('api_token_created_once') ?></p>
+<p><code class="wrap" id="api-token-plaintext"><?= $escape((string) ($apiTokenOnce['token'] ?? '')) ?></code></p>
+<p class="muted"><?= $t('api_token_copy_hint') ?></p>
+<?php endif ?>
+<?php
+$apiTokens = is_array($apiTokens ?? null) ? $apiTokens : [];
+$apiTokenScopes = is_array($apiTokenScopes ?? null) ? $apiTokenScopes : [];
+$activeTokens = array_values(array_filter($apiTokens, static fn ($row) => empty($row['revoked_at'])));
+?>
+<?php if ($apiTokenScopes === []): ?>
+<p class="muted"><?= $t('api_tokens_no_scopes') ?></p>
+<?php else: ?>
+<form method="post" class="api-token-create"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="api_token_create">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<label><?= $t('api_token_name') ?><input name="token_name" maxlength="160" required placeholder="smf-win-monitor"></label>
+<fieldset class="scope-set"><legend><?= $t('api_token_scopes') ?></legend>
+<?php foreach ($apiTokenScopes as $scope): ?>
+<label class="checkbox"><input type="checkbox" name="scopes[]" value="<?= $escape($scope) ?>" <?= $scope === 'read' ? 'checked' : '' ?>><?= $escape($scope) ?></label>
+<?php endforeach ?>
+</fieldset>
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('api_token_confirm_create') ?></label>
+<button><?= $t('api_token_create') ?></button>
+</form>
+<?php endif ?>
+<?php if ($activeTokens === []): ?>
+<p class="empty-note"><?= $t('api_tokens_empty') ?></p>
+<?php else: ?>
+<div class="table-wrap"><table><caption class="sr-only"><?= $t('api_tokens_title') ?></caption>
+<thead><tr><th scope="col"><?= $t('api_token_name') ?></th><th scope="col"><?= $t('api_token_prefix') ?></th><th scope="col"><?= $t('api_token_scopes') ?></th><th scope="col"><?= $t('session_created') ?></th><th scope="col"><?= $t('actions') ?></th></tr></thead>
+<tbody>
+<?php foreach ($activeTokens as $tok): ?>
+<tr>
+<td><?= $escape((string) ($tok['name'] ?? '')) ?></td>
+<td><code><?= $escape((string) ($tok['token_prefix'] ?? '')) ?>…</code></td>
+<td><?= $escape(implode(', ', is_array($tok['scopes'] ?? null) ? $tok['scopes'] : [])) ?></td>
+<td><?php if (!empty($tok['created_at'])): ?><time datetime="<?= gmdate('c', (int) $tok['created_at']) ?>"><?= $escape(gmdate('Y-m-d H:i', (int) $tok['created_at'])) ?> UTC</time><?php else: ?>—<?php endif ?></td>
+<td>
+<form method="post"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="api_token_revoke">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="token_id" value="<?= $escape((string) ($tok['id'] ?? '')) ?>">
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('api_token_confirm_revoke') ?></label>
+<button class="secondary"><?= $t('api_token_revoke') ?></button>
+</form>
+</td>
+</tr>
+<?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
+</section>
+
+<?php if (!empty($totpFeature)): ?>
+<section class="panel span-full" aria-labelledby="totp-heading"><h2 id="totp-heading"><?= $t('totp_title') ?></h2>
+<p class="muted"><?= $t('totp_help') ?></p>
+<?php if (!empty($totpRecoveryOnce) && is_array($totpRecoveryOnce)): ?>
+<p role="status" class="alert success"><?= $t('totp_recovery_once') ?></p>
+<ul class="review-list"><?php foreach ($totpRecoveryOnce as $code): ?><li><code><?= $escape((string) $code) ?></code></li><?php endforeach ?></ul>
+<?php endif ?>
+<?php if (!empty($record['totp_enabled'])): ?>
+<p><span class="badge online"><?= $t('totp_status_on') ?></span></p>
+<form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="totp_disable"><input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<label><?= $t('current_password') ?><input type="password" name="current_password" autocomplete="current-password" required></label>
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('totp_confirm_disable') ?></label>
+<button class="secondary"><?= $t('totp_disable') ?></button></form>
+<?php elseif ($totpSetupSecret !== ''): ?>
+<p class="muted"><?= $t('totp_scan_help') ?></p>
+<?php if ($totpSetupQr !== ''): ?>
+<figure class="totp-qr">
+<?= $totpSetupQr ?>
+<figcaption class="muted"><?= $t('totp_qr_caption') ?></figcaption>
+</figure>
+<?php endif ?>
+<details class="totp-manual"><summary><?= $t('totp_manual_entry') ?></summary>
+<p class="muted"><?= $t('totp_secret_label') ?>: <code><?= $escape($totpSetupSecret) ?></code></p>
+<p><code class="wrap"><?= $escape($totpSetupUri) ?></code></p>
+</details>
+<form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="totp_enable"><input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<label><?= $t('totp_code') ?><input name="totp_code" inputmode="numeric" autocomplete="one-time-code" required maxlength="16"></label>
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('totp_confirm_enable') ?></label>
+<button><?= $t('totp_enable') ?></button></form>
+<?php else: ?>
+<form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="totp_begin"><input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<button><?= $t('totp_begin') ?></button></form>
+<?php endif ?>
+</section>
+<?php endif ?>
+</div>

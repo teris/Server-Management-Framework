@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Identity (TOTP / OIDC)</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="identity.html">Identity</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="../de/identity.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Identity</h1><p>WebUI 5.0.8 – N2</p></header>
+
+<section class="section" id="flags">
+<h2>Feature flags</h2>
+<ul>
+<li><code>auth:totp_enabled</code> (settings, default off) – unlocks TOTP enrollment.</li>
+<li><code>auth:oidc_enabled</code> (settings, default off) – plus <code>SMF_WEBUI_OIDC_*</code> env (HTTPS issuer).</li>
+</ul>
+<p>Local <code>webui-users.json</code> accounts remain the air-gapped fallback. No SAML in this wave. Schema stays <strong>12</strong> (settings keys + user JSON fields only).</p>
+</section>
+
+<section class="section" id="totp">
+<h2>TOTP</h2>
+<ol>
+<li>Admin enables the feature.</li>
+<li>User enrolls TOTP in the profile (scan QR with quiet zone, or enter manually), confirms a code; recovery codes shown once.</li>
+<li>Login: password → <code>?route=login-2fa</code> → session.</li>
+</ol>
+<p>API bearer tokens (<code>smf_…</code>) skip TOTP. Secrets never enter activity/logs.</p>
+</section>
+
+<section class="section" id="oidc">
+<h2>OIDC</h2>
+<p>Authorization code flow. Redirect <code>?route=oidc-callback</code>. The user must exist locally (username or <code>oidc_sub</code>). Optional role mapping via <code>SMF_WEBUI_OIDC_ROLE_MAP</code> (JSON group→role).</p>
+</section>
+
+<section class="section" id="tests">
+<h2>Tests</h2>
+<p>Contract: <code>webui/tests/identity_contract.php</code> (TOTP + mock IdP via HTTP override).</p>
+</section>
+</main>
+</body>
+</html>

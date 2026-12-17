@@ -4,7 +4,7 @@ use Smf\WebUi\Core\{Csrf, View};
 $t=View::t(...);$escape=View::escape(...);
 ?>
 <div class="page-heading"><div><p class="eyebrow"><?= $t('developer_tools') ?></p><h1><?= $t('query_assistant') ?></h1><p class="muted"><?= $t('query_description') ?></p></div></div>
-<nav class="tabs"><a href="?route=raw"><?= $t('raw_api') ?></a><a class="active" href="?route=raw&amp;tab=query"><?= $t('query_assistant') ?></a></nav>
+<nav class="tabs"><a href="?route=raw"><?= $t('raw_api') ?></a><a class="active" href="?route=raw&amp;tab=query"><?= $t('query_assistant') ?></a><?php $docsUrl=\Smf\WebUi\Core\DocsPortal::entryUrl(); if($docsUrl!==null): ?><a href="<?= $escape($docsUrl) ?>" target="_blank" rel="noopener"><?= $t('documentation') ?></a><?php endif ?></nav>
 <?php if($error):?><p class="alert error" role="alert"><?= $escape($error) ?></p><?php endif ?>
 <div class="workbench-columns"><section class="panel"><h2><?= $t('query_natural') ?></h2><p class="muted"><?= $t('query_template_notice') ?></p>
 <form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="natural"><label><?= $t('query_prompt') ?><textarea name="prompt" rows="3" required placeholder="<?= $t('query_example') ?>"><?= $escape($prompt) ?></textarea></label><label><?= $t('environment') ?><input name="environment" value="1" inputmode="numeric" pattern="[1-9][0-9]*"></label><button><?= $t('query_generate') ?></button></form></section>

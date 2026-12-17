@@ -54,6 +54,27 @@
       "timezone": {
         "type": "string",
         "default": "Europe/Berlin"
+      },
+      "totp_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "When true and auth:totp_enabled is on, password login requires a TOTP or recovery code."
+      },
+      "totp_secret": {
+        "type": "string",
+        "description": "Base32 TOTP secret. Never expose via UI/API listings."
+      },
+      "totp_recovery_hashes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "password_hash values for one-time recovery codes."
+      },
+      "oidc_sub": {
+        "type": "string",
+        "maxLength": 255,
+        "description": "Linked OpenID Connect subject when SSO is used."
       }
     },
     "additionalProperties": true

@@ -50,7 +50,146 @@ final class UserStore
             'username' => $username, 'role' => $record['role'] ?? 'viewer', 'enabled' => ($record['enabled'] ?? true) === true,
             'display_name' => $record['display_name'] ?? '', 'email' => $record['email'] ?? '',
             'timezone' => $record['timezone'] ?? 'Europe/Berlin',
+            'totp_enabled' => Totp::userEnabled($record),
+            'oidc_linked' => is_string($record['oidc_sub'] ?? null) && $record['oidc_sub'] !== '',
         ];
+    }
+
+    /** Raw account row including secrets – callers must not expose to HTML/JSON APIs. */
+    public function rawRecord(string $username): array
+    {
+        $users = self::decode($this->source());
+        if (!isset($users[$username]) || !is_array($users[$username])) {
+            throw new RuntimeException('user_missing');
+        }
+        return $users[$username];
+    }
+
+    /** Find username by OIDC subject. */
+    public function findByOidcSub(string $sub): ?string
+    {
+        if ($sub === '') {
+            return null;
+        }
+        foreach (self::decode($this->source()) as $username => $record) {
+            if (is_array($record) && ($record['oidc_sub'] ?? null) === $sub) {
+                return (string) $username;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Enable TOTP after the user confirmed a valid code for the pending secret.
+     * @return array{secret:string,uri:string,recovery:list<string>}
+     */
+    public function enableTotp(string $secret, string $code, string $revision, Auth $auth): array
+    {
+        if (!Totp::verify($secret, $code)) {
+            throw new RuntimeException('totp_invalid');
+        }
+        $recovery = Totp::generateRecoveryCodes();
+        $hashes = Totp::hashRecoveryCodes($recovery);
+        $this->mutate($revision, $auth, false, static function (&$users, $actor) use ($secret, $hashes): array {
+            $users[$actor]['totp_secret'] = $secret;
+            $users[$actor]['totp_enabled'] = true;
+            $users[$actor]['totp_recovery_hashes'] = $hashes;
+            return [];
+        });
+        return [
+            'secret' => $secret,
+            'uri' => Totp::provisioningUri($secret, $auth->username()),
+            'recovery' => $recovery,
+        ];
+    }
+
+    public function disableTotp(string $password, string $revision, Auth $auth): void
+    {
+        $this->mutate($revision, $auth, false, static function (&$users, $actor) use ($password): array {
+            if (!password_verify($password, $users[$actor]['password_hash'] ?? '')) {
+                throw new RuntimeException('current_password_wrong');
+            }
+            unset($users[$actor]['totp_secret'], $users[$actor]['totp_recovery_hashes']);
+            $users[$actor]['totp_enabled'] = false;
+            return [];
+        });
+    }
+
+    /** @param list<string> $hashes */
+    public function replaceTotpRecovery(string $username, array $hashes): void
+    {
+        $lock = @fopen($this->path . '.lock', 'c');
+        if ($lock === false) {
+            throw new RuntimeException('users_unavailable');
+        }
+        try {
+            if (!flock($lock, LOCK_EX)) {
+                throw new RuntimeException('users_unavailable');
+            }
+            $users = self::decode($this->source());
+            if (!isset($users[$username]) || !is_array($users[$username])) {
+                throw new RuntimeException('user_missing');
+            }
+            $users[$username]['totp_recovery_hashes'] = array_values($hashes);
+            $temporary = tempnam(dirname($this->path), '.users-');
+            if ($temporary === false) {
+                throw new RuntimeException('users_unavailable');
+            }
+            try {
+                $json = json_encode((object) $users, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+                if (!chmod($temporary, 0600) || file_put_contents($temporary, $json) !== strlen($json) || !rename($temporary, $this->path)) {
+                    throw new RuntimeException('users_unavailable');
+                }
+            } finally {
+                if (is_file($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    public function linkOidc(string $username, string $sub, ?string $role = null): array
+    {
+        $lock = @fopen($this->path . '.lock', 'c');
+        if ($lock === false) {
+            throw new RuntimeException('users_unavailable');
+        }
+        try {
+            if (!flock($lock, LOCK_EX)) {
+                throw new RuntimeException('users_unavailable');
+            }
+            $users = self::decode($this->source());
+            if (!isset($users[$username]) || !is_array($users[$username])) {
+                throw new RuntimeException('user_missing');
+            }
+            if (($users[$username]['enabled'] ?? true) !== true) {
+                throw new RuntimeException('oidc_user_disabled');
+            }
+            $users[$username]['oidc_sub'] = substr($sub, 0, 255);
+            if ($role !== null && in_array($role, self::ROLES, true) && $role !== ($users[$username]['role'] ?? '')) {
+                $users[$username]['role'] = $role;
+                $users[$username]['session_version'] = bin2hex(random_bytes(16));
+            }
+            $temporary = tempnam(dirname($this->path), '.users-');
+            if ($temporary === false) {
+                throw new RuntimeException('users_unavailable');
+            }
+            try {
+                $json = json_encode((object) $users, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+                if (!chmod($temporary, 0600) || file_put_contents($temporary, $json) !== strlen($json) || !rename($temporary, $this->path)) {
+                    throw new RuntimeException('users_unavailable');
+                }
+            } finally {
+                if (is_file($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+            return $users[$username];
+        } finally {
+            fclose($lock);
+        }
     }
 
     public static function password(string $password): string

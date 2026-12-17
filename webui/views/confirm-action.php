@@ -13,5 +13,16 @@ $escape = View::escape(...); $t = View::t(...);
 <form method="post"><?= Csrf::field() ?><input type="hidden" name="intent_token" value="<?= $escape($intent['token']) ?>">
 <?php if ($action === 'delete'): ?><label><?= $t('confirm_target_name') ?><input name="target_name" required autocomplete="off"></label><?php endif ?>
 <label class="checkbox"><input type="checkbox" name="confirm" value="1" required <?= ActionPolicy::readOnly() ? 'disabled' : '' ?>><?= $t('confirmed_change') ?></label>
-<div class="form-actions"><a class="button secondary" href="<?= $escape(View::url($providerId)) ?>"><?= $t('cancel') ?></a><button class="<?= $action === 'delete' ? 'danger' : '' ?>" <?= ActionPolicy::readOnly() ? 'disabled' : '' ?>><?= $t($action) ?></button></div>
+<?php
+$cancelQuery = [];
+if (isset($instanceId) && is_string($instanceId) && $instanceId !== '') {
+    $cancelQuery['instance'] = $instanceId;
+} elseif (isset($parameters['instance']) && is_string($parameters['instance']) && $parameters['instance'] !== '') {
+    $cancelQuery['instance'] = $parameters['instance'];
+}
+if (isset($parameters['environment']) && is_string($parameters['environment']) && $parameters['environment'] !== '') {
+    $cancelQuery['environment'] = $parameters['environment'];
+}
+?>
+<div class="form-actions"><a class="button secondary" href="<?= $escape(View::url($providerId, $cancelQuery)) ?>"><?= $t('cancel') ?></a><button class="<?= str_contains($action, 'delete') ? 'danger' : '' ?>" <?= ActionPolicy::readOnly() ? 'disabled' : '' ?>><?= $t($action) ?></button></div>
 </form></section>

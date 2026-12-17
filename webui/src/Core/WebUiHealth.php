@@ -9,6 +9,8 @@ namespace Smf\WebUi\Core;
  */
 final class WebUiHealth
 {
+    public const PROBE_STALE_SECONDS = 3600;
+
     public static function isLocalRequest(?string $remoteAddr = null): bool
     {
         $addr = $remoteAddr ?? ($_SERVER['REMOTE_ADDR'] ?? '');
@@ -37,7 +39,10 @@ final class WebUiHealth
                     'database' => $driver,
                     'schema_version' => (int) ($schema['version'] ?? 0),
                     'cache' => ReadCache::status(),
+                    'queues' => self::queueSummary($database) + ['outbox' => EventBus::outboxSummary($database)],
+                    'provider_probes' => self::providerProbeSummary($database),
                     'metrics_retention_days' => MetricStore::retentionDays(),
+                    'request_id' => class_exists(RequestContext::class) ? RequestContext::id() : null,
                     // Explicit policy for operators and reverse proxies.
                     'access' => 'local-only',
                 ],
@@ -45,5 +50,59 @@ final class WebUiHealth
         } catch (\Throwable) {
             return ['success' => false, 'error' => 'database_unavailable'];
         }
+    }
+
+    /** @return array{async_active:int,host_active:int} */
+    private static function queueSummary(DatabaseManager $database): array
+    {
+        $pdo = $database->getConnection();
+        $async = 0;
+        $host = 0;
+        try {
+            $async = (int) $pdo->query(
+                "SELECT COUNT(*) FROM webui_async_jobs WHERE state IN ('queued','running')"
+            )->fetchColumn();
+        } catch (\Throwable) {
+            $async = 0;
+        }
+        try {
+            $host = (int) $pdo->query(
+                "SELECT COUNT(*) FROM webui_host_jobs WHERE state IN ('queued','connecting','running')"
+            )->fetchColumn();
+        } catch (\Throwable) {
+            $host = 0;
+        }
+        return ['async_active' => $async, 'host_active' => $host];
+    }
+
+    /**
+     * Stored connection-check rows only – never triggers live provider calls.
+     * @return array{ok:int,fail:int,stale:int,total:int}
+     */
+    private static function providerProbeSummary(DatabaseManager $database): array
+    {
+        $ok = $fail = $stale = 0;
+        $now = time();
+        foreach ($database->settingsWithPrefix('connection-check:') as $row) {
+            if (!is_array($row) || !isset($row['checked_at'])) {
+                continue;
+            }
+            $checkedAt = (int) $row['checked_at'];
+            if ($now - $checkedAt > self::PROBE_STALE_SECONDS) {
+                $stale++;
+                continue;
+            }
+            if (($row['ok'] ?? false) === true) {
+                $ok++;
+            } else {
+                $fail++;
+            }
+        }
+        return [
+            'ok' => $ok,
+            'fail' => $fail,
+            'stale' => $stale,
+            'total' => $ok + $fail + $stale,
+        ];
     }
 }

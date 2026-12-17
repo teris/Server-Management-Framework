@@ -43,8 +43,8 @@ docker compose up -d --build
 </code></pre>
 <p>HTTP port: <code>SMF_WEBUI_HTTP_PORT</code> (default 8080) → container port 8080. Healthchecks run <code>php-fpm -t</code> and <code>GET /index.php</code> inside the nginx container.</p>
 <p>Images without Compose:</p>
-<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.0.0 .
-docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.0.0 .
+<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.2.0 .
+docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.2.0 .
 </code></pre>
 </section>
 
@@ -106,10 +106,28 @@ printf '%s' 'your-secure-password' | docker compose exec -T php \
 </ul>
 </section>
 
+<section class="section" id="postgres">
+<h2>Optional Postgres</h2>
+<pre><code>docker compose --profile postgres up -d --build
+</code></pre>
+<p>In <code>.env</code>: <code>SMF_WEBUI_DB_DSN=pgsql:host=postgres;port=5432;dbname=smf</code> plus user/password matching <code>SMF_WEBUI_DB_*</code> / <code>SMF_POSTGRES_DB</code>. Default remains SQLite in the state volume.</p>
+</section>
+
+<section class="section" id="health">
+<h2>Health contract</h2>
+<p>See <a href="operations.html#health-contract">operations</a>: <code>?route=health</code> and <code>?route=metrics-prom</code> are localhost-only; container healthchecks stay process/HTTP reachability checks.</p>
+</section>
+
 <section class="section" id="docker-482">
 <h2>WebUI 4.8.2 / 5.0.0</h2>
-<p>First official PHP WebUI Compose package under <code>deploy/php-webui/docker/</code>, including multi-target Dockerfile, entrypoint, healthchecks and a CI image build without registry push. From Framework Next, image tags follow the WebUI SemVer (currently <code>5.0.0</code>).</p>
+<p>First official PHP WebUI Compose package under <code>deploy/php-webui/docker/</code>, including multi-target Dockerfile, entrypoint, healthchecks and a CI image build without registry push. From Framework Next, image tags follow the WebUI SemVer.</p>
+</section>
+
+<section class="section" id="n8-503">
+<h2>WebUI 5.0.3 (N8)</h2>
+<p>Entrypoint runs <code>webui/bin/migrate.php</code> (<code>SMF_WEBUI_MIGRATE_ON_START=1</code>), Compose profile <code>postgres</code>, image tags <code>5.0.3</code>. Backup/restore and extended health fields: <a href="operations.html">operations.html</a>.</p>
 </section>
 </main>
 </body>
 </html>
+

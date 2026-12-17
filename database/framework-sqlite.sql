@@ -248,3 +248,72 @@ CREATE TABLE IF NOT EXISTS webui_api_tokens (
 CREATE INDEX IF NOT EXISTS webui_api_tokens_owner ON webui_api_tokens (username, created_at);
 CREATE INDEX IF NOT EXISTS webui_api_tokens_prefix ON webui_api_tokens (token_prefix);
 CREATE INDEX IF NOT EXISTS webui_api_tokens_hash ON webui_api_tokens (token_hash);
+
+-- Framework Next N3: event log (redacted payloads only).
+CREATE TABLE IF NOT EXISTS webui_events (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    type VARCHAR(96) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    actor VARCHAR(128) NOT NULL,
+    target VARCHAR(255) NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_events_created ON webui_events (created_at);
+CREATE INDEX IF NOT EXISTS webui_events_type ON webui_events (type, created_at);
+
+-- Outbox for webhook delivery with retry/backoff.
+CREATE TABLE IF NOT EXISTS webui_outbox (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    event_id VARCHAR(32) NOT NULL,
+    endpoint_id VARCHAR(32) NOT NULL,
+    state VARCHAR(24) NOT NULL,
+    attempts INTEGER NOT NULL,
+    next_attempt_at BIGINT NOT NULL,
+    last_error VARCHAR(255) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_outbox_state ON webui_outbox (state, next_attempt_at);
+CREATE INDEX IF NOT EXISTS webui_outbox_event ON webui_outbox (event_id);
+
+-- Outbound webhook endpoints (secret never returned after create, never stored in events).
+CREATE TABLE IF NOT EXISTS webui_webhook_endpoints (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    name VARCHAR(160) NOT NULL,
+    url VARCHAR(512) NOT NULL,
+    secret_value TEXT NOT NULL,
+    secret_prefix VARCHAR(16) NOT NULL,
+    event_filter_json TEXT NOT NULL,
+    enabled INTEGER NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    last_delivery_at BIGINT NULL,
+    last_status VARCHAR(24) NULL
+);
+CREATE INDEX IF NOT EXISTS webui_webhook_endpoints_enabled ON webui_webhook_endpoints (enabled, created_at);
+
+-- Framework Next N10: in-app notification inbox (redacted bodies only).
+CREATE TABLE IF NOT EXISTS webui_notifications (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    audience VARCHAR(128) NOT NULL,
+    type VARCHAR(96) NOT NULL,
+    severity VARCHAR(16) NOT NULL,
+    title_key VARCHAR(128) NOT NULL,
+    body_json TEXT NOT NULL,
+    link VARCHAR(512) NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    source_event_id VARCHAR(32) NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_notifications_created ON webui_notifications (created_at);
+CREATE INDEX IF NOT EXISTS webui_notifications_audience ON webui_notifications (audience, created_at);
+CREATE INDEX IF NOT EXISTS webui_notifications_type ON webui_notifications (type, created_at);
+
+CREATE TABLE IF NOT EXISTS webui_notification_reads (
+    notification_id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    read_at BIGINT NOT NULL,
+    PRIMARY KEY (notification_id, username)
+);
+CREATE INDEX IF NOT EXISTS webui_notification_reads_user ON webui_notification_reads (username, read_at);

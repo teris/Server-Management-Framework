@@ -120,6 +120,12 @@ final class UiApi
                     $items[]=['title'=>t('audit_title'),'group'=>t('workspace'),'url'=>'?route=audit','provider'=>'webui'];
                 }
                 if($auth->allows('view')&&$database->setting('module:playbooks',false)===true)$items[]=['title'=>t('module_title',module:'playbooks'),'group'=>t('workspace'),'url'=>'?route=playbooks','provider'=>'playbooks'];
+                foreach(\Smf\WebUi\Core\ExtensionRegistry::enabledNavItems(dirname(__DIR__,2).'/src/Modules',$database,$auth) as $extNav){
+                    if($extNav['id']==='playbooks')continue;
+                    $title=t('module_title',module:$extNav['id']);
+                    if($title==='module_title')$title=$extNav['label'];
+                    $items[]=['title'=>$title,'group'=>t('workspace'),'url'=>$extNav['url'],'provider'=>$extNav['id']];
+                }
                 if($auth->allows('users'))foreach((new UserStore(getenv('SMF_WEBUI_USERS_FILE')?:dirname(__DIR__,3).'/config/webui-users.json'))->all() as $user)$items[]=['title'=>$user['username'],'group'=>t('user_management'),'url'=>View::url('users',['view'=>'edit','user'=>$user['username']]),'provider'=>'webui'];
                 $inventoryItems=InventorySearch::items($registry->all(),$auth);
                 foreach($inventoryItems as &$inventoryItem){
@@ -132,6 +138,10 @@ final class UiApi
                 $items=array_merge($items,$inventoryItems);
                 if($auth->allows('raw')) {
                     $items[]=['title'=>t('developer_tools'),'group'=>t('workspace'),'url'=>'?route=raw','provider'=>'webui'];
+                    $docsUrl=\Smf\WebUi\Core\DocsPortal::entryUrl();
+                    if($docsUrl!==null){
+                        $items[]=['title'=>t('documentation'),'group'=>t('developer_tools'),'url'=>$docsUrl,'provider'=>'webui'];
+                    }
                     foreach($database->settingsWithPrefix('snippet:'.$auth->username().':') as $key=>$snippet)$items[]=['title'=>$snippet['title'],'group'=>t('query_snippets'),'url'=>View::url('raw',['tab'=>'query','snippet'=>substr($key,-32)]),'provider'=>'webui'];
                 }
                 $favorites=Favorites::navigationItems($database,$auth->username());
@@ -146,6 +156,22 @@ final class UiApi
                     array_values(array_filter($recent,$matches)),
                     array_values(array_slice(array_filter($items,$matches),0,30))
                 );
+            } elseif($route==='notifications') {
+                $preferences=UiState::preferences($database,$auth->username());
+                if($method==='POST') {
+                    $action=View::text('action');
+                    if($action==='mark_read') {
+                        if(!NotificationCenter::markRead($database,$auth->username(),View::text('id'))) {
+                            throw new RuntimeException('notification_not_found');
+                        }
+                    } elseif($action==='mark_all_read') {
+                        NotificationCenter::markAllRead($database,$auth->username());
+                    } else {
+                        throw new RuntimeException('ui_state_invalid');
+                    }
+                }
+                $limit=isset($_GET['limit'])?(int)$_GET['limit']:30;
+                $data=NotificationCenter::feed($database,$auth,$preferences,$limit);
             } else {http_response_code(405);throw new RuntimeException('method_unavailable');}
             JsonApi::ok($data);
         } catch(\Throwable $error) {

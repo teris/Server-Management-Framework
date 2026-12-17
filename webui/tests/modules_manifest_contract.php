@@ -33,7 +33,7 @@ if ($checked < 1) {
     exit(1);
 }
 $template = $modules . '/_template';
-foreach (['module.json', 'routes.php', 'controller.php', 'view.php', 'lang/de.xml', 'lang/en.xml'] as $relative) {
+foreach (['module.json', 'routes.php', 'controller.php', 'view.php', 'lang/de.xml', 'lang/en.xml', 'README.md'] as $relative) {
     if (!is_file($template . '/' . $relative)) {
         fwrite(STDERR, "Scaffold template missing {$relative}\n");
         exit(1);

@@ -23,11 +23,17 @@ final class ContainerWorkspace
                 }
                 $ports[] = (isset($port['PublicPort']) ? $port['PublicPort'] . ' → ' : '') . ($port['PrivatePort'] ?? '') . '/' . ($port['Type'] ?? 'tcp');
             }
+            $state = strtolower((string) ($row['State'] ?? ''));
+            $status = match ($state) {
+                'running' => 'running',
+                'paused' => 'paused',
+                default => 'stopped',
+            };
             $result[] = [
                 'id' => (string) ($row['Id'] ?? ''),
                 'name' => ltrim((string) ($row['Names'][0] ?? $row['Id'] ?? ''), '/'),
                 'image' => (string) ($row['Image'] ?? ''),
-                'status' => ($row['State'] ?? '') === 'running' ? 'running' : 'stopped',
+                'status' => $status,
                 'ports' => implode(', ', $ports),
             ];
         }

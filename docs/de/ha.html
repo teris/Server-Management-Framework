@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – HA Design</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="operations.html">Betrieb</a></li>
+<li><a href="php-webui-docker.html">Docker</a></li>
+<li><a href="ha.html">HA Design</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="../en/ha.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>HA / Multi-Node WebUI</h1><p>WebUI 5.1.8 – N17 Design · kein Produktiv-Cluster in diesem Release</p></header>
+
+<section class="section" id="gates">
+<h2>Voraussetzungen</h2>
+<p>N17 setzt voraus, dass Single-Node stabil ist:</p>
+<ul>
+<li><strong>N7</strong> – Health, Metrics, Backup/Restore (<a href="operations.html">operations.html</a>)</li>
+<li><strong>N8</strong> – Docker php-fpm + nginx (<a href="php-webui-docker.html">php-webui-docker.html</a>)</li>
+<li><strong>N1</strong> – Public API + Tokens (<a href="public-api.html">public-api.html</a>)</li>
+</ul>
+<p>Aktueller Betriebspfad bleibt: <strong>ein</strong> WebUI-Knoten + Backup. Multi-Node ist optional später.</p>
+</section>
+
+<section class="section" id="shared-state">
+<h2>Shared State (ohne MongoDB)</h2>
+<p><strong>PDO-first:</strong> SQLite für Single-Node; für HA-fähig MySQL/MariaDB oder PostgreSQL (Compose-Profil <code>postgres</code>). MongoDB bleibt ausgeschlossen.</p>
+<ul>
+<li>Sessions, Settings, Activity, Jobs, Events, API-Tokens → bereits in SQL</li>
+<li>Dateistate (<code>var/webui</code>, Cache-Dateien, Provider-Config) → Shared Volume <em>oder</em> schrittweise DB-/Object-Migration</li>
+<li>Read-Cache: pro Node lokal erlaubt; Invalidierung über Revision/Setting (bestehend) – kein Redis-Zwang</li>
+</ul>
+</section>
+
+<section class="section" id="topology">
+<h2>Topologie (empfohlen)</h2>
+<ol>
+<li><strong>Active-Passive:</strong> ein schreibender Node, zweiter Standby; Shared DB + Shared Volume; Failover manuell oder per Orchestrator außerhalb SMF</li>
+<li><strong>Active-Active Reads (später):</strong> mehrere Nodes lesen; Writes mit DB-Locking / kurzer Leader-Lease – erst nach Passive-Passive-Betrieb</li>
+</ol>
+<p>Kein eingebauter Cluster-Orchestrator, kein Pflicht-Redis. Redis (oder vergleichbar) nur als <em>optionale</em> Session-/Cache-Backend-Wahl, wenn PDO-Last messbar problematisch wird.</p>
+</section>
+
+<section class="section" id="sessions-cache">
+<h2>Sessions &amp; Cache</h2>
+<ul>
+<li>Session-Store bleibt DB-basiert (<code>webui_sessions</code>) – bereits multi-node-fähig, sobald alle Nodes dieselbe DB nutzen</li>
+<li>PHP-Session-Cookie weiter sticky oder sticky-frei dank DB-Sessions</li>
+<li>File-Read-Cache: lokal; bei Config-Änderung Revision bumpen (wie heute)</li>
+</ul>
+</section>
+
+<section class="section" id="non-goals">
+<h2>Non-Goals (5.1.8)</h2>
+<ul>
+<li>Kein lauffähiger Multi-Node-MVP in diesem Release</li>
+<li>Keine Redis-/etcd-/Consul-Pflicht</li>
+<li>Kein automatisches Leader-Election im PHP-Code</li>
+<li>Kein Split-Brain-Schutz jenseits der Datenbank-Transaktionen</li>
+</ul>
+</section>
+
+<section class="section" id="validation">
+<h2>Offene Validierungspunkte (Spike später)</h2>
+<ul>
+<li>Shared Volume Latency für Config + Cache-Verzeichnis</li>
+<li>Queue-Worker (<code>event-worker</code>) nur auf einem Node oder mit Claim-Semantik (bereits Job-Claim vorhanden)</li>
+<li>Backup/Restore unter Shared DB: nur State-Dateien + DB-Dump-Koordination</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

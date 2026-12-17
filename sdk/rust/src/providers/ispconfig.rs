@@ -119,4 +119,61 @@ impl ISPConfig3<'_> {
     pub async fn get_website_ssl(&self, payload: Parameters) -> Response {
         self.0.rpc("sites_web_domain_get", payload).await
     }
+
+    pub async fn list_clients(&self, payload: Parameters) -> Response {
+        let body = if payload.is_empty() {
+            Parameters::from_iter([("client_id".into(), serde_json::json!(-1))])
+        } else {
+            payload
+        };
+        self.0.rpc("client_get", body).await
+    }
+
+    pub async fn list_databases(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_database_get", payload).await
+    }
+
+    pub async fn list_mailboxes(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_user_get", payload).await
+    }
+
+    pub async fn get_mail_domain(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_domain_get", payload).await
+    }
+
+    pub async fn create_mail_domain(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_domain_add", payload).await
+    }
+
+    pub async fn update_mail_domain(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_domain_update", payload).await
+    }
+
+    pub async fn delete_mail_domain(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_domain_delete", payload).await
+    }
+
+    pub async fn list_mail_domains(&self, payload: Parameters) -> Response {
+        self.0.rpc("mail_domain_get", payload).await
+    }
+
+    pub async fn get_cron(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_cron_get", payload).await
+    }
+
+    pub async fn create_cron(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_cron_add", payload).await
+    }
+
+    pub async fn update_cron(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_cron_update", payload).await
+    }
+
+    pub async fn delete_cron(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_cron_delete", payload).await
+    }
+
+    pub async fn list_crons(&self, payload: Parameters) -> Response {
+        self.0.rpc("sites_cron_get", payload).await
+    }
 }

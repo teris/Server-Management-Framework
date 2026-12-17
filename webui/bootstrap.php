@@ -3,9 +3,23 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/sdk/php/autoload.php';
 spl_autoload_register(static function (string $class): void {
+    if ($class === 'splitbrain\\phpQRCode\\QRCode') {
+        $file = __DIR__ . '/src/Core/Vendor/SplitbrainQrCode.php';
+        if (is_file($file)) {
+            require $file;
+        }
+        return;
+    }
+});
+spl_autoload_register(static function (string $class): void {
     $prefix = 'Smf\\WebUi\\Core\\';
     if (str_starts_with($class, $prefix)) {
-        $file = __DIR__ . '/src/Core/' . substr($class, strlen($prefix)) . '.php';
+        $relative = substr($class, strlen($prefix));
+        // Vendor/ subfolder is not part of the Smf\WebUi\Core namespace map.
+        if (str_contains($relative, '\\') || str_contains($relative, '/')) {
+            return;
+        }
+        $file = __DIR__ . '/src/Core/' . $relative . '.php';
         if (is_file($file)) {
             require $file;
         }

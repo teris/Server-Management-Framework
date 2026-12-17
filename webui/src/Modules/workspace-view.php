@@ -6,12 +6,21 @@ $instanceContext = $route['instance_context'] ?? $instanceContext ?? ['instance'
 $instanceBase = ['instance' => $instanceContext['instance'] ?? 'default'];
 $actionLinks = static function (array $row) use ($providerId, $environment, $auth, $escape, $t, $instanceBase): void {
     if (!$auth->allows('operate') || ($row['template'] ?? false)) return;
-    foreach (['start', 'shutdown', 'reboot', 'delete'] as $action) {
+    $actions = ['start', 'shutdown', 'reboot', 'delete'];
+    if ($providerId === 'docker') {
+        $actions = ['start', 'shutdown', 'reboot', 'pause', 'unpause', 'delete'];
+    }
+    foreach ($actions as $action) {
         $arguments = $instanceBase + ['view' => 'action', 'action' => $action, 'id' => $row['id']];
         if ($providerId === 'proxmox') $arguments += ['kind' => $row['type'], 'node' => $row['node']];
         elseif ($providerId === 'portainer') $arguments['environment'] = $environment;
         $running = $row['status'] === 'running';
-        $stateBlocked = ($action === 'start' && $running) || (in_array($action, ['shutdown','reboot'], true) && !$running) || ($action === 'delete' && $running);
+        $paused = $row['status'] === 'paused';
+        $stateBlocked = ($action === 'start' && ($running || $paused))
+            || (in_array($action, ['shutdown','reboot'], true) && !$running && !$paused)
+            || ($action === 'delete' && ($running || $paused))
+            || ($action === 'pause' && !$running)
+            || ($action === 'unpause' && !$paused);
         if (ActionPolicy::readOnly() || $stateBlocked) {
             ?><button class="secondary <?= $action === 'delete' ? 'danger-text' : '' ?>" disabled title="<?= $t(ActionPolicy::readOnly() ? 'read_only_notice' : 'action_state_unavailable') ?>"><?= $t($action) ?></button><?php
         } else {
@@ -29,7 +38,20 @@ $envQuery = $instanceBase + ($environment !== '' ? ['environment' => $environmen
 <?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a class="button" href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create'])) ?>">＋ <?= $t('new_guest') ?></a>
 <?php elseif ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a class="button" href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'container', 'target' => $environment])) ?>">＋ <?= $t('new_container') ?></a><?php endif ?>
 </div></div>
-<nav class="tabs" aria-label="<?= $t('resources') ?>"><a class="active" href="<?= $escape(View::url($providerId, $envQuery)) ?>"><?= $t('overview') ?></a>
+<?php
+$dockerTab = $providerId === 'docker'
+    ? (in_array($view ?? '', ['images', 'volumes', 'networks'], true) ? (string) $view : 'overview')
+    : '';
+?>
+<nav class="tabs" aria-label="<?= $t('resources') ?>">
+<?php if ($providerId === 'docker'): ?>
+<a class="<?= $dockerTab === 'overview' && !($detail ?? null) ? 'active' : '' ?>" href="<?= $escape(View::url('docker', $envQuery)) ?>"><?= $t('overview') ?></a>
+<a class="<?= $dockerTab === 'images' ? 'active' : '' ?>" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'images'])) ?>"><?= $t('images') ?></a>
+<a class="<?= $dockerTab === 'volumes' ? 'active' : '' ?>" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'volumes'])) ?>"><?= $t('volumes') ?></a>
+<a class="<?= $dockerTab === 'networks' ? 'active' : '' ?>" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'networks'])) ?>"><?= $t('networks') ?></a>
+<?php else: ?>
+<a class="active" href="<?= $escape(View::url($providerId, $envQuery)) ?>"><?= $t('overview') ?></a>
+<?php endif ?>
 <?php if ($auth->allows('operate') && $providerId === 'proxmox'): ?><a href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'lxc'])) ?>"><?= $t('new_lxc') ?></a><?php endif ?>
 <?php if ($auth->allows('operate') && $providerId === 'portainer' && $environment !== ''): ?><a href="<?= $escape(View::url($providerId, $instanceBase + ['view' => 'create', 'kind' => 'stack', 'target' => $environment])) ?>"><?= $t('new_stack') ?></a><?php endif ?>
 <?php if($providerId==='proxmox'): ?><a href="<?= $escape(View::url('proxmox', $instanceBase + ['view' => 'community'])) ?>"><?= $t('pve_community') ?></a><a href="<?= $escape(View::url('proxmox', $instanceBase + ['view' => 'templates'])) ?>"><?= $t('pve_templates') ?></a><?php endif ?>
@@ -85,13 +107,76 @@ $envQuery = $instanceBase + ($environment !== '' ? ['environment' => $environmen
 </div>
 <?php if (!$snapshot['guests']): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
 <?php elseif ($providerId === 'docker'): ?>
-<div class="metric-grid"><section class="metric-card"><span><?= $t('containers') ?></span><strong><?= count($containers) ?></strong></section><section class="metric-card"><span><?= $t('running') ?></span><strong><?= $snapshot['running'] ?? 0 ?></strong></section><section class="metric-card"><span><?= $t('stopped') ?></span><strong><?= $snapshot['stopped'] ?? 0 ?></strong></section></div>
+<?php
+$dockerImages = $dockerImages ?? [];
+$dockerVolumes = $dockerVolumes ?? [];
+$dockerNetworks = $dockerNetworks ?? [];
+$dockerTab = in_array($view ?? '', ['images', 'volumes', 'networks'], true) ? (string) $view : 'overview';
+?>
+<div class="metric-grid">
+<section class="metric-card"><span><?= $t('containers') ?></span><strong><?= count($containers) ?></strong></section>
+<section class="metric-card"><span><?= $t('running') ?></span><strong><?= $snapshot['running'] ?? 0 ?></strong></section>
+<section class="metric-card"><span><?= $t('paused') ?></span><strong><?= $snapshot['paused'] ?? 0 ?></strong></section>
+<section class="metric-card"><span><?= $t('images') ?></span><strong><?= (int) ($snapshot['image_count'] ?? count($dockerImages)) ?></strong></section>
+<section class="metric-card"><span><?= $t('volumes') ?></span><strong><?= (int) ($snapshot['volume_count'] ?? count($dockerVolumes)) ?></strong></section>
+<section class="metric-card"><span><?= $t('networks') ?></span><strong><?= (int) ($snapshot['network_count'] ?? count($dockerNetworks)) ?></strong></section>
+</div>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
+<?php if ($dockerTab === 'images'): ?>
+<section class="panel resource-panel"><div class="section-heading"><h2><?= $t('images') ?></h2>
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly()): ?>
+<a class="button" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'pull_image'])) ?>"><?= $t('pull_image_action') ?></a>
+<?php endif ?></div>
+<div class="table-wrap"><table class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('docker_image_tags') ?></th><th><?= $t('size') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
+<?php foreach ($dockerImages as $row): ?>
+<tr><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 19)) ?></small></td>
+<td class="breakable" data-label="<?= $escape($t('docker_image_tags')) ?>"><?= $escape($row['tags']) ?></td>
+<td data-label="<?= $escape($t('size')) ?>"><?= $escape(View::bytes($row['size'])) ?></td>
+<td data-label="<?= $escape($t('actions')) ?>">
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly()): ?>
+<a class="text-link danger-text" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'delete_image', 'id' => $row['id']])) ?>"><?= $t('delete') ?></a>
+<?php endif ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<?php if (!$dockerImages): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
+<?php elseif ($dockerTab === 'volumes'): ?>
+<section class="panel resource-panel"><div class="section-heading"><h2><?= $t('volumes') ?></h2>
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly()): ?>
+<a class="button" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'create_volume'])) ?>"><?= $t('create_volume') ?></a>
+<?php endif ?></div>
+<div class="table-wrap"><table class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('docker_driver') ?></th><th><?= $t('docker_mountpoint') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
+<?php foreach ($dockerVolumes as $row): ?>
+<tr><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong></td>
+<td data-label="<?= $escape($t('docker_driver')) ?>"><?= $escape($row['driver']) ?></td>
+<td class="breakable" data-label="<?= $escape($t('docker_mountpoint')) ?>"><?= $escape($row['mountpoint'] ?: '—') ?></td>
+<td data-label="<?= $escape($t('actions')) ?>">
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly()): ?>
+<a class="text-link danger-text" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'delete_volume', 'id' => $row['id']])) ?>"><?= $t('delete') ?></a>
+<?php endif ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<?php if (!$dockerVolumes): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
+<?php elseif ($dockerTab === 'networks'): ?>
+<section class="panel resource-panel"><div class="section-heading"><h2><?= $t('networks') ?></h2>
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly()): ?>
+<a class="button" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'create_network'])) ?>"><?= $t('create_network') ?></a>
+<?php endif ?></div>
+<div class="table-wrap"><table class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('docker_driver') ?></th><th><?= $t('docker_scope') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
+<?php foreach ($dockerNetworks as $row): ?>
+<tr><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td>
+<td data-label="<?= $escape($t('docker_driver')) ?>"><?= $escape($row['driver']) ?></td>
+<td data-label="<?= $escape($t('docker_scope')) ?>"><?= $escape($row['scope'] ?: '—') ?></td>
+<td data-label="<?= $escape($t('actions')) ?>">
+<?php if ($auth->allows('operate') && !ActionPolicy::readOnly() && !in_array($row['name'], ['bridge', 'host', 'none'], true)): ?>
+<a class="text-link danger-text" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'asset', 'action' => 'delete_network', 'id' => $row['id']])) ?>"><?= $t('delete') ?></a>
+<?php endif ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<?php if (!$dockerNetworks): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
+<?php else: ?>
 <section class="panel resource-panel"><div class="section-heading"><h2><?= $t('containers') ?></h2></div>
 <label class="search-field"><span class="sr-only"><?= $t('search') ?></span><input type="search" data-resource-search="container-table" placeholder="<?= $t('search_placeholder') ?>"></label>
 <div class="table-wrap"><table id="container-table" class="table-mobile-cards"><thead><tr><th><?= $t('name') ?></th><th><?= $t('image') ?></th><th><?= $t('state') ?></th><th><?= $t('ports') ?></th><th><span class="sr-only"><?= $t('actions') ?></span></th></tr></thead><tbody>
-<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable" data-label="<?= $escape($t('image')) ?>"><?= $escape($row['image']) ?></td><td data-label="<?= $escape($t('state')) ?>"><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td data-label="<?= $escape($t('ports')) ?>"><?= $escape($row['ports'] ?: '—') ?></td><td data-label="<?= $escape($t('details')) ?>"><a class="table-link" href="<?= $escape(View::url('docker', ['view' => 'detail', 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
+<?php foreach ($containers as $row): ?><tr data-resource-row data-search="<?= $escape(strtolower($row['name'] . ' ' . $row['image'])) ?>"><td data-label="<?= $escape($t('name')) ?>"><strong><?= $escape($row['name']) ?></strong><small><?= $escape(substr($row['id'], 0, 12)) ?></small></td><td class="breakable" data-label="<?= $escape($t('image')) ?>"><?= $escape($row['image']) ?></td><td data-label="<?= $escape($t('state')) ?>"><span class="badge <?= $row['status'] ?>"><?= $t($row['status']) ?></span></td><td data-label="<?= $escape($t('ports')) ?>"><?= $escape($row['ports'] ?: '—') ?></td><td data-label="<?= $escape($t('details')) ?>"><a class="table-link" href="<?= $escape(View::url('docker', $instanceBase + ['view' => 'detail', 'id' => $row['id']])) ?>"><?= $t('details') ?> →</a></td></tr><?php endforeach ?>
 </tbody></table></div><?php if (!$containers): ?><p class="empty-note"><?= $t('empty_resources') ?></p><?php endif ?></section>
+<?php endif ?>
 <?php else: ?>
 <div class="metric-grid"><section class="metric-card"><span><?= $t('environments') ?></span><strong><?= count($snapshot['environments']) ?></strong></section><section class="metric-card"><span><?= $t('containers') ?></span><strong><?= $snapshot['running'] === null ? '—' : $snapshot['running'] + $snapshot['stopped'] ?></strong></section><section class="metric-card"><span><?= $t('running') ?></span><strong><?= $snapshot['running'] ?? '—' ?></strong></section><section class="metric-card"><span><?= $t('stopped') ?></span><strong><?= $snapshot['stopped'] ?? '—' ?></strong></section></div>
 <div class="environment-grid" role="navigation" aria-label="<?= $t('environment_switcher') ?>"><?php foreach ($snapshot['environments'] as $row): ?>

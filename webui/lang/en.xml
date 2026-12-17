@@ -11,6 +11,7 @@
   <activity>Activity</activity>
   <settings>Settings</settings>
   <developer_tools>Developer tools</developer_tools>
+  <documentation>Documentation</documentation>
   <api_tools>API tools</api_tools>
   <raw_api>Raw API console</raw_api>
   <configuration>Advanced configuration</configuration>
@@ -87,6 +88,27 @@
   <servers>Servers</servers>
   <guests>VMs and LXC</guests>
   <containers>Containers</containers>
+  <images>Images</images>
+  <volumes>Volumes</volumes>
+  <networks>Networks</networks>
+  <paused>Paused</paused>
+  <pause>Pause</pause>
+  <unpause>Unpause</unpause>
+  <size>Size</size>
+  <create_volume>Create volume</create_volume>
+  <create_network>Create network</create_network>
+  <pull_image_action>Pull image</pull_image_action>
+  <docker_image_tags>Tags</docker_image_tags>
+  <docker_driver>Driver</docker_driver>
+  <docker_mountpoint>Mountpoint</docker_mountpoint>
+  <docker_scope>Scope</docker_scope>
+  <docker_asset_form_help>Enter values, then confirm with CSRF before the SDK mutation runs.</docker_asset_form_help>
+  <docker_image_ref>Image (repository)</docker_image_ref>
+  <docker_image_tag>Tag (optional)</docker_image_tag>
+  <docker_network_driver>Network driver</docker_network_driver>
+  <delete_image>Delete image</delete_image>
+  <delete_volume>Delete volume</delete_volume>
+  <delete_network>Delete network</delete_network>
   <environments>Environments</environments>
   <stacks>Stacks</stacks>
   <nodes>Nodes</nodes>
@@ -435,6 +457,20 @@
   <api_token_invalid>Invalid token name or user.</api_token_invalid>
   <api_token_scopes_required>At least one valid scope is required.</api_token_scopes_required>
   <api_token_not_found>Token not found or already revoked.</api_token_not_found>
+  <api_tokens_title>API tokens</api_tokens_title>
+  <api_tokens_help>Personal Bearer tokens (`smf_…`) for native clients and automations. Plaintext is shown only once at creation. Scope `read` is enough for the monitoring companion.</api_tokens_help>
+  <api_tokens_empty>No active tokens yet.</api_tokens_empty>
+  <api_tokens_no_scopes>No scopes available for this account.</api_tokens_no_scopes>
+  <api_token_name>Name</api_token_name>
+  <api_token_prefix>Prefix</api_token_prefix>
+  <api_token_scopes>Scopes</api_token_scopes>
+  <api_token_create>Create token</api_token_create>
+  <api_token_revoke>Revoke</api_token_revoke>
+  <api_token_confirm_create>Create the token and show the plaintext once.</api_token_confirm_create>
+  <api_token_confirm_revoke>Revoke this token permanently.</api_token_confirm_revoke>
+  <api_token_created_once>Token created. Copy the plaintext now — it will not be shown again.</api_token_created_once>
+  <api_token_copy_hint>Paste it into the monitoring client companion as the Bearer token.</api_token_copy_hint>
+  <api_token_revoked_notice>API token revoked.</api_token_revoked_notice>
   <ui_state_invalid>Invalid UI preferences or dashboard layout.</ui_state_invalid>
   <copied>Copied to clipboard.</copied>
   <copy>Copy</copy>
@@ -578,7 +614,28 @@
   <favorites_limit>Favorite limit reached.</favorites_limit>
   <filter>Filter</filter>
   <audit_title>Audit &amp; jobs</audit_title>
-  <audit_description>Write actions and asynchronous tasks with strict secret redaction.</audit_description>
+  <audit_description>Write actions, events, webhooks and asynchronous tasks with strict secret redaction.</audit_description>
+  <audit_tab_events>Events</audit_tab_events>
+  <audit_tab_webhooks>Webhooks</audit_tab_webhooks>
+  <event_type>Event type</event_type>
+  <events_outbox_summary>Outbox: {pending} pending · {delivered} delivered · {failed} failed · {dead} dead</events_outbox_summary>
+  <events_redaction_notice>Event payloads are redacted; secrets and plaintext credentials are never stored.</events_redaction_notice>
+  <webhook_create_title>Create webhook</webhook_create_title>
+  <webhook_create>Save webhook</webhook_create>
+  <webhook_url>Target URL (HTTPS)</webhook_url>
+  <webhook_event_filter>Event filter (comma, optional; e.g. activity.*,webhook.test)</webhook_event_filter>
+  <webhook_https_only>HTTPS URLs only. Signature: X-SMF-Signature header (HMAC-SHA256 over timestamp.body).</webhook_https_only>
+  <webhook_secret_prefix>Secret prefix</webhook_secret_prefix>
+  <webhook_secret_once>Secret shown only now – store it securely:</webhook_secret_once>
+  <webhook_created_notice>Webhook created.</webhook_created_notice>
+  <webhook_test>Send test</webhook_test>
+  <webhook_test_queued>Test event queued to the outbox.</webhook_test_queued>
+  <webhook_enable>Enable</webhook_enable>
+  <webhook_disable>Disable</webhook_disable>
+  <webhook_url_https_required>Webhook URL must start with https://.</webhook_url_https_required>
+  <job_enqueue_demo>Enqueue demo job</job_enqueue_demo>
+  <job_enqueued_notice>Job queued.</job_enqueued_notice>
+  <job_worker_hint>Processing: php webui/bin/event-worker.php (timer under deploy/debian13/).</job_worker_hint>
   <audit_tab_log>Audit log</audit_tab_log>
   <audit_tab_jobs>Job history</audit_tab_jobs>
   <audit_export_csv>Export CSV</audit_export_csv>
@@ -1020,10 +1077,30 @@
   <cache_cleared>Read cache cleared.</cache_cleared>
   <cache_clear_status>Provider {provider}: removed {removed} entries, {remaining} remain.</cache_clear_status>
   <health_local_only>Health JSON is available from localhost only.</health_local_only>
+  <metrics_prom_local_only>Prometheus metrics are available from localhost only.</metrics_prom_local_only>
   <configuration_json_line>JSON syntax error near line {line}. Nothing was saved; the editor shows the saved configuration.</configuration_json_line>
   <configuration_mask_unknown>This masked value has no saved source at this location. Enter a new value or remove the field.</configuration_mask_unknown>
   <display_name>Display name</display_name>
   <instance>Instance</instance>
+  <fleet_title>Fleet</fleet_title>
+  <fleet_description>Compare all provider instances: status, last probe, tags. Bulk probe only tests connectivity (no start/stop actions).</fleet_description>
+  <fleet_all_types>All types</fleet_all_types>
+  <fleet_all_tags>All tags</fleet_all_tags>
+  <fleet_tag>Tag</fleet_tag>
+  <fleet_filter>Filter</fleet_filter>
+  <fleet_empty>No instances</fleet_empty>
+  <fleet_empty_hint>Add provider instances under Connections.</fleet_empty_hint>
+  <fleet_instances>Instances</fleet_instances>
+  <fleet_select>Select</fleet_select>
+  <fleet_probe>Probe</fleet_probe>
+  <fleet_bulk_probe>Probe selected</fleet_bulk_probe>
+  <fleet_probe_confirm>Run connection probes for the selection?</fleet_probe_confirm>
+  <fleet_probe_summary>Probe: {ok} OK, {fail} failed, {skipped} skipped.</fleet_probe_summary>
+  <fleet_open>Open</fleet_open>
+  <fleet_edit_tags>Edit tags</fleet_edit_tags>
+  <fleet_tags_help>Comma-separated tags (e.g. prod, staging). Stored in the WebUI; optional tags in providers.json are merged when present.</fleet_tags_help>
+  <fleet_tags_input>Tags</fleet_tags_input>
+  <fleet_enabled_offline>Enabled, not loaded</fleet_enabled_offline>
   <instance_id>Instance ID</instance_id>
   <instance_id_help>Short slug: lowercase a–z, 0–9, hyphen; immutable after create. Rename only via the display name.</instance_id_help>
   <instance_id_invalid>Invalid instance ID (slug: a–z, 0–9, hyphen, max 32 characters).</instance_id_invalid>
@@ -1138,6 +1215,12 @@
   <optional_modules>Optional modules</optional_modules>
   <playbooks_title>Playbooks</playbooks_title>
   <playbooks_activation_help>Disabled by default. Runs individually confirmed steps across services. Enabling this module does not enable providers.</playbooks_activation_help>
+  <extensions_admin_help>Optional modules and path-based extensions (N12). No remote download; only folders under webui/src/Modules.</extensions_admin_help>
+  <extension_activation_help>Disabled by default. Enabling loads routes/hooks locally from the module folder.</extension_activation_help>
+  <extension_kind>Extension</extension_kind>
+  <extension_widget>Extension widget</extension_widget>
+  <widget_ext_maintenance_window>Maintenance window</widget_ext_maintenance_window>
+  <mw_activation_help>Sample extension: maintenance window with nav, dashboard widget, and event consumer.</mw_activation_help>
   <enable_module>Enable module</enable_module>
   <disable_module>Disable module</disable_module>
   <module_changed>Module activation changed</module_changed>
@@ -1152,4 +1235,64 @@
   <mg_unsaved_notice>You have unsaved changes. Review and confirm them to save.</mg_unsaved_notice>
   <dns_followup>DNS follow-up</dns_followup>
   <dns_followup_publish>Publish DNS zone</dns_followup_publish>
+  <notifications_title>Notifications</notifications_title>
+  <notifications_empty>No notifications.</notifications_empty>
+  <notifications_mark_all>Mark all read</notifications_mark_all>
+  <notifications_mark_read>Mark as read</notifications_mark_read>
+  <notifications_quiet_active>Quiet hours active – toasts paused.</notifications_quiet_active>
+  <notifications_prefs_title>Notifications</notifications_prefs_title>
+  <notifications_prefs_help>In-app inbox fed by events (thresholds, KPI, webhook tests, provider health). Mute and quiet hours are per user.</notifications_prefs_help>
+  <notifications_toasts>Show toast notices</notifications_toasts>
+  <notifications_mute_type>Mute: {type}</notifications_mute_type>
+  <notifications_quiet_start>Quiet hours start</notifications_quiet_start>
+  <notifications_quiet_end>Quiet hours end</notifications_quiet_end>
+  <notifications_quiet_tz>Quiet hours timezone</notifications_quiet_tz>
+  <notification_metric_threshold>Metric threshold exceeded</notification_metric_threshold>
+  <notification_analytics_kpi>Analytics KPI threshold</notification_analytics_kpi>
+  <notification_webhook_test>Webhook test fired</notification_webhook_test>
+  <notification_provider_health>Provider connection failed</notification_provider_health>
+  <notification_not_found>Notification not found</notification_not_found>
+  <auth_features_title>Sign-in &amp; identity</auth_features_title>
+  <auth_features_help>TOTP and OIDC are off by default. Local users remain the air-gapped fallback.</auth_features_help>
+  <totp_title>Two-factor (TOTP)</totp_title>
+  <totp_help>Time-based one-time codes from an authenticator app. API bearer tokens stay valid without TOTP.</totp_help>
+  <totp_admin_help>Unlocks TOTP for all users. Each user enables TOTP optionally in their profile.</totp_admin_help>
+  <totp_feature_enable>Enable TOTP feature</totp_feature_enable>
+  <totp_feature_disable>Disable TOTP feature</totp_feature_disable>
+  <totp_begin>Set up TOTP</totp_begin>
+  <totp_enable>Confirm and enable TOTP</totp_enable>
+  <totp_disable>Disable TOTP</totp_disable>
+  <totp_confirm_enable>I saved the authenticator setup and recovery codes.</totp_confirm_enable>
+  <totp_confirm_disable>Really disable TOTP for this account.</totp_confirm_disable>
+  <totp_status_on>TOTP on</totp_status_on>
+  <totp_scan_help>Scan the QR code with your authenticator app, then confirm the current code. Manual entry is optional.</totp_scan_help>
+  <totp_qr_caption>QR code for authenticator apps</totp_qr_caption>
+  <totp_manual_entry>Enter manually (secret / otpauth)</totp_manual_entry>
+  <totp_secret_label>Secret key</totp_secret_label>
+  <totp_code>One-time code</totp_code>
+  <totp_verify>Verify</totp_verify>
+  <totp_login_title>Two-factor verification</totp_login_title>
+  <totp_login_description>Password accepted. Enter a TOTP or recovery code.</totp_login_description>
+  <totp_invalid>Invalid one-time code.</totp_invalid>
+  <totp_expired>The two-factor step expired. Sign in again.</totp_expired>
+  <totp_disabled>TOTP is not enabled on the server.</totp_disabled>
+  <totp_already_enabled>TOTP is already enabled.</totp_already_enabled>
+  <totp_setup_missing>No TOTP setup in progress. Start again.</totp_setup_missing>
+  <totp_setup_ready>TOTP setup started. Import the secret and confirm a code.</totp_setup_ready>
+  <totp_enabled_notice>TOTP enabled. Recovery codes are shown once.</totp_enabled_notice>
+  <totp_disabled_notice>TOTP disabled.</totp_disabled_notice>
+  <totp_recovery_once>Save these recovery codes now. They will not be shown again.</totp_recovery_once>
+  <oidc_title>OpenID Connect (SSO)</oidc_title>
+  <oidc_admin_help>Requires HTTPS issuer plus client ID/secret/redirect in the process environment. Users must exist locally or be linked via oidc_sub.</oidc_admin_help>
+  <oidc_feature_enable>Enable OIDC</oidc_feature_enable>
+  <oidc_feature_disable>Disable OIDC</oidc_feature_disable>
+  <oidc_configured>Environment configured</oidc_configured>
+  <oidc_not_configured>OIDC environment missing (issuer/client/redirect).</oidc_not_configured>
+  <oidc_unavailable>OIDC sign-in is unavailable.</oidc_unavailable>
+  <oidc_or>or</oidc_or>
+  <oidc_login>Sign in with SSO</oidc_login>
+  <oidc_login_failed>OIDC sign-in failed.</oidc_login_failed>
+  <oidc_state_invalid>OIDC state invalid or expired.</oidc_state_invalid>
+  <oidc_user_unknown>No local account for this SSO user.</oidc_user_unknown>
+  <oidc_user_disabled>Local account for SSO is disabled.</oidc_user_disabled>
 </translations>

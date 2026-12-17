@@ -143,6 +143,23 @@ final class DatabaseManager
         } catch (\Throwable) {
             // Activity row remains authoritative if audit table is unavailable mid-migration.
         }
+        // Framework Next N3: internal event + optional webhook outbox (redacted only).
+        try {
+            EventBus::emit(
+                $this,
+                ($success ? 'activity.success' : 'activity.error'),
+                $actor,
+                $provider,
+                $target,
+                [
+                    'action' => $action,
+                    'status' => $success ? 'success' : 'error',
+                    'detail' => $detail === null ? [] : RequestHistory::redact($detail),
+                ]
+            );
+        } catch (\Throwable) {
+            // Event tables may be missing mid-migration; activity remains authoritative.
+        }
     }
 
     public function activity(int $limit = 8): array

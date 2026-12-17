@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Clients</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="getting-started.html">Getting Started</a></li>
+<li><a href="architecture.html">Architektur</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="clients.html">Clients</a></li>
+<li><a href="../en/clients.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Client-Anbindung</h1><p>WebUI 5.1.7 – N15 · Referenz: Rust Windows Monitoring 0.0.17</p></header>
+
+<section class="section">
+<h2>Prinzip</h2>
+<p>Native Clients nutzen die <strong>Public API</strong> (<code>api/v1</code>, Bearer <code>smf_…</code>) und/oder die <strong>headless SDKs</strong> direkt. <strong>Kein</strong> WebUI-WebView.</p>
+</section>
+
+<section class="section">
+<h2>Referenz-Slice (N15)</h2>
+<p>App: <code>Client-Apps/Rust Windows Monitoring/</code> (<code>smf-win-monitor</code>).</p>
+<ul>
+<li><strong>SDK-direkt:</strong> Provider-Health über vendored <code>smf-sdk</code> (ohne WebUI)</li>
+<li><strong>API-Companion:</strong> <code>GET ?route=api/v1/health</code> (optional Auth); mit Token zusätzlich <code>providers</code> und <code>inventory</code> (Scope <code>read</code>)</li>
+<li><strong>Token anlegen:</strong> WebUI → Profil → API-Tokens → Bezeichnung + Scope <code>read</code> → Klartext einmal kopieren</li>
+<li><strong>Capability-Manifest:</strong> <code>Client-Apps/Rust Windows Monitoring/resources/capability-manifest.json</code></li>
+</ul>
+</section>
+
+<section class="section">
+<h2>Parität WebUI ↔ API ↔ Client</h2>
+<table>
+<thead><tr><th>Fähigkeit</th><th>WebUI</th><th>API</th><th>Client</th></tr></thead>
+<tbody>
+<tr><td>Health</td><td>Dashboard / lokal</td><td><code>api/v1/health</code></td><td>SDK-direkt + Companion</td></tr>
+<tr><td>Provider-Liste</td><td>Verbindungen</td><td><code>api/v1/providers</code> (read)</td><td>Companion (Token)</td></tr>
+<tr><td>Inventory-Summary</td><td>Inventory / Dashboard</td><td><code>api/v1/inventory</code> (read)</td><td>Companion (Token)</td></tr>
+<tr><td>Provider-Probes</td><td>Module</td><td>—</td><td>SDK-direkt (primär)</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="section">
+<h2>Scopes</h2>
+<p><code>read</code> · <code>operate</code> · <code>admin</code> — siehe <a href="public-api.html">Public API</a> und <a href="../openapi-webui-v1.yaml">OpenAPI</a>.</p>
+</section>
+</main>
+</body>
+</html>

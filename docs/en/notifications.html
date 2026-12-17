@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Notification Center</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="operations.html">Operations</a></li>
+<li><a href="events-jobs.html">Events &amp; jobs</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="../de/notifications.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10</p></header>
+
+<section class="section" id="model">
+<h2>Model</h2>
+<ul>
+<li><strong>Inbox</strong> (<code>webui_notifications</code>): redacted bodies, optional audience (empty = global), link, provider, <code>source_event_id</code>.</li>
+<li><strong>Reads</strong> (<code>webui_notification_reads</code>): per user/notification.</li>
+<li>Fed via <code>EventBus::emit</code> → <code>NotificationCenter::ingestFromEvent</code>: <code>metric.threshold</code>, <code>analytics.kpi</code>, <code>webhook.test</code>, <code>provider.health</code>, plus activity aliases <code>threshold_exceeded</code> / <code>analytics_kpi_threshold</code>.</li>
+</ul>
+<p>Schema version <strong>12</strong>. SDK unchanged (no queue/UI access).</p>
+</section>
+
+<section class="section" id="prefs">
+<h2>Mute &amp; quiet hours</h2>
+<p>In UI settings: toast toggle, mute types, quiet hours (<code>HH:MM</code>–<code>HH:MM</code> including overnight, timezone). Stored in UiState preferences.</p>
+</section>
+
+<section class="section" id="ui-api">
+<h2>UI &amp; API</h2>
+<ul>
+<li>Shell bell: poll via <code>?route=notifications</code> (GET feed, POST <code>mark_read</code> / <code>mark_all_read</code>, CSRF).</li>
+<li>Public API (scope <code>read</code>): <code>GET/POST api/v1/notifications</code>.</li>
+</ul>
+</section>
+
+<section class="section" id="n10-505">
+<h2>WebUI 5.0.5</h2>
+<p>Contract: <code>webui/tests/notifications_contract.php</code>.</p>
+</section>
+</main>
+</body>
+</html>

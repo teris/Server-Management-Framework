@@ -21,7 +21,19 @@ $t = View::t(...); $escape = View::escape(...);
 <input type="hidden" name="poll_interval" value="<?= (int)$uiPreferences['poll_interval'] ?>">
 <input type="hidden" name="timeframe" value="<?= $escape($uiPreferences['timeframe']) ?>">
 <?php foreach(['cpu_alert','memory_alert','storage_alert'] as $field):?><input type="hidden" name="<?= $field ?>" value="<?= (int)$uiPreferences[$field] ?>"><?php endforeach ?>
-<?php endif ?></div><button><?= $t('save') ?></button></form></section>
+<?php endif ?>
+<hr>
+<h3><?= $t('notifications_prefs_title') ?></h3>
+<p class="muted"><?= $t('notifications_prefs_help') ?></p>
+<label class="checkbox"><input type="checkbox" name="notifications_toasts" value="1" <?= !empty($uiPreferences['notifications_toasts'])?'checked':'' ?>><?= $t('notifications_toasts') ?></label>
+<?php $muted = is_array($uiPreferences['notifications_muted'] ?? null) ? $uiPreferences['notifications_muted'] : []; ?>
+<?php foreach (['metric.threshold','analytics.kpi','webhook.test','provider.health'] as $muteType): ?>
+<label class="checkbox"><input type="checkbox" name="notifications_muted[]" value="<?= $escape($muteType) ?>" <?= in_array($muteType, $muted, true)?'checked':'' ?>><?= $t('notifications_mute_type', ['type' => $muteType]) ?></label>
+<?php endforeach ?>
+<label><?= $t('notifications_quiet_start') ?><input name="quiet_hours_start" type="time" value="<?= $escape($uiPreferences['quiet_hours_start'] ?? '') ?>"></label>
+<label><?= $t('notifications_quiet_end') ?><input name="quiet_hours_end" type="time" value="<?= $escape($uiPreferences['quiet_hours_end'] ?? '') ?>"></label>
+<label><?= $t('notifications_quiet_tz') ?><input name="quiet_hours_tz" type="text" maxlength="64" value="<?= $escape(($uiPreferences['quiet_hours_tz'] ?? '') !== '' ? $uiPreferences['quiet_hours_tz'] : 'UTC') ?>" placeholder="UTC"></label>
+</div><button><?= $t('save') ?></button></form></section>
 
 <?php if($auth->allows('view')): ?>
 <section class="panel"><h2><?= $t('metrics_settings_title') ?></h2>
@@ -89,4 +101,53 @@ $t = View::t(...); $escape = View::escape(...);
 </section>
 <?php endif ?>
 
-<?php if($auth->role()==='admin'): ?><section class="panel"><h2><?= $t('optional_modules') ?></h2><form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="module_toggle"><input type="hidden" name="module" value="playbooks"><input type="hidden" name="enabled" value="<?= $database->setting('module:playbooks',false)===true?'0':'1' ?>"><h3><?= $t('playbooks_title') ?></h3><p><?= $t('playbooks_activation_help') ?></p><p class="muted"><?= $t($database->setting('module:playbooks',false)===true?'enabled':'disabled') ?></p><label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label><button><?= $t($database->setting('module:playbooks',false)===true?'disable_module':'enable_module') ?></button></form></section><?php endif ?>
+<?php if($auth->role()==='admin'): ?>
+<?php
+$modulesDir = dirname(__DIR__) . '/src/Modules';
+$optionalModules = \Smf\WebUi\Core\ExtensionRegistry::discover($modulesDir);
+?>
+<section class="panel"><h2><?= $t('optional_modules') ?></h2>
+<p class="muted"><?= $t('extensions_admin_help') ?></p>
+<?php foreach ($optionalModules as $optional):
+    $optId = (string) $optional['id'];
+    $optEnabled = \Smf\WebUi\Core\ExtensionRegistry::isEnabled($database, $optional);
+    $helpKey = $optId === 'playbooks' ? 'playbooks_activation_help' : ($optId === 'maintenance_window' ? 'mw_activation_help' : 'extension_activation_help');
+    $title = $optId === 'playbooks' ? $t('playbooks_title') : View::t('module_title', module: $optId);
+    if ($title === 'module_title') {
+        $title = (string) $optional['label'];
+    }
+    $help = $t($helpKey);
+    if ($help === $helpKey) {
+        $help = $t('extension_activation_help');
+    }
+?>
+<form method="post" class="optional-module-form"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="module_toggle">
+<input type="hidden" name="module" value="<?= $escape($optId) ?>">
+<input type="hidden" name="enabled" value="<?= $optEnabled ? '0' : '1' ?>">
+<h3><?= $escape($title) ?></h3>
+<p><?= $escape($help) ?></p>
+<p class="muted"><?= $t($optEnabled ? 'enabled' : 'disabled') ?>
+<?php if (($optional['kind'] ?? '') === 'extension'): ?> · <?= $t('extension_kind') ?><?php endif ?></p>
+<label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label>
+<button><?= $t($optEnabled ? 'disable_module' : 'enable_module') ?></button>
+</form>
+<?php endforeach ?>
+</section>
+
+<section class="panel"><h2><?= $t('auth_features_title') ?></h2>
+<p class="muted"><?= $t('auth_features_help') ?></p>
+<form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="auth_toggle"><input type="hidden" name="feature" value="totp"><input type="hidden" name="enabled" value="<?= $database->setting(\Smf\WebUi\Core\Totp::SETTING_KEY,false)===true?'0':'1' ?>">
+<h3><?= $t('totp_title') ?></h3>
+<p><?= $t('totp_admin_help') ?></p>
+<p class="muted"><?= $t($database->setting(\Smf\WebUi\Core\Totp::SETTING_KEY,false)===true?'enabled':'disabled') ?></p>
+<label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label>
+<button><?= $t($database->setting(\Smf\WebUi\Core\Totp::SETTING_KEY,false)===true?'totp_feature_disable':'totp_feature_enable') ?></button></form>
+<form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="auth_toggle"><input type="hidden" name="feature" value="oidc"><input type="hidden" name="enabled" value="<?= $database->setting(\Smf\WebUi\Core\OidcClient::SETTING_KEY,false)===true?'0':'1' ?>">
+<h3><?= $t('oidc_title') ?></h3>
+<p><?= $t('oidc_admin_help') ?></p>
+<p class="muted"><?= $t($database->setting(\Smf\WebUi\Core\OidcClient::SETTING_KEY,false)===true?'enabled':'disabled') ?> · <?= \Smf\WebUi\Core\OidcClient::isConfigured()?$t('oidc_configured'):$t('oidc_not_configured') ?></p>
+<label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label>
+<button <?= (!$database->setting(\Smf\WebUi\Core\OidcClient::SETTING_KEY,false) && !\Smf\WebUi\Core\OidcClient::isConfigured())?'disabled':'' ?>><?= $t($database->setting(\Smf\WebUi\Core\OidcClient::SETTING_KEY,false)===true?'oidc_feature_disable':'oidc_feature_enable') ?></button></form>
+</section>
+<?php endif ?>

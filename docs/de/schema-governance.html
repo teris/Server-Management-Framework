@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Schema Governance</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="operations.html">Betrieb</a></li>
+<li><a href="schema-governance.html">Schema</a></li>
+<li><a href="security.html">Sicherheit</a></li>
+<li><a href="../en/schema-governance.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Schema Governance</h1><p>WebUI 5.1.0 – N16 · SQL-Schema <strong>12</strong></p></header>
+
+<section class="section" id="source-of-truth">
+<h2>Single Source of Truth</h2>
+<p><code>database/schema.json</code> beschreibt Tabellen und Spalten. Die Dialekte <code>framework-sqlite.sql</code>, <code>framework-mysql.sql</code> und <code>framework-postgresql.sql</code> werden handgepflegt und bei jedem Release durch <code>webui/tests/schema_governance_contract.php</code> gegen <code>schema.json</code> und <code>VERSIONS.json</code> geprüft. MongoDB ist verboten.</p>
+<p><code>DatabaseManager::migrate()</code> ist idempotent (SHA-256-Signature der SQL-Datei + Patches). CLI: <code>php webui/bin/migrate.php</code>.</p>
+</section>
+
+<section class="section" id="retention">
+<h2>Retention</h2>
+<p><code>DataRetention::tick()</code> läuft im Event-Worker (max. 1×/Stunde) und per Job <code>retention.prune</code> bzw. CLI <code>php webui/bin/retention.php</code> (force).</p>
+<table>
+<thead><tr><th>Tabelle</th><th>Fenster</th><th>Regel</th></tr></thead>
+<tbody>
+<tr><td><code>webui_activity</code></td><td>90 Tage</td><td><code>created_at</code> (UTC-String)</td></tr>
+<tr><td><code>webui_async_jobs</code></td><td>30 Tage</td><td>nur <code>success</code>/<code>error</code> mit <code>finished_at</code></td></tr>
+<tr><td><code>webui_notifications</code> (+ reads)</td><td>60 Tage</td><td><code>created_at</code></td></tr>
+<tr><td><code>webui_events</code></td><td>30 Tage</td><td><code>created_at</code></td></tr>
+<tr><td><code>webui_audit</code></td><td>90 Tage</td><td><code>created_at</code></td></tr>
+<tr><td><code>webui_outbox</code></td><td>14 Tage</td><td>nur <code>delivered</code>/<code>dead</code></td></tr>
+</tbody>
+</table>
+<p>Metrics-Retention (7 Tage) bleibt in <code>MetricStore</code>. Soft-Delete: Zeilen werden physisch gelöscht (kein Tombstone-Schema).</p>
+</section>
+
+<section class="section" id="encrypt">
+<h2>Encrypt-at-Rest (optional)</h2>
+<p>API-Tokens: nur SHA-256-Hash in <code>webui_api_tokens</code> (nicht reversibel).</p>
+<p>Webhook-Secrets: bei gesetztem <code>SMF_WEBUI_DATA_KEY</code> (64 Hex-Zeichen / 32-Byte-Key) speichert <code>SecretAtRest</code> Werte als <code>enc:v1:…</code> (libsodium) bzw. <code>enc:v1o:…</code> (OpenSSL AES-256-GCM). Ohne Key bleibt Klartext-Kompatibilität für Bestandsinstallationen. Bestehende Klartext-Zeilen werden beim Lesen unverändert geöffnet.</p>
+</section>
+
+<section class="section" id="rollback">
+<h2>Rollback-Hinweise</h2>
+<ul>
+<li>Schema 12 ändert sich in 5.1.0 nicht – kein DDL-Rollback nötig.</li>
+<li>Retention ist destruktiv; Restore aus State-Backup (<a href="operations.html#backup">Betrieb</a>).</li>
+<li>Encrypt-at-Rest: Key verlieren = Webhook-HMAC-Secrets unlesbar → Endpoints neu anlegen.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

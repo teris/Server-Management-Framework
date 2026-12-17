@@ -20,7 +20,7 @@ services:
       target: php
       args:
         PHP_VERSION: ${SMF_PHP_VERSION:-8.4}
-    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.0.2}
+    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.2.0}
     restart: unless-stopped
     # Compose loads `.env` next to this file for ${VAR} substitution (see .env.example).
     environment:
@@ -37,6 +37,7 @@ services:
       SMF_WEBUI_CACHE_TTL: ${SMF_WEBUI_CACHE_TTL:-5}
       SMF_WEBUI_SECURE_COOKIE: ${SMF_WEBUI_SECURE_COOKIE:-0}
       SMF_WEBUI_PASSWORD_MIN_LENGTH: ${SMF_WEBUI_PASSWORD_MIN_LENGTH:-12}
+      SMF_WEBUI_MIGRATE_ON_START: ${SMF_WEBUI_MIGRATE_ON_START:-1}
       # Optional provider secrets via ${VAR} placeholders in providers.json – set in .env, not in the image.
     volumes:
       - smf_config:/var/lib/smf/config
@@ -53,12 +54,36 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Optional Postgres: docker compose --profile postgres up -d --build
+  # Set SMF_WEBUI_DB_DSN=pgsql:host=postgres;port=5432;dbname=smf
+  # and SMF_WEBUI_DB_USER / SMF_WEBUI_DB_PASSWORD to match.
+  postgres:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SMF_POSTGRES_DB:-smf}
+      POSTGRES_USER: ${SMF_WEBUI_DB_USER:-smf}
+      POSTGRES_PASSWORD: ${SMF_WEBUI_DB_PASSWORD:-changeme}
+    volumes:
+      - smf_postgres:/var/lib/postgresql/data
+    networks:
+      - smf
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
   web:
     build:
       context: ../../..
       dockerfile: deploy/php-webui/docker/Dockerfile
       target: web
-    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.0.2}
+    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.2.0}
     restart: unless-stopped
     depends_on:
       php:
@@ -83,6 +108,8 @@ volumes:
     name: smf_webui_config
   smf_state:
     name: smf_webui_state
+  smf_postgres:
+    name: smf_webui_postgres
 
 networks:
   smf:

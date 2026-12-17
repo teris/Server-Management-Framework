@@ -18,7 +18,7 @@
 
 <section class="section" id="overview">
 <h2>Überblick</h2>
-<p>Die Public API ist additiv zur Session-WebUI. Einstieg: <code>?route=api/v1/…</code> oder unter Docker <code>/api/v1/…</code>. OpenAPI: <a href="../openapi-webui-v1.yaml"><code>docs/openapi-webui-v1.yaml</code></a>.</p>
+<p>Die Public API ist additiv zur Session-WebUI. Einstieg: <code>?route=api/v1/…</code> oder unter Docker <code>/api/v1/…</code>. OpenAPI: <a href="../openapi-webui-v1.yaml"><code>docs/openapi-webui-v1.yaml</code></a> · interaktiv: <a href="swagger-webui.html">Swagger UI</a>. Headless-SDK (Provider): <a href="swagger-sdk.html">Swagger SDK</a>.</p>
 <p>Antworten nutzen das JsonApi-Envelope <code>{success,data}</code> bzw. <code>{success,code,error}</code>. Keine Secrets in Responses (Provider-Auth wird redaktiert / weggelassen).</p>
 </section>
 
@@ -27,6 +27,7 @@
 <ul>
 <li><strong>Session:</strong> Cookie <code>smf_webui</code> nach Login; mutierende Calls brauchen CSRF (<code>X-CSRF-Token</code> oder Formularfeld).</li>
 <li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token nur einmal im Klartext bei Erstellung; gespeichert wird nur der Hash. Scopes: <code>read</code>, <code>operate</code>, <code>admin</code>.</li>
+<li><strong>UI:</strong> Profil → <em>API-Tokens</em> (CSRF + Confirm). Klartext einmalig; Scope <code>read</code> reicht für den Monitoring-Companion.</li>
 </ul>
 <pre><code>POST ?route=api/v1/tokens
 Content-Type: application/json
@@ -45,6 +46,9 @@ X-CSRF-Token: …
 <tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Zusammenfassung; <code>refresh=1</code> erzwingt Snapshot</td></tr>
 <tr><td>GET</td><td><code>v1/alerts</code></td><td>read</td><td>Metrik-Schwellwerte</td></tr>
 <tr><td>GET</td><td><code>v1/activity</code></td><td>read</td><td>Activity (eigene bzw. global mit admin)</td></tr>
+<tr><td>GET</td><td><code>v1/events</code></td><td>admin</td><td>Event-Log + Outbox-Summary (redigiert)</td></tr>
+<tr><td>GET</td><td><code>v1/jobs</code></td><td>admin</td><td>Async-Job-Historie</td></tr>
+<tr><td>GET/POST</td><td><code>v1/notifications</code></td><td>read</td><td>In-App-Inbox (Mute/Quiet Hours beachtet); POST mark_read / mark_all_read</td></tr>
 <tr><td>GET/POST/DELETE</td><td><code>v1/tokens</code></td><td>admin</td><td>Listen, anlegen, widerrufen</td></tr>
 </tbody>
 </table>

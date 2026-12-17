@@ -93,9 +93,10 @@ final class Auth
 
     public const LOGIN_WINDOW_SECONDS = 300;
     public const LOGIN_MAX_ATTEMPTS = 10;
+    public const PENDING_2FA_SECONDS = 300;
 
-    /** @return 'ok'|'invalid'|'throttled' */
-    public function attemptLogin(mixed $username, mixed $password, string $address): string
+    /** @return 'ok'|'pending_2fa'|'invalid'|'throttled' */
+    public function attemptLogin(mixed $username, mixed $password, string $address, bool $totpGate = false): string
     {
         if (!is_string($username) || !is_string($password) || strlen($username) > 128 || strlen($password) > 72 || str_contains($password, "\0")) {
             return 'invalid';
@@ -130,14 +131,11 @@ final class Auth
             if (!$matches || !is_string($hash) || !isset(self::PERMISSIONS[$record['role'] ?? '']) || ($record['enabled'] ?? true) !== true) {
                 return 'invalid';
             }
-            if (session_status() === PHP_SESSION_ACTIVE) {
-                session_regenerate_id(true);
+            if ($totpGate && Totp::userEnabled($record)) {
+                $this->beginPending2fa($username);
+                return 'pending_2fa';
             }
-            $_SESSION = [
-                'user' => $username,
-                'credential' => self::credential($record),
-                'last_seen' => time(),
-            ];
+            $this->establishSession($username, $record, 'password');
             return 'ok';
         } finally {
             fclose($file);
@@ -147,6 +145,90 @@ final class Auth
     public function login(mixed $username, mixed $password, string $address): bool
     {
         return $this->attemptLogin($username, $password, $address) === 'ok';
+    }
+
+    public function pending2faUsername(): ?string
+    {
+        $user = $_SESSION['pending_2fa'] ?? null;
+        $until = $_SESSION['pending_2fa_until'] ?? 0;
+        if (!is_string($user) || $user === '' || !is_int($until) || $until < time()) {
+            return null;
+        }
+        return $user;
+    }
+
+    /** @return 'ok'|'invalid'|'expired' */
+    public function completeTotpLogin(string $code, UserStore $store): string
+    {
+        $username = $this->pending2faUsername();
+        if ($username === null) {
+            return 'expired';
+        }
+        $record = $this->users[$username] ?? [];
+        if (!Totp::userEnabled($record)) {
+            return 'invalid';
+        }
+        $secret = (string) $record['totp_secret'];
+        if (Totp::verify($secret, $code)) {
+            $this->establishSession($username, $record, 'password+totp');
+            return 'ok';
+        }
+        $hashes = is_array($record['totp_recovery_hashes'] ?? null) ? $record['totp_recovery_hashes'] : [];
+        $consumed = Totp::consumeRecovery($hashes, $code);
+        if (!$consumed['ok']) {
+            return 'invalid';
+        }
+        $store->replaceTotpRecovery($username, $consumed['hashes']);
+        $fresh = $store->rawRecord($username);
+        $this->establishSession($username, $fresh, 'password+recovery');
+        return 'ok';
+    }
+
+    /** Establish a session for an already validated local user (password/OIDC). */
+    public function establishSession(string $username, array $record, string $authMethod = 'password'): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+        $_SESSION = [
+            'user' => $username,
+            'credential' => self::credential($record),
+            'last_seen' => time(),
+            'auth_method' => $authMethod,
+        ];
+        // Privilege boundary: never reuse a pre-login CSRF token.
+        Csrf::rotate();
+    }
+
+    public function rawUser(string $username): array
+    {
+        return is_array($this->users[$username] ?? null) ? $this->users[$username] : [];
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    public function rawUsers(): array
+    {
+        return $this->users;
+    }
+
+    public function withUsers(array $users): self
+    {
+        return new self($users, $this->stateDirectory);
+    }
+
+    private function beginPending2fa(string $username): void
+    {
+        $csrf = $_SESSION['csrf'] ?? null;
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+        $_SESSION = [
+            'pending_2fa' => $username,
+            'pending_2fa_until' => time() + self::PENDING_2FA_SECONDS,
+        ];
+        if (is_string($csrf) && $csrf !== '') {
+            $_SESSION['csrf'] = $csrf;
+        }
     }
 
     public function logout(): void

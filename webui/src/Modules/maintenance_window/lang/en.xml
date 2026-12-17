@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<translations>
+  <module_title>Maintenance window</module_title>
+  <mw_description>Marks planned maintenance windows for the dashboard and event hints. Path-based extension (N12) — no remote code.</mw_description>
+  <mw_status>Status</mw_status>
+  <mw_active>Window active</mw_active>
+  <mw_inactive>No active window</mw_inactive>
+  <mw_starts>Starts</mw_starts>
+  <mw_ends>Ends</mw_ends>
+  <mw_configure>Configure window</mw_configure>
+  <mw_enable_window>Enable maintenance window</mw_enable_window>
+  <mw_label>Label</mw_label>
+  <mw_saved>Maintenance window saved.</mw_saved>
+  <mw_last_event>Last consumed event</mw_last_event>
+  <mw_during_window>during window</mw_during_window>
+  <mw_outside_window>outside window</mw_outside_window>
+</translations>

@@ -164,3 +164,9 @@ class OpenGamePanel(Provider):
             200,
             {"source": "ogp_api", "home": match, "agent": agent, "bridge": False},
         )
+
+    def update_game_server(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("bridge/configure", payload)
+
+    def delete_game_server(self, payload: dict[str, Any]) -> Response:
+        return self.rpc("bridge/delete", payload)

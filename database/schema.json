@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 12,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -834,18 +834,267 @@
           "token_hash"
         ]
       ]
+    },
+    "webui_events": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "type": {
+          "type": "string",
+          "length": 96
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "actor": {
+          "type": "string",
+          "length": 128
+        },
+        "target": {
+          "type": "string",
+          "length": 255
+        },
+        "payload_json": {
+          "type": "text"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "created_at"
+        ],
+        [
+          "type",
+          "created_at"
+        ]
+      ]
+    },
+    "webui_outbox": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "event_id": {
+          "type": "string",
+          "length": 32
+        },
+        "endpoint_id": {
+          "type": "string",
+          "length": 32
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "next_attempt_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_error": {
+          "type": "string",
+          "length": 255,
+          "nullable": true
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "state",
+          "next_attempt_at"
+        ],
+        [
+          "event_id"
+        ]
+      ]
+    },
+    "webui_webhook_endpoints": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "name": {
+          "type": "string",
+          "length": 160
+        },
+        "url": {
+          "type": "string",
+          "length": 512
+        },
+        "secret_value": {
+          "type": "text"
+        },
+        "secret_prefix": {
+          "type": "string",
+          "length": 16
+        },
+        "event_filter_json": {
+          "type": "text"
+        },
+        "enabled": {
+          "type": "integer"
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_delivery_at": {
+          "type": "integer",
+          "storage": "bigint",
+          "nullable": true
+        },
+        "last_status": {
+          "type": "string",
+          "length": 24,
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "enabled",
+          "created_at"
+        ]
+      ]
+    },
+    "webui_notifications": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "audience": {
+          "type": "string",
+          "length": 128
+        },
+        "type": {
+          "type": "string",
+          "length": 96
+        },
+        "severity": {
+          "type": "string",
+          "length": 16
+        },
+        "title_key": {
+          "type": "string",
+          "length": 128
+        },
+        "body_json": {
+          "type": "text"
+        },
+        "link": {
+          "type": "string",
+          "length": 512
+        },
+        "provider": {
+          "type": "string",
+          "length": 32
+        },
+        "source_event_id": {
+          "type": "string",
+          "length": 32,
+          "nullable": true
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "created_at"
+        ],
+        [
+          "audience",
+          "created_at"
+        ],
+        [
+          "type",
+          "created_at"
+        ]
+      ]
+    },
+    "webui_notification_reads": {
+      "columns": {
+        "notification_id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "username": {
+          "type": "string",
+          "length": 128,
+          "primary": true
+        },
+        "read_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "notification_id",
+        "username"
+      ],
+      "indexes": [
+        [
+          "username",
+          "read_at"
+        ]
+      ]
     }
   },
   "settings_keys": {
     "language:USERNAME": "Per-user de/en preference; removed when the account is deleted",
     "schema_signature": "SHA256 of the installed SQL dialect to skip repeated DDL",
-    "preferences:USERNAME": "Theme, polling (5-300 seconds; default 5), timeframe, per-user alert thresholds, sidebar state",
+    "preferences:USERNAME": "Theme, polling, thresholds, notification mute/quiet hours, sidebar state",
     "dashboard:USERNAME": "Validated widget coordinates and widget IDs only",
     "snippet:USERNAME:ID": "Owner-scoped reviewed query plans",
     "metrics_pruned": "Last seven-day metric cleanup timestamp",
+    "data_retention_pruned": "Last N16 DataRetention::tick timestamp (activity/jobs/notifications/events/audit/outbox)",
+    "module:ID": "Optional module/extension enable flag (N12); e.g. module:playbooks, module:maintenance_window",
+    "ext:maintenance_window": "Maintenance window config for sample extension",
+    "ext:maintenance_window:last_event": "Last event consumed by maintenance_window webhook_consumer",
     "metric-counters:PROVIDER": "Last counter sample for rate calculation",
     "connection-check:PROVIDER": "Last explicit SDK check: configuration revision, status, duration, timestamp and translated error key only",
-    "module:playbooks": "Boolean opt-in flag; default false. Only admin may change with CSRF and confirmation."
+    "module:playbooks": "Boolean opt-in flag; default false. Only admin may change with CSRF and confirmation.",
+    "auth:totp_enabled": "Boolean opt-in; default false. Unlocks per-user TOTP enrollment (N2).",
+    "auth:oidc_enabled": "Boolean opt-in; default false. Requires SMF_WEBUI_OIDC_* env (N2)."
   },
   "mysql_collation": "utf8mb4_bin"
 }

@@ -39,6 +39,7 @@ COPY --chown=www-data:www-data sdk/php /opt/smf/sdk/php
 COPY --chown=www-data:www-data sdk/spec /opt/smf/sdk/spec
 COPY --chown=www-data:www-data webui /opt/smf/webui
 COPY --chown=www-data:www-data database /opt/smf/database
+COPY --chown=www-data:www-data docs /opt/smf/docs
 COPY --chown=www-data:www-data config/providers.example.json /opt/smf/config/providers.example.json
 COPY --chown=www-data:www-data config/webui.env.example /opt/smf/config/webui.env.example
 
@@ -66,10 +67,11 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 FROM nginx:1.27-alpine AS web
 
 COPY --chown=nginx:nginx webui/public /var/www/html
+COPY --chown=nginx:nginx docs /var/www/docs
 COPY deploy/php-webui/docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 # Non-root: listen on 8080 (see nginx.conf). Compose may set user: 101:101.
-RUN chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /var/www/html \
+RUN chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /var/www/html /var/www/docs \
     && touch /tmp/nginx.pid \
     && chown nginx:nginx /tmp/nginx.pid \
     && sed -i 's|pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Swagger WebUI Public API</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../assets/swagger-ui/swagger-ui.css">
+<link rel="icon" type="image/png" href="../assets/swagger-ui/favicon-32x32.png" sizes="32x32">
+<style>
+  body.swagger-page { background: #f5f7fa; }
+  .swagger-wrap { margin-left: 280px; padding: 12px 16px 48px; }
+  .swagger-banner { max-width: 1100px; margin: 0 auto 16px; padding: 16px 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .swagger-banner h1 { font-size: 1.4rem; margin-bottom: 6px; color: #333; }
+  #swagger-ui { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+  #swagger-ui .topbar { display: none; }
+  #swagger-status { display: none; margin-top: 12px; }
+  @media (max-width: 900px) { .swagger-wrap { margin-left: 0; } }
+</style>
+</head>
+<body class="swagger-page">
+<button class="sidebar-toggle" type="button" aria-label="Navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+<nav class="sidebar" id="sidebar">
+<div class="sidebar-header"><h2>SMF · Docs</h2></div>
+<div class="sidebar-nav">
+<ul>
+<li><a href="index.html">Portal</a></li>
+<li><a href="swagger-sdk.html">Swagger SDK</a></li>
+<li><a class="active" href="swagger-webui.html">Swagger WebUI API</a></li>
+<li><a href="public-api.html">Public API (text)</a></li>
+<li><a href="clients.html">Clients</a></li>
+<li><a href="../de/swagger-webui.html" lang="de">Deutsch</a></li>
+</ul>
+</div>
+</nav>
+<div class="swagger-wrap">
+<div class="swagger-banner">
+<h1>Swagger UI — WebUI Public API</h1>
+<p>Session or Bearer <code>smf_…</code>. Spec: <code><a href="../openapi-webui-v1.yaml">openapi-webui-v1.yaml</a></code>. Create tokens under Profile. Try-it-out calls the WebUI, not SDK paths.</p>
+<div id="swagger-status" class="warning" role="alert"></div>
+</div>
+<div id="swagger-ui"></div>
+</div>
+<script src="../assets/swagger-ui/swagger-ui-bundle.js"></script>
+<script src="../assets/swagger-ui/swagger-ui-standalone-preset.js"></script>
+<script>
+document.querySelector('.sidebar-toggle')?.addEventListener('click', () => {
+  const s = document.getElementById('sidebar');
+  const open = s.classList.toggle('open');
+  document.querySelector('.sidebar-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+(function () {
+  const status = document.getElementById('swagger-status');
+  const specUrl = new URL('../openapi-webui-v1.yaml', window.location.href).href;
+  function fail(msg) { status.style.display = 'block'; status.textContent = msg; }
+  if (typeof SwaggerUIBundle === 'undefined') {
+    fail('Swagger UI assets missing. Open under /docs/…');
+    return;
+  }
+  fetch(specUrl, { credentials: 'same-origin' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function () {
+    window.ui = SwaggerUIBundle({
+      url: specUrl,
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout: 'StandaloneLayout',
+      docExpansion: 'list',
+      filter: true,
+      tryItOutEnabled: true,
+      validatorUrl: null
+    });
+  }).catch(function (err) {
+    fail('OpenAPI spec failed to load: ' + specUrl + ' — ' + err);
+  });
+})();
+</script>
+</body>
+</html>

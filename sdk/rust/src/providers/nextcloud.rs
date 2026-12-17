@@ -224,4 +224,74 @@ impl Nextcloud<'_> {
             )
             .await
     }
+
+    pub async fn enable_user(&self, id: &str, query: Option<&Parameters>) -> Response {
+        self.0
+            .request(
+                "PUT",
+                &format!("/ocs/v2.php/cloud/users/{}/enable", segment(id)),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn disable_user(&self, id: &str, query: Option<&Parameters>) -> Response {
+        self.0
+            .request(
+                "PUT",
+                &format!("/ocs/v2.php/cloud/users/{}/disable", segment(id)),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn get_user_groups(&self, id: &str, query: Option<&Parameters>) -> Response {
+        self.0
+            .request(
+                "GET",
+                &format!("/ocs/v2.php/cloud/users/{}/groups", segment(id)),
+                None,
+                query,
+                None,
+            )
+            .await
+    }
+
+    pub async fn get_apps_status(&self, query: Option<&Parameters>) -> Response {
+        let mut defaults = Parameters::from_iter([(
+            "filter".into(),
+            serde_json::json!(["enabled"]),
+        )]);
+        if let Some(extra) = query {
+            for (key, value) in extra {
+                defaults.insert(key.clone(), value.clone());
+            }
+        }
+        self.0
+            .request("GET", "/ocs/v2.php/cloud/apps", None, Some(&defaults), None)
+            .await
+    }
+
+    pub async fn capabilities(&self, query: Option<&Parameters>) -> Response {
+        let mut defaults =
+            Parameters::from_iter([("format".into(), serde_json::json!("json"))]);
+        if let Some(extra) = query {
+            for (key, value) in extra {
+                defaults.insert(key.clone(), value.clone());
+            }
+        }
+        self.0
+            .request(
+                "GET",
+                "/ocs/v2.php/cloud/capabilities",
+                None,
+                Some(&defaults),
+                None,
+            )
+            .await
+    }
 }

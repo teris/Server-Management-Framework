@@ -69,6 +69,9 @@ final class PublicApi
                 'inventory' => self::inventory($method, $auth, $apiToken, $config, $state),
                 'alerts' => self::alerts($method, $auth, $apiToken, $config, $database, $state),
                 'activity' => self::activity($method, $auth, $apiToken, $database),
+                'events' => self::events($method, $auth, $apiToken, $database),
+                'jobs' => self::jobs($method, $auth, $apiToken, $database),
+                'notifications' => self::notifications($method, $auth, $apiToken, $database, $sessionCsrfOk),
                 'tokens' => self::tokens($method, $auth, $apiToken, $database, $id, $sessionCsrfOk),
                 default => JsonApi::fail('api_not_found', 404, 'Unknown API resource.'),
             };
@@ -245,6 +248,67 @@ final class PublicApi
     }
 
     /** @param array<string,mixed>|null $apiToken */
+    private static function events(string $method, Auth $auth, ?array $apiToken, DatabaseManager $database): never
+    {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'admin');
+        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 50;
+        $type = is_string($_GET['type'] ?? null) ? $_GET['type'] : null;
+        JsonApi::ok([
+            'events' => EventBus::list($database, $limit, $type),
+            'outbox' => EventBus::outboxSummary($database),
+        ]);
+    }
+
+    /** @param array<string,mixed>|null $apiToken */
+    private static function jobs(string $method, Auth $auth, ?array $apiToken, DatabaseManager $database): never
+    {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'admin');
+        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 50;
+        JsonApi::ok(['jobs' => AsyncJobs::list($database, null, $limit)]);
+    }
+
+    /** @param array<string,mixed>|null $apiToken */
+    private static function notifications(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        DatabaseManager $database,
+        bool $sessionCsrfOk
+    ): never {
+        self::requireScope($auth, $apiToken, 'read');
+        $preferences = UiState::preferences($database, $auth->username());
+        if ($method === 'GET') {
+            $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 30;
+            JsonApi::ok(NotificationCenter::feed($database, $auth, $preferences, $limit));
+        }
+        if ($method === 'POST') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            $action = is_string($input['action'] ?? null) ? $input['action'] : '';
+            if ($action === 'mark_read') {
+                $id = is_string($input['id'] ?? null) ? $input['id'] : '';
+                if (!NotificationCenter::markRead($database, $auth->username(), $id)) {
+                    JsonApi::fail('notification_not_found', 404, 'Notification not found.');
+                }
+            } elseif ($action === 'mark_all_read') {
+                NotificationCenter::markAllRead($database, $auth->username());
+            } else {
+                JsonApi::fail('request_failed', 400, 'Unknown notifications action.');
+            }
+            JsonApi::ok(NotificationCenter::feed($database, $auth, $preferences, 30));
+        }
+        JsonApi::fail('method_unavailable', 405);
+    }
+
+    /** @param array<string,mixed>|null $apiToken */
     private static function tokens(
         string $method,
         Auth $auth,
@@ -253,7 +317,13 @@ final class PublicApi
         ?string $id,
         bool $sessionCsrfOk
     ): never {
-        self::requireScope($auth, $apiToken, 'admin');
+        // Session: any logged-in user may manage *own* tokens with scopes they hold.
+        // Bearer: still requires admin scope (machine tokens must not mint peers).
+        if ($apiToken !== null) {
+            self::requireScope($auth, $apiToken, 'admin');
+        } else {
+            self::requireAuth($auth);
+        }
         $store = new ApiTokenStore($database);
         if ($method === 'GET' && $id === null) {
             JsonApi::ok(['tokens' => $store->listForUser($auth->username())]);
@@ -265,6 +335,14 @@ final class PublicApi
             $input = self::jsonBody();
             $name = is_string($input['name'] ?? null) ? $input['name'] : '';
             $scopes = is_array($input['scopes'] ?? null) ? $input['scopes'] : ['read'];
+            $allowed = AccountController::allowedTokenScopes($auth);
+            $scopes = array_values(array_filter(
+                $scopes,
+                static fn ($s) => is_string($s) && in_array($s, $allowed, true)
+            ));
+            if ($scopes === []) {
+                JsonApi::fail('api_token_scopes_required', 400, 'No permitted scopes selected.');
+            }
             $expires = isset($input['expires_at']) && is_numeric($input['expires_at']) ? (int) $input['expires_at'] : null;
             $created = $store->create($auth->username(), $name, $scopes, $expires);
             $database->record($auth->username(), 'webui', 'api_token_create', $created['id'], true, ['name' => $name]);

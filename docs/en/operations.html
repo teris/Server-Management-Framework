@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Operations: observability &amp; backup</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="php-webui-docker.html">Docker</a></li>
+<li><a href="php-webui-setup.html">setup.sh</a></li>
+<li><a href="operations.html">Operations</a></li>
+<li><a href="ha.html">HA design</a></li>
+<li><a href="../de/operations.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Operations: observability &amp; backup</h1><p>WebUI 5.1.0 – N7 / N16</p></header>
+
+<section class="section" id="health-contract">
+<h2>Shared health contract</h2>
+<p>Same semantics for Debian/<code>setup.sh</code>, LXC and Docker:</p>
+<ul>
+<li><code>GET ?route=health</code> – JSON from <strong>localhost only</strong> (<code>127.0.0.1</code>/<code>::1</code>). Fields: DB driver, schema version, cache metadata, queue counters (<code>async</code>/<code>host</code>), provider probe summary from stored connection checks (no live API calls), no secrets/payloads.</li>
+<li>Docker <code>php</code> healthcheck: <code>php-fpm -t</code> (process).</li>
+<li>Docker <code>web</code> healthcheck: <code>GET /index.php</code> (nginx reachable; health JSON stays loopback-only behind FastCGI).</li>
+<li>Public API <code>api/v1/health</code>: minimal when public, detailed when authenticated.</li>
+</ul>
+</section>
+
+<section class="section" id="request-id">
+<h2>Request id</h2>
+<p>Every response sets <code>X-Request-Id</code> (incoming reused when 8–128 chars <code>[A-Za-z0-9._-]</code>, otherwise generated). Structured logs: <code>smf-webui {"event":…,"request_id":…}</code> without passwords/tokens/bodies.</p>
+</section>
+
+<section class="section" id="metrics-prom">
+<h2>Prometheus (optional)</h2>
+<p><code>GET ?route=metrics-prom</code> – text format, localhost only. Metrics: <code>smf_webui_up</code>, schema, cache hits/misses, queue jobs, provider probe summary, retention days. No PII.</p>
+</section>
+
+<section class="section" id="backup">
+<h2>State backup / restore</h2>
+<pre><code># Backup (config + state; includes providers.redacted.json for review)
+php webui/bin/backup-state.php --output /var/lib/smf/state/backups/smf.tar
+
+# Restore (overwrites – requires --confirm)
+php webui/bin/restore-state.php --archive /var/lib/smf/state/backups/smf.tar --confirm
+
+# Schema migration (also Docker entrypoint)
+php webui/bin/migrate.php
+
+# Retention force (N16; otherwise event worker hourly)
+php webui/bin/retention.php
+</code></pre>
+<p>The full archive holds real files for restore. The redacted sidecar is for inspection only; secrets must not appear in tickets or public logs.</p>
+<p>Schema governance, retention windows, and optional encrypt-at-rest: <a href="schema-governance.html">schema-governance.html</a>.</p>
+</section>
+
+<section class="section" id="n7-503">
+<h2>WebUI 5.0.3+</h2>
+<p>N7 observability &amp; backup plus N8 Docker hardening (migrate-on-start, Postgres profile). Contract test: <code>webui/tests/observability_contract.php</code>.</p>
+<p>Events/webhooks/jobs from 5.0.4: <a href="events-jobs.html">events-jobs.html</a> · worker timer <code>deploy/debian13/smf-event-worker.timer.example</code>.</p>
+<p>Notification Center from 5.0.5 (schema 12): <a href="notifications.html">notifications.html</a>.</p>
+<p>Schema governance from 5.1.0: <a href="schema-governance.html">schema-governance.html</a>.</p>
+<p>HA / multi-node (design, no MVP): <a href="ha.html">ha.html</a> — PDO-first, no Redis mandate.</p>
+</section>
+</main>
+</body>
+</html>

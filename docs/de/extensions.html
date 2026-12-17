@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Extensions</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="extensions.html">Extensions</a></li>
+<li><a href="events-jobs.html">Events &amp; Jobs</a></li>
+<li><a href="../en/extensions.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Plugin- / Extension-System</h1><p>WebUI 5.1.3 – N12 · SDK unverändert 5.0.1</p></header>
+
+<section class="section" id="scope">
+<h2>Scope</h2>
+<p>Path-basierte Zusatzmodule unter <code>webui/src/Modules/&lt;id&gt;/</code> mit Manifest <code>module.json</code>. <strong>Kein</strong> Remote-Download, kein <code>eval</code>, kein PHP aus dem Netz. Nur Ordner, die bereits im Deployment liegen.</p>
+</section>
+
+<section class="section" id="manifest">
+<h2>Manifest</h2>
+<ul>
+<li><code>id</code> – Kleinbuchstaben/Unterstrich; bei Extensions mit <code>activation_key</code> muss der Ordnername gleich <code>id</code> sein</li>
+<li><code>activation_key</code> – Form <code>module:&lt;id&gt;</code>; Toggle in Einstellungen (Admin)</li>
+<li><code>default_enabled</code> – Standard <code>false</code></li>
+<li><code>kind</code> – <code>provider</code> | <code>module</code> | <code>extension</code></li>
+<li><code>api_version</code> – aktuell <code>1</code></li>
+<li><code>capabilities</code> – Teilmenge von <code>nav</code>, <code>dashboard_widget</code>, <code>webhook_consumer</code></li>
+<li><code>hooks</code> – Nav-Icon, Widget-ID (<code>ext_*</code>), Event-Muster für Consumer</li>
+<li><code>entrypoint</code> – lokales PHP (z.&nbsp;B. <code>extension.php</code>), liefert Callable für Consumer</li>
+</ul>
+</section>
+
+<section class="section" id="loader">
+<h2>Loader-Sicherheit</h2>
+<p><code>ExtensionManifest</code> prüft Pfade mit <code>realpath</code>-Containment; Entrypoints nur Dateinamen ohne Pfadtraversal. <code>ModuleLoader</code> lädt Routes nur aus dem Modulordner. Deaktivierte Extensions erscheinen weder in Nav noch als Widget noch als Consumer.</p>
+</section>
+
+<section class="section" id="example">
+<h2>Beispiel: maintenance_window</h2>
+<p>Extension mit Nav (<code>?route=maintenance_window</code>), Dashboard-Widget <code>ext_maintenance_window</code> und Consumer für <code>provider.health</code> / <code>maintenance.*</code>. Aktivierung: Einstellungen → optionale Module.</p>
+</section>
+
+<section class="section" id="admin">
+<h2>Admin-Toggle</h2>
+<p>Action <code>module_toggle</code> akzeptiert alle IDs aus <code>ExtensionRegistry::toggleableIds</code> (CSRF + Confirm). Setting-Keys: <code>module:&lt;id&gt;</code>.</p>
+</section>
+</main>
+</body>
+</html>

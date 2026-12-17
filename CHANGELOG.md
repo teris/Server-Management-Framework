@@ -11,6 +11,111 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 - WebUI-Bump bei Änderungen unter `webui/`, Deploy der PHP-WebUI, WebUI-Docs/XML und zugehörigem Schema, das die UI betrifft.
 - Historische Einträge vor 5.0.0 behalten die alte Form `[WebUI 4.x.y]`.
 
+## [WebUI - 5.2.0]
+
+- Docs-Portal neu: klare Startseite mit Karten (Swagger zuerst); lange SDK-Referenz nach `sdk-reference.html`; gruppierte Nav.
+- Swagger funktioniert: lokale Assets unter `docs/assets/swagger-ui/` (kein CDN), nginx liefert `/docs/`; Spec-Drift-Check bleibt in CI.
+- Admin-UI: Link **Dokumentation** unter Entwicklerwerkzeuge (Sidebar, Raw-Tabs, Command-Palette) nur wenn `docs/de|en/index.html` im Release vorhanden (`DocsPortal`).
+- [Portal](docs/de/index.html) · [Swagger SDK](docs/de/swagger-sdk.html) · URL auf Deploy: `/docs/de/`.
+
+## [WebUI - 5.1.9]
+
+- Docs: Swagger UI für Headless-SDK (PHP/Python/Rust) und WebUI Public API; Spec `docs/openapi-sdk-v1.yaml` aus `operations.json` (Generator `sdk/spec/generate_openapi_sdk.py --check` in CI); Portal-Nav DE/EN + Links in Architektur/Public-API/php|python|rust.md.
+- [Swagger SDK](docs/de/swagger-sdk.html) · [Swagger WebUI](docs/de/swagger-webui.html). SDK-Code unverändert (nur Spec/Doku).
+
+## [WebUI - 5.1.8]
+
+- N17 HA Design Doc (DE/EN): Shared State PDO-first ohne MongoDB, Active-Passive zuerst, Redis optional nie Pflicht; kein Multi-Node-MVP. Gates N7/N8/N1 vorausgesetzt.
+- [DE](docs/de/ha.html) / [EN](docs/en/ha.html). SDK unverändert.
+
+## [WebUI - 5.1.7]
+
+- Fix: Persönliche API-Tokens im Profil anlegen/widerrufen (Klartext einmalig); Session-Nutzer dürfen eigene Tokens mit erlaubten Scopes erzeugen (nicht nur Admin-API). Companion braucht Scope `read`.
+- Docs Public API / Clients aktualisiert. SDK unverändert.
+
+## [WebUI - 5.1.6]
+
+- N15 Client-Anbindung: Docs für Referenz-Slice Rust Windows Monitoring (`api/v1` Companion + Capability-Manifest); Paritätstabelle WebUI ↔ API ↔ Client. Keine neuen API-Endpunkte. SDK unverändert.
+- [DE](docs/de/clients.html) / [EN](docs/en/clients.html). App: `Client-Apps/Rust Windows Monitoring` 0.0.17.
+
+## [WebUI - 5.1.5]
+
+- N14 Docs DX: Portal-Nav (Getting Started 15 Min, Architektur, Clients); einheitliche Index-Sidebar; Modul-Scaffold `--help` + Template/CSRF-Hinweise; CI `docs_dx_contract` (DE/EN-HTML-Parität, Versions-Drift, Docker-Tags). SDK unverändert.
+- [DE](docs/de/getting-started.html) / [EN](docs/en/getting-started.html) · [Architektur](docs/de/architecture.html) · [Clients](docs/de/clients.html).
+
+## [WebUI - 5.1.4]
+
+- N13 Quality Gates: Orphan-Contracts in `run.php`; Performance-Budget-Smoke (Cache-Hit-Quote, Health-TTFB, Inventory-Session-Unlock); HTTP Public-API-Contract; Flaky-Retry für PHP-Built-in-Server in `test_http.py`; CI-Job `performance_smoke`; Docs CONTRIBUTING + Quality-Gates DE/EN. PHP-Matrix unverändert 8.3–8.5. SDK unverändert.
+- [DE](docs/de/quality-gates.html) / [EN](docs/en/quality-gates.html).
+
+## [WebUI - 5.1.3]
+
+- N12 Extensions v1: Manifest-Schema (`ExtensionManifest`), path-basierter Loader/Registry, Admin-Toggle für optionale Module, Hooks nav / dashboard_widget / webhook_consumer; Beispiel-Extension `maintenance_window`. Kein Remote-Download. SDK unverändert.
+- [DE](docs/de/extensions.html) / [EN](docs/en/extensions.html).
+
+## [WebUI - 5.1.2]
+
+- N11 Docker Deepening: Images/Volumes/Networks-Tabs (Listen + Pull/Create/Delete mit Confirm); Container Pause/Unpause; Overview-Metriken. SDK unverändert (bestehende typed Methods).
+- [DE](docs/de/docker-deepening.html) / [EN](docs/en/docker-deepening.html).
+
+## [WebUI - 5.1.1]
+
+- N6 Fleet/Multi-Instance: Route `?route=fleet` (Vergleich, Tag-Filter, sichere Bulk-Probe); Tags via Setting `instance_tags` (+ optionale Config-`tags`); Instance-Switcher für OVH, ISPConfig, Nextcloud. Schema unverändert **12**.
+- [DE](docs/de/fleet.html) / [EN](docs/en/fleet.html).
+
+## [WebUI - 5.1.0]
+
+- N16 Schema Governance: Sync-Contract `schema.json` ↔ SQLite/MySQL/PostgreSQL; `DataRetention` (Activity/Jobs/Notifications/Events/Audit/Outbox) im Event-Worker + CLI `retention.php`; optionales Encrypt-at-Rest für Webhook-Secrets (`SMF_WEBUI_DATA_KEY`). Schema bleibt **12**.
+- [DE](docs/de/schema-governance.html) / [EN](docs/en/schema-governance.html).
+
+## [WebUI - 5.0.9]
+
+- N9 Security Pass: CSRF-Rotation nach Login, Session-Cookie-Lifetime/SID-Härte, `Permissions-Policy`; CI-Job `security_pass` (gitleaks, composer/pip/cargo audit); Threat-Model + Permission-Matrix DE/EN.
+- [DE](docs/de/security.html) / [EN](docs/en/security.html).
+
+## [WebUI - 5.0.8]
+
+- TOTP-QR repariert: vendored MIT-Encoder (splitbrain/Kreative) statt fehlerhafter Eigenimplementierung; Quiet Zone (4 Module) für Scanner.
+
+## [WebUI - 5.0.7]
+
+- TOTP-Einrichtung: Inline-SVG-QR-Code im Profil (`QrSvg`, kein CDN); Secret/otpauth weiterhin unter „Manuell eingeben“.
+
+## [WebUI - 5.0.6]
+
+- N2 Identity: optional TOTP (Flag `auth:totp_enabled`, Profil-Enroll, Login-Zwischenschritt, Recovery-Codes) und optional OIDC (Flag `auth:oidc_enabled` + Env `SMF_WEBUI_OIDC_*`, Role-Map, lokaler User-Fallback).
+- API-Bearer ohne TOTP; keine Schema-Bump (User-JSON + Settings-Keys). Docs DE/EN Identity.
+- [DE](docs/de/identity.html) / [EN](docs/en/identity.html).
+
+## [WebUI - 5.0.5]
+
+- N10 Notification Center: Persistenz `webui_notifications` / `webui_notification_reads` (Schema **12**), Feed aus EventBus (Metrik-Schwellwerte, Analytics-KPI, Webhook-Tests, Provider-Health).
+- Shell-Glocke mit Unread-Badge, Mute/Quiet Hours in Einstellungen, UI-Route `?route=notifications`, Public API `api/v1/notifications` (Scope read).
+- [DE](docs/de/notifications.html) / [EN](docs/en/notifications.html).
+
+## [WebUI - 5.0.4]
+
+- N3 Events & Jobs: `EventBus` + `webui_events` / `webui_outbox` / `webui_webhook_endpoints` (Schema **11**), HMAC-Webhooks (HTTPS), Queue (`AsyncJobs::enqueue`/`claimNext`), Worker `webui/bin/event-worker.php` + debian13-Timer.
+- Audit-UI Tabs Events/Webhooks; Public API `api/v1/events` und `api/v1/jobs` (admin); Activity-`record` emittiert redigierte Events.
+- [DE](docs/de/events-jobs.html) / [EN](docs/en/events-jobs.html).
+
+## [WebUI - 5.0.3]
+
+- N7 Observability: `X-Request-Id`, erweitertes local-only `?route=health` (DB/Cache/Queues/Provider-Probe-Summary), optional `?route=metrics-prom` (Prometheus-Text), CLI `backup-state.php` / `restore-state.php` / `migrate.php`.
+- N8 Docker: Entrypoint-Migrate, Compose-Profil `postgres`, Image-Tags **5.0.3**; Health-Contract in Docs angeglichen.
+- [DE Betrieb](docs/de/operations.html) / [EN ops](docs/en/operations.html) · [DE Docker](docs/de/php-webui-docker.html#n8-503) / [EN Docker](docs/en/php-webui-docker.html#n8-503).
+
+## [SDK - 5.0.1]
+
+- N5 SDK-Parität: `sdk/spec/check_parity.py --strict` prüft `operations.json` gegen PHP/Python/Rust (282 Operationen); CI-Job `sdk_parity` in `security.yml`.
+- Fehlende typisierte Methoden in Python (ISPConfig, Nextcloud, OGP) und Rust (ISPConfig, Nextcloud, OVH) nachgezogen; Namenskonvention PHP camelCase / Python+Rust snake_case.
+- Docs: [providers.md](docs/providers.md#sdk-parity) · [DE](docs/de/index.html#sdk-parity) / [EN](docs/en/index.html#sdk-parity).
+
+## [WebUI - 5.0.2]
+
+- N4 Modul-Schnitt: OVH-Workspace von Core nach `Modules/ovh/` (Core-Shim deprecated); Modul-Architektur-Docs DE/EN.
+- [DE](docs/de/module-architecture.html) / [EN](docs/en/module-architecture.html).
+
 ## [WebUI - 5.0.1]
 
 - N1 Public API v1: Routen `api/v1/*` (Session oder Bearer `smf_…`), Scopes read/operate/admin, Token-Store (`webui_api_tokens`, Schema **10**), Endpunkte health/providers/inventory/alerts/activity/tokens.

@@ -16,6 +16,11 @@ Die SDKs akzeptieren eine JSON-Datei mit einem Objekt `providers`. Pro Providert
 
 WebUI-Katalog: `?route=providersetup` (Modul `providersetup`, Inhalte unter `webui/src/Modules/providersetup/catalog/`).
 
+<a id="sdk-parity"></a>
+## SDK-Parität
+
+Der Katalog [`operations.json`](../sdk/spec/operations.json) ist die Quelle der Wahrheit für typisierte Fachmethoden. `python sdk/spec/check_parity.py --strict` prüft, dass jede Operation in PHP (camelCase), Python und Rust (snake_case) existiert. Fehlende Methoden lassen den CI-Job `sdk_parity` in [`.github/workflows/security.yml`](../.github/workflows/security.yml) fehlschlagen. Optional: `--stubs` gibt Stub-Vorschläge für Lücken aus (Exit 0). Neue Fachmethoden: Katalog + alle drei SDKs im selben Änderungsssatz; SDK-SemVer in `VERSIONS.json` gemeinsam anheben.
+
 ## HTTP und RPC
 
 HTTP-Aufrufe akzeptieren `GET`, `POST`, `PUT`, `PATCH` und `DELETE`. Der Pfad beginnt mit `/` und wird an die konfigurierte Basis-URL angehängt. Query-Parameter lassen sich separat übergeben. PHP-Strings, Python-`str`/`bytes` und Rust-`Value::String`/`request_bytes` liefern einen bereits serialisierten Body. Proxmox und Nextcloud verwenden für strukturierte Payloads Form-Encoding. Portainers `POST /endpoints` kodiert strukturierte Felder als Multipart. Für Datei-Parts kann man einen bereits serialisierten Multipart-Body samt Boundary senden. Für andere strukturierte Payloads ist JSON der Standard.

@@ -1,6 +1,6 @@
 # Server Management Framework
 
-Produktlinie **Framework Next**: **SDK 5.0.0**, **WebUI 5.0.2** (Quelle [`VERSIONS.json`](VERSIONS.json)). Release-Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html). Changelog ab 5.0: `[SDK - x.y.z]` / `[WebUI - x.y.z]`.
+Produktlinie **Framework Next**: **SDK 5.0.1**, **WebUI 5.2.0** (Quelle [`VERSIONS.json`](VERSIONS.json)). Release-Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html). Changelog ab 5.0: `[SDK - x.y.z]` / `[WebUI - x.y.z]`.
 
 ![SMF WebUI Overview](Overview.webp)
 
@@ -120,7 +120,7 @@ Für einen eigenständigen Debian-13-LXC mit Nginx und PHP-FPM stehen geprüfte 
 
 ## Docker (PHP-WebUI)
 
-Offizieller PHP-WebUI-Weg neben debian13/`setup.sh`. Compose unter [`deploy/php-webui/docker/`](deploy/php-webui/docker/): **php-fpm 8.4** + **nginx**-Sidecar, Image-Tags `smf-php-webui-*:5.0.2`, Volumes für Config/State, Healthchecks, kein Default-Admin-Passwort. Public API: [DE](docs/de/public-api.html) · [EN](docs/en/public-api.html) · [OpenAPI](docs/openapi-webui-v1.yaml). Python- und Rust-SDKs bleiben headless; dieses Image ist nur die PHP-WebUI. Anleitung [DE](docs/de/php-webui-docker.html) · [EN](docs/en/php-webui-docker.html).
+Offizieller PHP-WebUI-Weg neben debian13/`setup.sh`. Compose unter [`deploy/php-webui/docker/`](deploy/php-webui/docker/): **php-fpm 8.4** + **nginx**-Sidecar, Image-Tags `smf-php-webui-*:5.2.0`, optional Profil `postgres`, Volumes für Config/State, Healthchecks, kein Default-Admin-Passwort. Betrieb/Backup: [DE](docs/de/operations.html) · [EN](docs/en/operations.html). Events/Jobs: [DE](docs/de/events-jobs.html) · [EN](docs/en/events-jobs.html). Notifications: [DE](docs/de/notifications.html) · [EN](docs/en/notifications.html). Identity: [DE](docs/de/identity.html) · [EN](docs/en/identity.html). Extensions: [DE](docs/de/extensions.html) · [EN](docs/en/extensions.html). Quality Gates: [DE](docs/de/quality-gates.html) · [EN](docs/en/quality-gates.html). Getting Started: [DE](docs/de/getting-started.html) · [EN](docs/en/getting-started.html). Public API: [DE](docs/de/public-api.html) · [EN](docs/en/public-api.html) · [OpenAPI](docs/openapi-webui-v1.yaml) · [Swagger WebUI](docs/de/swagger-webui.html). SDK-API: [Swagger SDK](docs/de/swagger-sdk.html) · [openapi-sdk-v1.yaml](docs/openapi-sdk-v1.yaml). Python- und Rust-SDKs bleiben headless; dieses Image ist nur die PHP-WebUI. Anleitung [DE](docs/de/php-webui-docker.html) · [EN](docs/en/php-webui-docker.html).
 
 ```sh
 cd deploy/php-webui/docker

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<translations>
+  <module_title>Wartungsfenster</module_title>
+  <mw_description>Markiert geplante Wartungsfenster für Dashboard und Event-Hinweise. Path-basierte Extension (N12) — kein Remote-Code.</mw_description>
+  <mw_status>Status</mw_status>
+  <mw_active>Fenster aktiv</mw_active>
+  <mw_inactive>Kein aktives Fenster</mw_inactive>
+  <mw_starts>Beginn</mw_starts>
+  <mw_ends>Ende</mw_ends>
+  <mw_configure>Fenster konfigurieren</mw_configure>
+  <mw_enable_window>Wartungsfenster aktivieren</mw_enable_window>
+  <mw_label>Bezeichnung</mw_label>
+  <mw_saved>Wartungsfenster gespeichert.</mw_saved>
+  <mw_last_event>Letztes konsumiertes Event</mw_last_event>
+  <mw_during_window>während Fenster</mw_during_window>
+  <mw_outside_window>außerhalb Fenster</mw_outside_window>
+</translations>

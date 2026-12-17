@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Sicherheit</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="security.html">Sicherheit</a></li>
+<li><a href="identity.html">Identität</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="operations.html">Betrieb</a></li>
+<li><a href="../en/security.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Sicherheit</h1><p>WebUI 5.1.0 – N9 Defense in Depth</p></header>
+
+<section class="section" id="threat-model">
+<h2>Threat-Model (Kurz)</h2>
+<p>Annahme: Die WebUI wird von <strong>Infrastrukturverwaltern</strong> betrieben (Admin-LAN oder Jump-Host). Administratoren können Provider-Zugangsdaten setzen und damit beliebige API-Operationen auslösen – das ist beabsichtigt und kein „Multi-Tenant-SaaS“-Modell.</p>
+<table>
+<thead><tr><th>Angreifer / Szenario</th><th>Kontrollen</th></tr></thead>
+<tbody>
+<tr><td>Unangemeldet aus dem Netz</td><td>Login + Throttle (10/5 min/IP), CSRF auf POST, Session-Cookie HttpOnly/SameSite=Strict, CSP, X-Frame-Options, Permissions-Policy</td></tr>
+<tr><td>Gestohlene Session (XSS/MitM)</td><td>CSP ohne Script-unsafe-inline; Secure-Cookie hinter TLS; Idle 30 min; Session-Revoke im Profil; Credential-Digest bei Passwort-/Rollenwechsel</td></tr>
+<tr><td>Gestohlener API-Bearer</td><td>Scopes read/operate/admin; Token nur einmal im Klartext; Widerruf; kein TOTP auf Bearer (Geräte-Token)</td></tr>
+<tr><td>Insider mit Viewer-Rolle</td><td>Permission-Matrix; Read-only-Default; Schreibaktionen brauchen operate + Confirm + CSRF</td></tr>
+<tr><td>Repo-/CI-Leak</td><td>Gitleaks + Composer/pip/cargo audit in CI (<code>security_pass</code>)</td></tr>
+</tbody>
+</table>
+<p>Nicht abgedeckt als Produktversprechen: Internet-Exposure ohne Reverse-Proxy/TLS, Shared-Hosting mit untrusted Co-Tenants, Offensiv-Tests gegen Fremdsysteme.</p>
+</section>
+
+<section class="section" id="permissions">
+<h2>Permission-Matrix</h2>
+<p>Quelle: <code>Auth::permissions()</code>. Zusätzlich: Modul-/Route-Gates und API-Scopes.</p>
+<table>
+<thead><tr><th>Rolle</th><th>view</th><th>operate</th><th>analytics</th><th>raw</th><th>configure</th><th>users</th></tr></thead>
+<tbody>
+<tr><td><code>viewer</code></td><td>✓</td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td><code>operator</code></td><td>✓</td><td>✓</td><td>✓</td><td></td><td></td><td></td></tr>
+<tr><td><code>admin</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td><code>analytics</code></td><td></td><td></td><td>✓</td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>view</strong> – Dashboard/Provider lesen; Inventory; Alerts.</li>
+<li><strong>operate</strong> – bestätigte Schreibaktionen (wenn nicht Read-only).</li>
+<li><strong>analytics</strong> – OpenSearch-Analytics.</li>
+<li><strong>raw</strong> – Raw-API-Workbench.</li>
+<li><strong>configure</strong> – Connections/Wizard/Config/Audit/Webhooks.</li>
+<li><strong>users</strong> – Benutzerverwaltung.</li>
+</ul>
+<p>Public API Scopes: <code>read</code> ≈ view, <code>operate</code> ≈ operate, <code>admin</code> ≈ configure/users/events/jobs/tokens. Session-Mutationen brauchen CSRF; Bearer nicht.</p>
+</section>
+
+<section class="section" id="hardening">
+<h2>Session &amp; Headers (5.1.0)</h2>
+<ul>
+<li>Session: Strict-Mode, nur Cookies, lifetime 0, Idle 30 min, längere SID unter PHP ≥ 8.3.</li>
+<li>Login rotiert CSRF (<code>Csrf::rotate</code>); Pending-2FA behält CSRF für das Formular.</li>
+<li>Headers: CSP (Nonce), <code>X-Frame-Options: DENY</code>, <code>Permissions-Policy</code> (Kamera/Mikro/Geo/Payment/USB aus).</li>
+</ul>
+</section>
+
+<section class="section" id="ci">
+<h2>CI</h2>
+<p>Job <code>security_pass</code> in <code>.github/workflows/security.yml</code>: gitleaks, <code>composer audit</code>, pip-audit, <code>cargo audit</code>. Meldeweg: <a href="../../SECURITY.md">SECURITY.md</a>.</p>
+</section>
+</main>
+</body>
+</html>

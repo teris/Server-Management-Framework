@@ -1,5 +1,8 @@
 # Python-SDK
 
+Interactive API reference (all provider methods, classes, raw `request`): [Swagger SDK](en/swagger-sdk.html) · Spec [`openapi-sdk-v1.yaml`](openapi-sdk-v1.yaml). Catalog: [`sdk/spec/operations.json`](../sdk/spec/operations.json).
+
+
 Installiere das Paket aus dem Monorepo mit `python -m pip install ./sdk/python`. Die Bibliothek typisiert Konfiguration, Registry, Provider und Response und verwendet synchrones HTTPX. Eine Registry lässt sich per Context Manager schließen.
 
 ```python

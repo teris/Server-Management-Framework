@@ -55,6 +55,59 @@ final class AccountController
                         $_SESSION['language'] = $language;
                         $notice = 'profile_saved';
                         $event = 'profile_updated';
+                    } elseif ($action === 'totp_begin') {
+                        if (!Totp::featureEnabled($database)) {
+                            throw new RuntimeException('totp_disabled');
+                        }
+                        if (($store->get($actor)['totp_enabled'] ?? false) === true) {
+                            throw new RuntimeException('totp_already_enabled');
+                        }
+                        $_SESSION['totp_setup_secret'] = Totp::generateSecret();
+                        $_SESSION['notice'] = 'totp_setup_ready';
+                        header('Location: ' . View::url('profile'), true, 303);
+                        return;
+                    } elseif ($action === 'totp_enable') {
+                        ActionPolicy::confirmation();
+                        if (!Totp::featureEnabled($database)) {
+                            throw new RuntimeException('totp_disabled');
+                        }
+                        $secret = $_SESSION['totp_setup_secret'] ?? '';
+                        if (!is_string($secret) || $secret === '') {
+                            throw new RuntimeException('totp_setup_missing');
+                        }
+                        $enabled = $store->enableTotp($secret, View::text('totp_code'), $revision, $auth);
+                        unset($_SESSION['totp_setup_secret']);
+                        $_SESSION['totp_recovery_once'] = $enabled['recovery'];
+                        $notice = 'totp_enabled_notice';
+                        $event = 'totp_enabled';
+                    } elseif ($action === 'totp_disable') {
+                        ActionPolicy::confirmation();
+                        $store->disableTotp(View::text('current_password'), $revision, $auth);
+                        unset($_SESSION['totp_setup_secret'], $_SESSION['totp_recovery_once']);
+                        $notice = 'totp_disabled_notice';
+                        $event = 'totp_disabled';
+                    } elseif ($action === 'api_token_create') {
+                        ActionPolicy::confirmation();
+                        $scopes = self::selectedTokenScopes($auth);
+                        $created = (new ApiTokenStore($database))->create($actor, View::text('token_name'), $scopes);
+                        $_SESSION['api_token_once'] = [
+                            'token' => $created['token'],
+                            'name' => $created['name'],
+                            'prefix' => $created['token_prefix'],
+                            'scopes' => $created['scopes'],
+                        ];
+                        $notice = 'api_token_created_once';
+                        $event = 'api_token_create';
+                        $target = $created['id'];
+                    } elseif ($action === 'api_token_revoke') {
+                        ActionPolicy::confirmation();
+                        $tokenId = View::text('token_id');
+                        if (!(new ApiTokenStore($database))->revoke($actor, $tokenId)) {
+                            throw new RuntimeException('api_token_not_found');
+                        }
+                        $notice = 'api_token_revoked_notice';
+                        $event = 'api_token_revoke';
+                        $target = $tokenId;
                     } else {
                         throw new RuntimeException('action_forbidden');
                     }
@@ -147,6 +200,29 @@ final class AccountController
             $activeSessions = $sessions->all($auth);
             $record = $store->get($actor);
             $selectedLanguage = $_SESSION['language'] ?? $database->setting('language:' . $actor, 'de');
+            $totpFeature = Totp::featureEnabled($database);
+            $totpSetupSecret = is_string($_SESSION['totp_setup_secret'] ?? null) ? $_SESSION['totp_setup_secret'] : '';
+            $totpSetupUri = $totpSetupSecret !== '' ? Totp::provisioningUri($totpSetupSecret, $actor) : '';
+            $totpSetupQr = '';
+            if ($totpSetupSecret !== '') {
+                try {
+                    $totpSetupQr = Totp::provisioningQrSvg($totpSetupSecret, $actor);
+                } catch (\Throwable) {
+                    $totpSetupQr = '';
+                }
+            }
+            $totpRecoveryOnce = null;
+            if (isset($_SESSION['totp_recovery_once']) && is_array($_SESSION['totp_recovery_once'])) {
+                $totpRecoveryOnce = $_SESSION['totp_recovery_once'];
+                unset($_SESSION['totp_recovery_once']);
+            }
+            $apiTokenOnce = null;
+            if (isset($_SESSION['api_token_once']) && is_array($_SESSION['api_token_once'])) {
+                $apiTokenOnce = $_SESSION['api_token_once'];
+                unset($_SESSION['api_token_once']);
+            }
+            $apiTokens = (new ApiTokenStore($database))->listForUser($actor);
+            $apiTokenScopes = self::allowedTokenScopes($auth);
             require dirname(__DIR__, 2) . '/views/profile.php';
         } else {
             $users = $store->all();
@@ -210,5 +286,46 @@ final class AccountController
     private static function passwordsMatch(): void
     {
         if (!hash_equals(View::text('password'), View::text('password_confirm'))) throw new RuntimeException('password_mismatch');
+    }
+
+    /** Scopes the current session user may grant to a personal API token. */
+    public static function allowedTokenScopes(Auth $auth): array
+    {
+        $scopes = [];
+        if ($auth->allows('view') || $auth->allows('analytics')) {
+            $scopes[] = 'read';
+        }
+        if ($auth->allows('operate')) {
+            $scopes[] = 'operate';
+        }
+        if ($auth->allows('users') || $auth->allows('configure')) {
+            $scopes[] = 'admin';
+        }
+        return $scopes;
+    }
+
+    /** @return list<string> */
+    private static function selectedTokenScopes(Auth $auth): array
+    {
+        $allowed = self::allowedTokenScopes($auth);
+        if ($allowed === []) {
+            throw new RuntimeException('action_forbidden');
+        }
+        $raw = $_POST['scopes'] ?? [];
+        if (!is_array($raw)) {
+            $raw = [];
+        }
+        $selected = [];
+        foreach ($raw as $scope) {
+            if (is_string($scope) && in_array($scope, $allowed, true)) {
+                $selected[] = $scope;
+            }
+        }
+        $selected = array_values(array_unique($selected));
+        if ($selected === []) {
+            // Default: narrowest available scope (usually read) for companion clients.
+            $selected = [in_array('read', $allowed, true) ? 'read' : $allowed[0]];
+        }
+        return $selected;
     }
 }

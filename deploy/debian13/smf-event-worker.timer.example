@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SMF event/outbox worker every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=15s
+Unit=smf-event-worker.service
+
+[Install]
+WantedBy=timers.target
