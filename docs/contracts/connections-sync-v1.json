@@ -1,0 +1,71 @@
+{
+  "id": "CS1",
+  "name": "Connection Sync",
+  "envelope": "smf.connections.sync.v1",
+  "version": "v1",
+  "breaking_policy": "Never silently break v1; introduce smf.connections.sync.v2 for incompatible changes.",
+  "capability": {
+    "path": "GET api/v1/capabilities",
+    "field": "connections.sync",
+    "value": "v1"
+  },
+  "scope": "sync",
+  "notes": [
+    "Scope read never returns auth plaintext.",
+    "Default secret_mode is encrypted (X25519 sealed-box per registered device).",
+    "Plaintext requires SMF_WEBUI_SYNC_ALLOW_PLAINTEXT=1 and query/body plaintext=1.",
+    "GET api/v1/providers remains metadata-only (no auth)."
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "api/v1/capabilities",
+      "auth": "optional",
+      "scopes": []
+    },
+    {
+      "method": "GET",
+      "path": "api/v1/connections/bundle",
+      "auth": "required",
+      "scopes": ["sync"],
+      "query": ["device_id", "since_revision", "enabled_only", "auth_omitted", "plaintext"],
+      "headers": ["X-SMF-Device-Id"]
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/connections/devices",
+      "auth": "required",
+      "scopes": ["sync"],
+      "body": {
+        "device_id": "string",
+        "platform": "windows|linux|android|ios|macos|other",
+        "public_key": "base64 X25519 public key (32 bytes)"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "api/v1/connections/unwrap",
+      "auth": "required",
+      "scopes": ["sync"],
+      "body": {
+        "runtime_keys": ["type:slug"],
+        "plaintext": true
+      },
+      "notes": "Dev/test only when SMF_WEBUI_SYNC_ALLOW_PLAINTEXT=1"
+    }
+  ],
+  "error_codes": [
+    "sync_scope_required",
+    "sync_device_required",
+    "sync_revision_unchanged",
+    "sync_plaintext_forbidden",
+    "sync_provider_disabled"
+  ],
+  "secret_modes": ["encrypted", "omitted", "plaintext_once"],
+  "algorithm": "x25519-sealedbox-v1",
+  "client_merge_policy": {
+    "webui_owns": ["endpoint", "enabled", "auth", "tls", "timeout", "display_name"],
+    "local_keeps": ["ui_theme", "alert_rules", "poll_overrides"],
+    "revision": "Store revision; skip rewrite when unchanged"
+  }
+}

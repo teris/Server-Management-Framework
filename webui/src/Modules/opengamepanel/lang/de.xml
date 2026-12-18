@@ -15,10 +15,20 @@
   <home_address>Adresse</home_address>
   <home_no_game_servers>Keine Gameserver gemeldet. Neuen Server über „Gameserver erstellen“ anlegen.</home_no_game_servers>
   <home_open_detail>Detail</home_open_detail>
-  <home_detail_help>Lifecycle nutzt die OGP-API (gamemanager) mit IP/Port. Status kommt aus Inventar und Agent-Erreichbarkeit; Prozessdetails nur mit optionaler SMF-OGP-Bridge.</home_detail_help>
+  <home_detail_help>Lifecycle nutzt die OGP-API (gamemanager) mit IP/Port. Status-Badge aus Inventar/Agent bzw. Bridge; Logs über LiteFM (listFiles/getFile). Instance-Switcher und Raw-API bleiben erreichbar.</home_detail_help>
   <home_lifecycle>Lifecycle</home_lifecycle>
-  <home_lifecycle_help>Start, Stopp, Neustart und Update über gamemanager (IP + Port). Löschen ist nur mit optionaler SMF-OGP-Bridge möglich – die native OGP-API bietet kein Home-Delete.</home_lifecycle_help>
+  <home_lifecycle_help>Start, Stopp, Neustart und Update über gamemanager (IP + Port) mit Confirm und CSRF. Buttons sind zustandsabhängig (Start bei laufend deaktiviert). Löschen nur mit optionaler SMF-OGP-Bridge.</home_lifecycle_help>
   <home_status_unavailable>Kein Status verfügbar (Agent offline oder fehlende Kennungen).</home_status_unavailable>
+  <home_status_label>Status</home_status_label>
+  <home_status_running>laufend</home_status_running>
+  <home_status_stopped>gestoppt</home_status_stopped>
+  <home_status_offline>offline</home_status_offline>
+  <home_status_unknown>unbekannt</home_status_unknown>
+  <home_status_raw>Rohstatus (JSON)</home_status_raw>
+  <home_logs_title>Logs</home_logs_title>
+  <home_logs_help>Log-Dateien über LiteFM (listFiles/getFile). Nur typisierte SDK-Methoden; Inhalt wird gekürzt dargestellt.</home_logs_help>
+  <home_logs_empty>Keine Log-Dateien (.log / screenlog) im Home gefunden.</home_logs_empty>
+  <home_logs_unreadable>Datei konnte nicht gelesen werden.</home_logs_unreadable>
   <home_delete_bridge_hint>Löschen ist in der nativen OGP-API nicht vorgesehen. Optional kann eine SMF-OGP-Bridge mit bridge_key angebunden werden.</home_delete_bridge_hint>
   <home_create_title>Gameserver erstellen</home_create_title>
   <home_create_help>Agent, IP und installierbare Spiele/Mods kommen aus der OGP-API (server/list_ips, user_games/list_games). Anschließend user_games/create.</home_create_help>

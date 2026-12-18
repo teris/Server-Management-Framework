@@ -21,6 +21,20 @@
   <home_le_archived>Archiviert</home_le_archived>
   <home_le_archived_title>Archivierte Zertifikate</home_le_archived_title>
   <home_le_archived_help>Nur Lesen über listArchivedCertificates. Erneut aktivieren nur außerhalb der WebUI oder über Raw-API, sofern das Protokoll es erlaubt.</home_le_archived_help>
+  <home_le_filter_level>Stufe</home_le_filter_level>
+  <home_le_filter_all>alle</home_le_filter_all>
+  <home_le_filter_critical>nur kritisch</home_le_filter_critical>
+  <home_le_level_critical>kritisch (≤7)</home_le_level_critical>
+  <home_le_level_warning>Warnung (≤14)</home_le_level_warning>
+  <home_le_level_soon>bald (≤30)</home_le_level_soon>
+  <home_le_level_ok>ok</home_le_level_ok>
+  <home_le_level_unknown>unbekannt</home_le_level_unknown>
+  <home_le_focused>aus Alert</home_le_focused>
+  <home_le_open_notifications>Benachrichtigungen / Quiet Hours</home_le_open_notifications>
+  <home_le_archive_filter>Archiv filtern</home_le_archive_filter>
+  <home_le_archive_filter_placeholder>Name oder Datum…</home_le_archive_filter_placeholder>
+  <home_le_archive_clear>Filter zurücksetzen</home_le_archive_clear>
+  <home_le_archive_empty_filter>Keine Archiv-Treffer für diesen Filter.</home_le_archive_empty_filter>
   <home_certificate_id>Zertifikat-ID</home_certificate_id>
   <home_certificate_name>Zertifikatname</home_certificate_name>
   <home_dry_run>Trockenlauf</home_dry_run>

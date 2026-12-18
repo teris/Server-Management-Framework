@@ -93,6 +93,9 @@ fwrite(STDOUT, "WebUI language, database, wizard and action-policy contracts pas
 require __DIR__ . '/audit_contract.php';
 require __DIR__ . '/security_contract.php';
 require __DIR__ . '/public_api_contract.php';
+require __DIR__ . '/public_api_operate_contract.php';
+require __DIR__ . '/push_sse_contract.php';
+require __DIR__ . '/connection_sync_contract.php';
 require __DIR__ . '/notifications_contract.php';
 require __DIR__ . '/identity_contract.php';
 require __DIR__ . '/lang_parity_contract.php';
@@ -103,6 +106,7 @@ require __DIR__ . '/events_jobs_contract.php';
 require __DIR__ . '/schema_governance_contract.php';
 require __DIR__ . '/fleet_contract.php';
 require __DIR__ . '/docker_deepening_contract.php';
+require __DIR__ . '/proxmox_protection_contract.php';
 require __DIR__ . '/modules_manifest_contract.php';
 require __DIR__ . '/extensions_contract.php';
 require __DIR__ . '/docs_dx_contract.php';

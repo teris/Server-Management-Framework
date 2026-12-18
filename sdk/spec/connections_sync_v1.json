@@ -1,0 +1,14 @@
+{
+  "$comment": "Mirror of docs/contracts/connections-sync-v1.json — referenced by WebUI contract tests and client manifests.",
+  "envelope": "smf.connections.sync.v1",
+  "version": "v1",
+  "scope": "sync",
+  "capability_field": "connections.sync",
+  "algorithm": "x25519-sealedbox-v1",
+  "paths": [
+    "api/v1/capabilities",
+    "api/v1/connections/bundle",
+    "api/v1/connections/devices",
+    "api/v1/connections/unwrap"
+  ]
+}

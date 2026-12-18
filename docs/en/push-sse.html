@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Push devices &amp; SSE live feed</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · API</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="push-sse.html">Push &amp; SSE</a></li>
+<li><a href="../de/push-sse.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Push devices &amp; SSE live feed</h1><p>WebUI 5.2.5 – B2 / B4</p></header>
+
+<section class="section" id="push">
+<h2>B2 device push</h2>
+<p>Tables <code>webui_devices</code> / <code>webui_push_outbox</code> (schema <strong>14</strong>). Clients register with Bearer <code>read</code>:</p>
+<pre><code>POST ?route=api/v1/devices
+Authorization: Bearer smf_…
+{"platform":"android","token":"&lt;fcm-token&gt;","label":"Pixel","push_enabled":true}
+
+GET  ?route=api/v1/devices
+DELETE ?route=api/v1/devices/{id}
+</code></pre>
+<p>Responses expose only <code>token_hint</code>, never the full push token. EventBus alerts → inbox → push outbox. Delivery uses FCM HTTP v1 when <code>SMF_WEBUI_FCM_ENABLED=1</code> and credentials are set (<code>SMF_WEBUI_FCM_PROJECT_ID</code>, <code>SMF_WEBUI_FCM_CLIENT_EMAIL</code>/<code>PRIVATE_KEY</code> or <code>SMF_WEBUI_FCM_CREDENTIALS_FILE</code>). Secrets must not live in the repo.</p>
+<p>Quiet hours and mute preferences delay or suppress pushes. Profile lists devices with opt-in and delete (CSRF + confirm). Worker: <code>php webui/bin/event-worker.php</code> drains the push outbox.</p>
+</section>
+
+<section class="section" id="sse">
+<h2>B4 SSE live feed</h2>
+<p>Optional, feature flag <code>SMF_WEBUI_SSE=1</code>. Scope <code>read</code> (session or Bearer):</p>
+<pre><code>GET ?route=api/v1/stream&amp;channels=notifications,provider.health
+</code></pre>
+<p>Events: <code>ready</code>, <code>notifications</code>, <code>provider.health</code>, <code>ping</code>, <code>bye</code>. Without the flag, clients keep polling (<code>v1/notifications</code>, <code>v1/inventory</code>, <code>v1/problems</code>). No cluster requirement.</p>
+</section>
+
+<section class="section" id="capabilities">
+<h2>Capabilities</h2>
+<p><code>GET api/v1/capabilities</code> reports <code>push</code>, <code>stream</code>, and feature details. OpenAPI: <a href="../openapi-webui-v1.yaml">openapi-webui-v1.yaml</a>.</p>
+</section>
+</main>
+</body>
+</html>

@@ -116,4 +116,25 @@
   <nc_preview_notice>Vorschau mit bis zu fünf sichtbaren Einträgen; keine Gesamtzahl aller Konten oder Gruppen.</nc_preview_notice>
   <nc_user_groups_empty>Für diesen Benutzer wurden keine Gruppen zurückgegeben.</nc_user_groups_empty>
   <nc_user_groups_unavailable>Für diesen Benutzer wurden keine Gruppeninformationen bereitgestellt.</nc_user_groups_unavailable>
+  <nc_share_hints_title>Freigabe- und Speicherhinweise</nc_share_hints_title>
+  <nc_share_api>Freigabe-API</nc_share_api>
+  <nc_share_public>Öffentliche Links</nc_share_public>
+  <nc_share_public_upload>Öffentlicher Upload</nc_share_public_upload>
+  <nc_share_resharing>Weiterfreigabe</nc_share_resharing>
+  <nc_flag_on>Aktiv</nc_flag_on>
+  <nc_flag_off>Inaktiv</nc_flag_off>
+  <nc_share_caps_unavailable>Die Freigabe-Fähigkeiten (files_sharing) wurden von Nextcloud nicht gemeldet oder sind für diesen Zugang nicht lesbar.</nc_share_caps_unavailable>
+  <nc_share_hint_apps>Apps mit dem Hinweis „Freigabe/Speicher“ beeinflussen Freigaben, Papierkorb, Versionen oder externen Speicher. Das Deaktivieren kann bestehende Freigaben unzugänglich machen.</nc_share_hint_apps>
+  <nc_quota_scope_hint>Speicher-Kontingente werden pro Benutzer in Nextcloud gesetzt; die Detailansicht eines Benutzers zeigt Nutzung und Auslastung. Hier werden keine Freigaben angelegt oder geändert.</nc_quota_scope_hint>
+  <nc_share_app_badge>Freigabe/Speicher</nc_share_app_badge>
+  <nc_share_app_title>Diese App beeinflusst Freigaben oder Speicher.</nc_share_app_title>
+  <nc_app_toggle_confirm_hint>Aktivieren und Deaktivieren öffnet immer eine Bestätigungsseite mit CSRF-Schutz; im Read-Only-Modus ist die Ausführung gesperrt.</nc_app_toggle_confirm_hint>
+  <nc_quota_hint_title>Speicherhinweis:</nc_quota_hint_title>
+  <nc_quota_hint_ok>Auslastung {percent} % – ausreichend Reserve.</nc_quota_hint_ok>
+  <nc_quota_hint_warning>Auslastung {percent} % – Kontingent bald erreicht; Freigaben und Uploads können bald fehlschlagen.</nc_quota_hint_warning>
+  <nc_quota_hint_critical>Auslastung {percent} % – Kontingent fast erschöpft. Kontingent in Nextcloud erhöhen oder Daten bereinigen.</nc_quota_hint_critical>
+  <nc_quota_hint_unlimited>Kein Kontingentlimit gesetzt; der Speicher wird nur durch das System begrenzt.</nc_quota_hint_unlimited>
+  <nc_quota_hint_unknown>Kontingent oder Nutzung wurde von Nextcloud nicht gemeldet.</nc_quota_hint_unknown>
+  <nc_share_hint_user>Freigaben dieses Benutzers und Gruppenfreigaben verwaltet Nextcloud selbst; hier sind Gruppenmitgliedschaften und Speicher sichtbar. Deaktivieren sperrt die Anmeldung, nicht die Daten.</nc_share_hint_user>
+  <nc_share_hint_group>Gruppenmitglieder erhalten Zugriff auf Freigaben an diese Gruppe. Änderungen der Mitgliedschaft wirken sich auf geteilte Ordner aus. Freigaben selbst werden in Nextcloud verwaltet.</nc_share_hint_group>
 </translations>

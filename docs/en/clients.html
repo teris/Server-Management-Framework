@@ -9,31 +9,56 @@
 <body>
 <nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
 <li><a href="index.html">Overview</a></li>
-<li><a href="getting-started.html">Getting started</a></li>
+<li><a href="getting-started.html">Getting Started</a></li>
 <li><a href="architecture.html">Architecture</a></li>
 <li><a href="public-api.html">Public API</a></li>
+<li><a href="connection-sync.html">Connection Sync</a></li>
 <li><a href="clients.html">Clients</a></li>
 <li><a href="../de/clients.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Client attachment</h1><p>WebUI 5.1.7 – N15 · reference: Rust Windows Monitoring 0.0.17</p></header>
+<header class="header"><h1>Client attachment</h1><p>WebUI 5.3.6 · Monitoring 0.0.20 · Android Monitoring 0.1.0 · Management Windows 0.1.0 (Rust/Python)</p></header>
 
 <section class="section">
 <h2>Principle</h2>
-<p>Native clients use the <strong>Public API</strong> (<code>api/v1</code>, Bearer <code>smf_…</code>) and/or the <strong>headless SDKs</strong> directly. <strong>No</strong> WebUI WebView.</p>
+<p>Native clients use the <strong>Public API</strong> (<code>api/v1</code>, Bearer <code>smf_…</code>) and/or the <strong>headless SDKs</strong> directly. <strong>No</strong> WebUI WebView. Connections including auth: <a href="connection-sync.html">Connection Sync (CS1)</a> — envelope <code>smf.connections.sync.v1</code>; do not invent a parallel export.</p>
 </section>
 
 <section class="section">
-<h2>Reference slice (N15)</h2>
-<p>App: <code>Client-Apps/Rust Windows Monitoring/</code> (<code>smf-win-monitor</code>).</p>
+<h2>Management Desktop (0.1.0)</h2>
 <ul>
-<li><strong>SDK-direct:</strong> provider health via vendored <code>smf-sdk</code> (no WebUI)</li>
-<li><strong>API companion:</strong> <code>GET ?route=api/v1/health</code> (auth optional); with token also <code>providers</code> and <code>inventory</code> (scope <code>read</code>)</li>
-<li><strong>Create token:</strong> WebUI → Profile → API tokens → name + scope <code>read</code> → copy plaintext once</li>
-<li><strong>Capability manifest:</strong> <code>Client-Apps/Rust Windows Monitoring/resources/capability-manifest.json</code></li>
+<li><strong>Rust Windows:</strong> <code>Clients-Output/Management_rust_Windows-0.1.0.exe</code> — egui, SDK path <code>Version 5.2.0/sdk/rust</code></li>
+<li><strong>Python Windows:</strong> <code>Clients-Output/Management_python_Windows-0.1.0.exe</code> — PySide6, SDK path <code>Version 5.2.0/sdk/python</code></li>
+<li>Shell: nav, DE/EN, dark/light, enabled providers only, secrets in Credential Manager, read-only + confirm</li>
+<li>Linux/macOS: source bootstraps under <code>Client-Apps/* Linux|macOS *</code> (build on the target OS); Monitoring apps (Rust + Python) 0.1.1 with core-feature parity (health loop, problems, tray/menu bar, alerts + quiet hours, limited actions, optional <code>api/v1</code> companion)</li>
+<li>Connection Sync: use the CS1 contract (adapters below), no app-specific export format</li>
 </ul>
 </section>
 
+<section class="section">
+<h2>Monitoring reference slice</h2>
+<p>App: <code>Client-Apps/Rust Windows Monitoring/</code> (<code>smf-win-monitor</code> 0.0.20).</p>
+<ul>
+<li><strong>SDK-direct:</strong> provider health via vendored <code>smf-sdk</code> (no WebUI)</li>
+<li><strong>API companion:</strong> <code>GET ?route=api/v1/health</code>; with token <code>providers</code>, <code>inventory</code>, <code>notifications</code> (scope <code>read</code>)</li>
+<li><strong>Connection Sync (CS1):</strong> Settings button “Sync from WebUI” (background job with progress) — scope <code>sync</code>, flow <code>GET capabilities</code> → <code>POST connections/devices</code> → <code>GET connections/bundle</code>, device key in Credential Manager, bundle is <em>merged</em> into the local <code>providers.json</code> (secrets → keyring); health refreshes immediately afterwards. DE/EN errors: <code>sync_scope_required</code>, <code>sync_device_required</code>, <code>sync_plaintext_forbidden</code>, token/network/timeout/redirect and missing CS1 (<code>connections.sync</code> v1). Sources no longer enabled in the WebUI are disabled locally.</li>
+<li><strong>Base URL:</strong> <code>https://</code> <em>or</em> <code>http://</code> (e.g. <code>http://192.168.1.10:8080/smf</code>); no <code>user:pass@</code>, no <code>?</code>/<code>#</code>. With <code>http://</code> Settings shows a cleartext warning because the Bearer token is sent unencrypted. Redirects (e.g. http→https) are not followed but reported.</li>
+<li><strong>Deep links:</strong> browser URLs <code>?route=&lt;module&gt;&amp;view=…</code> (no WebView)</li>
+<li><strong>Delivery:</strong> <code>Clients-Output/Monitoring_rust_Windows-0.0.20.exe</code></li>
+<li><strong>Capability manifest:</strong> <code>resources/capability-manifest.json</code> (includes <code>connections/*</code> + scope <code>sync</code>)</li>
+</ul>
+</section>
+
+<section class="section" id="android">
+<h2>Android Monitoring (0.1.0)</h2>
+<p>App: <code>Client-Apps/Android Monitoring/</code> — Kotlin, Jetpack Compose (Material 3), <strong>minSdk 26</strong>, no WebView. Delivery: <code>Clients-Output/Monitoring_android-0.1.0.apk</code> (signed release APK, build: <code>packaging/build-release.ps1</code>).</p>
+<ul>
+<li><strong>Public API:</strong> <code>GET ?route=api/v1/health</code> (token optional); with Bearer <code>smf_…</code> also <code>providers</code>, <code>inventory</code>, <code>notifications</code> (scope <code>read</code>). Offline cache + “Stale” badge, pull-to-refresh, read-only (confirm stub).</li>
+<li><strong>Token:</strong> stored only in <code>EncryptedSharedPreferences</code> (Android Keystore), no plaintext fallback; HTTPS only.</li>
+<li><strong>Push (B2 <code>api/v1/devices</code>):</strong> <code>POST</code> (<code>platform=android</code>, <code>token</code>, <code>label</code>, <code>push_enabled</code>), <code>PATCH</code>, <code>DELETE devices/{id}</code>; channels <code>alerts</code>/<code>default</code>, local quiet hours, deep links <code>smfmonitor://notification/{id}</code>, payload redaction.</li>
+<li><strong>Real FCM vs. stub:</strong> without <code>app/google-services.json</code> a local stub token is used (registration testable, no real delivery); with the file plus <code>SMF_WEBUI_FCM_PROJECT_ID</code> on the server, real FCM. For quiet-hours fidelity send <em>data-only</em> messages server-side.</li>
+</ul>
+</section>
 <section class="section">
 <h2>Parity WebUI ↔ API ↔ Client</h2>
 <table>
@@ -41,7 +66,10 @@
 <tbody>
 <tr><td>Health</td><td>Dashboard / local</td><td><code>api/v1/health</code></td><td>SDK-direct + companion</td></tr>
 <tr><td>Provider list</td><td>Connections</td><td><code>api/v1/providers</code> (read)</td><td>Companion (token)</td></tr>
+<tr><td>Connection Sync</td><td>Source of truth</td><td><code>api/v1/connections/*</code> (sync)</td><td>Monitoring reference + adapters</td></tr>
 <tr><td>Inventory summary</td><td>Inventory / dashboard</td><td><code>api/v1/inventory</code> (read)</td><td>Companion (token)</td></tr>
+<tr><td>Notifications</td><td>Notification center</td><td><code>api/v1/notifications</code> (read)</td><td>Companion (token)</td></tr>
+<tr><td>Device registration (push)</td><td>Account / devices</td><td><code>api/v1/devices</code> (POST/PATCH/DELETE)</td><td>Android Monitoring 0.1.0</td></tr>
 <tr><td>Provider probes</td><td>Modules</td><td>—</td><td>SDK-direct (primary)</td></tr>
 </tbody>
 </table>
@@ -49,7 +77,39 @@
 
 <section class="section">
 <h2>Scopes</h2>
-<p><code>read</code> · <code>operate</code> · <code>admin</code> — see <a href="public-api.html">Public API</a> and <a href="../openapi-webui-v1.yaml">OpenAPI</a>.</p>
+<p><code>read</code> · <code>sync</code> · <code>operate</code> · <code>admin</code> — see <a href="public-api.html">Public API</a>, <a href="connection-sync.html">Connection Sync</a> and <a href="../openapi-webui-v1.yaml">OpenAPI</a>.</p>
+</section>
+
+<section class="section" id="capability-manifests">
+<h2>Capability manifests (parity)</h2>
+<p>Every client app maintains <code>resources/capability-manifest.json</code> (Android also under <code>app/src/main/assets/</code>). Mapping: <strong>scopes ↔ WebUI routes (<code>api/v1/…</code>) ↔ app features</strong>. Generator: <code>Client-Apps/_tools/write-capability-manifests.ps1</code>. WebUI: <strong>5.3.1</strong>, SDK: <strong>5.0.1</strong>.</p>
+<table>
+<thead><tr><th>App</th><th>Manifest</th><th>Channels</th></tr></thead>
+<tbody>
+<tr><td>Rust/Python * App (Win/Linux/macOS)</td><td><code>resources/capability-manifest.json</code></td><td>SDK-direct (dashboard/providers/raw) + optional companion</td></tr>
+<tr><td>Rust/Python * Monitoring</td><td><code>resources/capability-manifest.json</code></td><td>SDK health/alerts/tray/actions + companion <code>health|providers|inventory|notifications</code></td></tr>
+<tr><td>Rust Windows Monitoring (reference)</td><td><code>resources/capability-manifest.json</code></td><td>+ CS1 <code>connections/*</code>, B2 <code>devices</code>, B4 <code>stream</code>, operate</td></tr>
+<tr><td>Android Monitoring</td><td><code>resources/</code> + <code>assets/</code></td><td>Public API + <code>devices</code> only (no SDK in APK)</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="section" id="adapter">
+<h2>Adapter pseudocode (Rust / Python / Android)</h2>
+<pre><code># Rust (reference)
+# 1) keypair = crypto_box_keypair(); store sk in Credential Manager
+# 2) POST connections/devices { device_id, platform:"windows", public_key:b64(pk) }
+# 3) GET connections/bundle?device_id=…&amp;enabled_only=1
+# 4) for each instance: seal_open(auth.sealed.ciphertext) → auth JSON
+# 5) write providers.json; keep revision
+
+# Python
+# same flow via requests + PyNaCl SealedBox
+
+# Android
+# same flow; private key in Android Keystore; CS1 contract only
+</code></pre>
+<p>New apps: use CS1, do not reinvent. Contract: <code>docs/contracts/connections-sync-v1.json</code>.</p>
 </section>
 </main>
 </body>

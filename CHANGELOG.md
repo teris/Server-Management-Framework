@@ -4,12 +4,114 @@ Alle wichtigen Änderungen am Server Management Framework werden in dieser Datei
 
 ## Versionsformat (ab Framework Next / 5.0.0)
 
-- Einträge getrennt nach Produktlinie: `[SDK - x.y.z]` und `[WebUI - x.y.z]`.
-- SDK- und WebUI-Versionen dürfen **voneinander abweichen**.
-- Patch-Schema: `5.0.0` … `5.0.9`, danach `5.1.0` … `5.1.9`, usw. (Quelle der Wahrheit: `VERSIONS.json`).
-- SDK-Bump nur bei Änderungen an `sdk/php`, `sdk/python`, `sdk/rust` oder `sdk/spec` (alle drei Sprachen gemeinsam).
-- WebUI-Bump bei Änderungen unter `webui/`, Deploy der PHP-WebUI, WebUI-Docs/XML und zugehörigem Schema, das die UI betrifft.
-- Historische Einträge vor 5.0.0 behalten die alte Form `[WebUI 4.x.y]`.
+Ab **jedem neuen Bump** (seit WebUI 5.2.1) gilt ausschließlich:
+
+```text
+Version: SDK <semver> / WebUI <semver> / Client_<sprache>_<OS> <semver>
+Add: <hinzugefügtes>
+Remove: <entferntes>
+Bugfixes: <fehlerbehebungen>
+```
+
+- Nur betroffene Linien aufführen (SDK / WebUI / Client). Linien dürfen divergieren.
+- Patch-Schema: `x.y.0` … `x.y.9` → `x.(y+1).0` (Quelle: `VERSIONS.json`).
+- SDK-Bump: `sdk/php`, `sdk/python`, `sdk/rust`, `sdk/spec` gemeinsam.
+- WebUI-Bump: `webui/`, PHP-WebUI-Deploy/Docker, UI-Docs/XML, UI-relevantes Schema.
+- Client-Bump: Artefakt unter `Clients-Output/` (`Client_<sprache>_<OS>`).
+- **Historische Einträge belassen** (`## [SDK - x.y.z]`, `## [WebUI - x.y.z]`, vor 5.0 `[WebUI 4.x.y]`).
+
+## Version: SDK 5.0.1 / WebUI 5.3.6
+
+Add: Monitoring-Referenz CS1: Button „Vom WebUI synchronisieren“ (Hintergrund-Job, Fortschritt, DE/EN-Fehler `sync_scope_required` / `sync_device_required` / `sync_plaintext_forbidden` / CS1 fehlt), Health-Refresh nach Sync, Basis-URL `http://` + `https://` (Klartext-Warnung), Mock-Bundle-Tests; Capability-Manifest `connection_sync`; Docs DE/EN `clients`.
+Add: D1 Dashboard Performance & Stale-UX — Inventory-JSON liefert `cache`/`cache_status` (Hit, Alter, TTL, Hit-Rate) über `ReadCache::lastAccess()`; Provider-Karten zeigen Cache-Badges und Stale-Alter bei Fehlern; Problem-Only-Filter persistiert `problems_only` in UiState; Quality-Gate `performance_budget_smoke.php` prüft Session-Unlock vor Snapshot, Promise.all+Timeout, Badges und lastAccess-Hit; Docs shell-dashboard und quality-gates DE/EN.
+Remove: Blockierender Sync im UI-Thread.
+Bugfixes: Client-Query `connections/bundle?device_id=…` (jetzt `&device_id=…` hinter `route=`), providers.json wird gemerged statt überschrieben.
+
+
+## Version: SDK 5.0.1 / WebUI 5.3.5
+
+Add: D4 Command-Palette-Aktionen — UiApi `navigation` liefert `kind=action`-Einträge (Flotte prüfen/Sammelaktion, Lese-Cache leeren nur Admin, Start/Herunterfahren für gecachte Proxmox-Gäste/Docker-Container ab 2 Zeichen) die ausschließlich auf bestehende Bestätigungsseiten verlinken (kein stilles Mutieren), Gating über `configure`/`operate`/Admin und Schreibmodus; `shell.js` zeigt Aktions-Badge in eigener Gruppe „Aktionen“; DE/EN-Schlüssel `palette_*`; Docs shell-dashboard DE/EN; `test_command_palette.py` und `shell_contract.php` erweitert.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.4
+
+Add: D3 Benachrichtigungskanäle — pro Benutzer Kanal-Flags `notifications_push|email|webhook` und Tages-Digest (`notifications_digest`, `notifications_digest_time`) in UiState-Preferences (Stummschaltung je Typ und Ruhezeiten bleiben); `NotificationDigest::tick` im event-worker fasst ungelesene Meldungen zu einer Inbox-Meldung zusammen (optional E-Mail über `MailDelivery` mit `SMF_WEBUI_MAIL_*`, optional Webhook-Event `notification.digest`); Push respektiert das Kanal-Flag; Public API Feed und Capabilities liefern `channels`; keine Schemaänderung (Schema 14); Docs notifications DE/EN; `notifications_contract.php` erweitert.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.3
+
+Add: D2 Flotte Sammelaktion Start/Stop — Tag-/Typfilter bleiben erhalten; Review führt zuerst frischen Bulk-Probe (`FleetOverview::probe`) und Bestandslesung aus, nur Proxmox-Gäste/Docker-Container von Instanzen mit erfolgreicher Prüfung werden Ziele; doppelte Bestätigung (Entwurf mit Token, danach Commit mit Confirm) nur mit `operate`, Schreibmodus und CSRF; Audit je Ziel und Gesamtergebnis; `FleetBulkOperate`; Docs fleet DE/EN; `fleet_contract.php` erweitert.
+Remove: —
+Bugfixes: `FleetOverview::bulkProbe` nutzt dieselbe Probe-Logik (`probe`) ohne Verhaltensänderung.
+
+## Version: SDK 5.0.1 / WebUI 5.3.1
+
+Add: C6 Proxmox Snapshot/Backup-Überblick — Snapshots mit Erstellzeit/Alter/Eltern/RAM-Flag, Backups über typisiertes listBackups mit Alter, Speicherort, Format, Größe; Kennzahlen, Stale-/Kein-Backup-Hinweise, Confirm-Hinweis (Review + CSRF); ProxmoxProtection + proxmox_protection_contract; Docs infrastructure-management DE/EN.
+Remove: —
+Bugfixes: Ein nicht lesbarer Backup-Speicher blendet die übrigen Speicher nicht mehr aus (Warnhinweis statt Totalausfall).
+
+## Version: SDK 5.0.1 / WebUI 5.3.0
+
+Add: C5 Playbook guest-dns-handoff — Proxmox-Gast prüfen (read-only), DNS-Vorschläge (Zone/FQDN) und IPv4-Hinweis für OVH/ISPConfig, A-Record via dnsPlan/createDns, optional Zertifikatsinventar; Confirm+CSRF je Schritt, Read-Only respektiert; Docs hosting-cloud + playbooks DE/EN; Contract-Erweiterung.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.9
+
+Add: C4 Nextcloud Apps/Shares — Freigabe-/Speicherhinweise im Apps-Tab (files_sharing-Fähigkeiten, Badge für Freigabe-/Speicher-Apps), Quota-Auslastungshinweis in der Benutzerdetailansicht, Freigabehinweise in Benutzer-/Gruppenansichten; App-Toggles weiter mit Confirm+CSRF; Docs nextcloud-workspace DE/EN; Contract-Erweiterung.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.8
+
+Add: C3 Portainer/Docker Cross-Link — einheitliche Tabs Containers/Images/Volumes/Networks, Peer-Deep-Link wenn beide enabled; Portainer-Assets read-only; Docs docker-deepening DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.7
+
+Add: C2 LetsEncrypt Ablauf-UX — Stufenfilter, Archivfilter, Protokoll-Karten, certificate.expiry Notifications inkl. Deep-Link focus; Docs workspace DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.6
+
+Add: C1 OpenGamePanel Workspace-Tiefe — Status-Badges, zustandsabhängige Start/Stop/Restart-Confirm, LiteFM-Logs, Instance-Switcher auf Detail, Raw-API-Link, Listen-Lifecycle; Docs workspace DE/EN; Contract-Erweiterung.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.5
+
+Add: B2 Device-Push — Schema 14 `webui_devices`/`webui_push_outbox`, API `v1/devices`, FCM HTTP v1 via `SMF_WEBUI_FCM_*`, Quiet Hours/Mute, Profil-Geräteliste, Event-Worker-Tick.
+Add: B4 optional SSE `GET v1/stream` (Flag `SMF_WEBUI_SSE`), Channels notifications + provider.health; Capabilities/OpenAPI/Docs DE+EN; Contract-Test.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.4
+
+Add: Public API v1.1 Operate — `POST v1/actions/proxmox/{guest}/start|stop|reboot`, `POST v1/actions/docker/{id}/start|stop|restart|pause|unpause`, `GET v1/problems`; Idempotency-Key + Scope `operate` + Rate-Limit; Audit/EventBus; OpenAPI/Docs DE+EN; Contract-Test.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.3 / Client_rust_Windows 0.0.19
+
+Add: CS1 Connection Sync (`smf.connections.sync.v1`) — Scope `sync`, `GET capabilities`, `connections/bundle|devices|unwrap`, X25519 sealed-box, Schema `webui_sync_devices`, OpenAPI/Docs DE+EN, Contract-Test; Monitoring-Referenz Sync-Settings + Manifest.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.2
+
+Add: Changelog-/AGENTS-Policy auf neues Eintragsformat; Release-Policy Docs DE/EN angepasst.
+Remove: Alte Changelog-Überschriften `[SDK - …]` / `[WebUI - …]` als Vorgabe für neue Einträge (nur noch historisch).
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.2.1
+
+Add: Versions-/Pfad-Drift bereinigt (`VERSIONS.json` `workspace_folder` → `Version 5.2.0`, `setup.sh` Default `/opt/smf-5.2.0`, Docs/Docker/CI-Hinweise DE+EN).
+Remove: Veraltete Default-Pfade `Version 4.0.0` / `/opt/smf-4.0.0` in Setup-Skript und aktueller Doku (bestehende Live-Installationen können `--install-root` nutzen).
+Bugfixes: Docs-Portal-/DX-Contract akzeptiert Workspace `Version 5.2.0`; Image-Tag-Defaults und Portal-Header auf WebUI 5.2.1 synchron.
 
 ## [WebUI - 5.2.0]
 

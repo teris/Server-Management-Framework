@@ -108,6 +108,25 @@ final class AccountController
                         $notice = 'api_token_revoked_notice';
                         $event = 'api_token_revoke';
                         $target = $tokenId;
+                    } elseif ($action === 'device_delete') {
+                        ActionPolicy::confirmation();
+                        $deviceId = View::text('device_id');
+                        if (!(new DeviceStore($database))->delete($actor, $deviceId)) {
+                            throw new RuntimeException('device_not_found');
+                        }
+                        $notice = 'device_deleted_notice';
+                        $event = 'device_delete';
+                        $target = $deviceId;
+                    } elseif ($action === 'device_optin') {
+                        ActionPolicy::confirmation();
+                        $deviceId = View::text('device_id');
+                        $enabled = ($_POST['push_enabled'] ?? '') === '1';
+                        if (!(new DeviceStore($database))->setEnabled($actor, $deviceId, $enabled)) {
+                            throw new RuntimeException('device_not_found');
+                        }
+                        $notice = $enabled ? 'device_push_enabled_notice' : 'device_push_disabled_notice';
+                        $event = 'device_optin';
+                        $target = $deviceId;
                     } else {
                         throw new RuntimeException('action_forbidden');
                     }
@@ -223,6 +242,9 @@ final class AccountController
             }
             $apiTokens = (new ApiTokenStore($database))->listForUser($actor);
             $apiTokenScopes = self::allowedTokenScopes($auth);
+            $pushDevices = (new DeviceStore($database))->listForUser($actor);
+            $pushFcmEnabled = PushOutbox::enabled();
+            $sseEnabled = LiveStream::enabled();
             require dirname(__DIR__, 2) . '/views/profile.php';
         } else {
             $users = $store->all();
@@ -294,6 +316,10 @@ final class AccountController
         $scopes = [];
         if ($auth->allows('view') || $auth->allows('analytics')) {
             $scopes[] = 'read';
+        }
+        // CS1: sync requires configure (connection source of truth) — not granted by read alone.
+        if ($auth->allows('configure')) {
+            $scopes[] = 'sync';
         }
         if ($auth->allows('operate')) {
             $scopes[] = 'operate';

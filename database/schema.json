@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 14,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -1075,6 +1075,172 @@
         [
           "username",
           "read_at"
+        ]
+      ]
+    },
+    "webui_sync_devices": {
+      "columns": {
+        "device_id": {
+          "type": "string",
+          "length": 64,
+          "primary": true
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "platform": {
+          "type": "string",
+          "length": 32
+        },
+        "public_key": {
+          "type": "string",
+          "length": 128
+        },
+        "algorithm": {
+          "type": "string",
+          "length": 64
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "device_id"
+      ],
+      "indexes": [
+        [
+          "username",
+          "updated_at"
+        ]
+      ]
+    },
+    "webui_devices": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "platform": {
+          "type": "string",
+          "length": 32
+        },
+        "push_token": {
+          "type": "text"
+        },
+        "push_enabled": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string",
+          "length": 160
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_seen_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "username",
+          "updated_at"
+        ],
+        [
+          "push_enabled",
+          "platform"
+        ]
+      ]
+    },
+    "webui_push_outbox": {
+      "columns": {
+        "id": {
+          "type": "string",
+          "length": 32,
+          "primary": true
+        },
+        "device_id": {
+          "type": "string",
+          "length": 32
+        },
+        "username": {
+          "type": "string",
+          "length": 128
+        },
+        "notification_id": {
+          "type": "string",
+          "length": 32
+        },
+        "title_key": {
+          "type": "string",
+          "length": 128
+        },
+        "body_json": {
+          "type": "text"
+        },
+        "severity": {
+          "type": "string",
+          "length": 16
+        },
+        "state": {
+          "type": "string",
+          "length": 24
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "next_attempt_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "last_error": {
+          "type": "string",
+          "length": 255
+        },
+        "created_at": {
+          "type": "integer",
+          "storage": "bigint"
+        },
+        "updated_at": {
+          "type": "integer",
+          "storage": "bigint"
+        }
+      },
+      "primary_key": [
+        "id"
+      ],
+      "indexes": [
+        [
+          "state",
+          "next_attempt_at"
+        ],
+        [
+          "username",
+          "created_at"
+        ],
+        [
+          "device_id",
+          "state"
         ]
       ]
     }

@@ -142,6 +142,29 @@ final class FleetOverview
         string $revision
     ): array {
         ActionPolicy::write($auth);
+        $summary = self::probe($document, $database, $runtimeKeys, $revision);
+        $database->record(
+            $auth->username(),
+            '',
+            'fleet_bulk_probe',
+            (string) $summary['ok'],
+            $summary['fail'] === 0
+        );
+        return $summary;
+    }
+
+    /**
+     * Read-only connection probe (no policy check, no audit row): shared by bulkProbe and the
+     * D2 bulk-operate review step, which must read fresh health before offering Start/Stop.
+     * @param list<string> $runtimeKeys
+     * @return array{ok:int,fail:int,skipped:int,results:array<string,bool>}
+     */
+    public static function probe(
+        array $document,
+        DatabaseManager $database,
+        array $runtimeKeys,
+        string $revision
+    ): array {
         $wanted = [];
         foreach ($runtimeKeys as $key) {
             if (is_string($key) && $key !== '' && str_contains($key, ':')) {
@@ -182,13 +205,6 @@ final class FleetOverview
                 $summary['fail']++;
             }
         }
-        $database->record(
-            $auth->username(),
-            '',
-            'fleet_bulk_probe',
-            (string) $summary['ok'],
-            $summary['fail'] === 0
-        );
         return $summary;
     }
 

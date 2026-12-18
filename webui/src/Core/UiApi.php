@@ -151,9 +151,23 @@ final class UiApi
                 if(!is_array($recent)||!array_is_list($recent)||count($recent)>8)throw new RuntimeException('ui_state_invalid');
                 $recent=ShellNavigation::recentItems($recent,$registry->all(),$auth);
                 $matches=static fn($item)=>$query===''||mb_stripos($item['title'],$query)!==false||(isset($item['provider'])&&mb_stripos((string)$item['provider'],$query)!==false);
+                // D4: kind=action items only link to existing confirm pages (GET, no mutation); gated per permission.
+                $writable=!ActionPolicy::readOnly();
+                $actionGroup=t('palette_actions');
+                $actionItems=[];
+                if($auth->allows('view')&&$writable){
+                    if($auth->allows('configure'))$actionItems[]=['title'=>t('palette_action_fleet_probe'),'group'=>$actionGroup,'url'=>View::url('fleet').'#fleet-probe-form','provider'=>'fleet','kind'=>'action','action'=>'fleet_probe','confirm'=>true];
+                    if($auth->allows('operate'))$actionItems[]=['title'=>t('palette_action_fleet_operate'),'group'=>$actionGroup,'url'=>View::url('fleet').'#fleet-operate','provider'=>'fleet','kind'=>'action','action'=>'fleet_operate','confirm'=>true];
+                }
+                if($auth->role()==='admin')$actionItems[]=['title'=>t('palette_action_cache_clear'),'group'=>$actionGroup,'url'=>View::url('settings').'#cache-settings','provider'=>'settings','kind'=>'action','action'=>'cache_clear','confirm'=>true];
+                $actionItems=array_merge(
+                    array_values(array_filter($actionItems,$matches)),
+                    InventorySearch::actions($registry->all(),$auth,$query,$writable)
+                );
                 $data=array_merge(
                     array_values(array_filter($favorites,$matches)),
                     array_values(array_filter($recent,$matches)),
+                    array_slice($actionItems,0,12),
                     array_values(array_slice(array_filter($items,$matches),0,30))
                 );
             } elseif($route==='notifications') {

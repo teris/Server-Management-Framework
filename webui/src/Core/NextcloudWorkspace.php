@@ -31,6 +31,32 @@ final class NextcloudWorkspace
             'email'=>is_string($raw['email']??null)?$raw['email']:'','groups'=>array_key_exists('groups',$raw)?self::identifiers($raw,'groups'):[],
             'groups_available'=>array_key_exists('groups',$raw),'quota'=>$safeQuota,'enabled'=>is_bool($raw['enabled']??null)?$raw['enabled']:null];
     }
+    /** App IDs that influence file sharing or storage and get a hint badge in the apps tab. */
+    public const SHARE_APPS=['files_sharing','sharebymail','federatedfilesharing','files_external','groupfolders','files_trashbin','files_versions','files_reminders'];
+    public static function isShareApp(string $id): bool
+    {
+        return in_array($id,self::SHARE_APPS,true);
+    }
+    /** Allowlisted, boolean-only projection of the files_sharing capability (no raw data). */
+    public static function sharing(array $data): array
+    {
+        $caps=is_array($data['capabilities']??null)?$data['capabilities']:$data;
+        $share=is_array($caps['files_sharing']??null)?$caps['files_sharing']:[];
+        $public=is_array($share['public']??null)?$share['public']:[];
+        $bool=static fn(mixed $value):?bool=>is_bool($value)?$value:null;
+        return ['present'=>$share!==[],'api'=>$bool($share['api_enabled']??null),'public'=>$bool($public['enabled']??null),
+            'public_upload'=>$bool($public['upload']??null),'resharing'=>$bool($share['resharing']??null)];
+    }
+    /** Quota hint derived from existing user data: level ok|warning|critical|unlimited|unknown. */
+    public static function quotaHint(array $quota): array
+    {
+        $used=$quota['used']??null;$total=$quota['total']??null;
+        if($total===null)return ['level'=>'unknown','percent'=>null];
+        if($total<0)return ['level'=>'unlimited','percent'=>null];
+        if($total===0||$used===null)return ['level'=>'unknown','percent'=>null];
+        $percent=(int)min(999,max(0,round($used*100/$total)));
+        return ['level'=>$percent>=90?'critical':($percent>=75?'warning':'ok'),'percent'=>$percent];
+    }
     public static function read(string $scope,callable $call,callable $project): array
     {
         try{
@@ -99,7 +125,7 @@ final class NextcloudWorkspace
     public static function loadApps(ProviderRegistry $registry,string $search=''): array
     {
         $provider=$registry->get('nextcloud', self::$activeInstance)??throw new RuntimeException('provider_not_found');
-        return ReadCache::remember('nextcloud:apps-v1:'.hash('sha256',$search),static function()use($provider,$search):array{
+        return ReadCache::remember('nextcloud:apps-v2:'.hash('sha256',$search),static function()use($provider,$search):array{
             $apps=self::read('apps',static fn()=>$provider->getAppsStatus(),static function(array $data)use($search):array{
                 $ids=self::identifiers($data,'apps');
                 if($search!=='')$ids=array_values(array_filter($ids,static fn(string $id):bool=>mb_stripos($id,$search)!==false));
@@ -107,7 +133,7 @@ final class NextcloudWorkspace
             });
             $caps=self::read('status',static fn()=>$provider->capabilities(),static function(array $data):array{
                 $version=is_array($data['version']??null)?($data['version']['string']??$data['version']['major']??null):null;
-                return ['version'=>is_string($version)?mb_substr($version,0,128):null];
+                return ['version'=>is_string($version)?mb_substr($version,0,128):null,'sharing'=>self::sharing($data)];
             });
             return ['ok'=>$apps['ok'],'error'=>$apps['error']??null,'data'=>$apps['data']??['ids'=>[]],'capabilities'=>$caps];
         });

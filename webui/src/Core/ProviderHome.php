@@ -62,7 +62,67 @@ final class ProviderHome
         $bridgeConfigured = $providerId === 'opengamepanel' && self::ogpBridgeConfiguredFromRegistry($registry, $providerId, $instanceId);
         $error = $snapshot['ok'] ? null : 'provider_error';
         $module = $providerId;
+        $leFocus = is_string($_GET['focus'] ?? null) ? trim((string) $_GET['focus']) : '';
+        $leLevelFilter = is_string($_GET['le_level'] ?? null) ? trim((string) $_GET['le_level']) : '';
+        $archiveQuery = is_string($_GET['archive_q'] ?? null) ? trim((string) $_GET['archive_q']) : '';
+        if ($providerId === 'letsencrypt' && $snapshot['ok']) {
+            self::lePublishExpiryAlerts($database, $auth, $snapshot, $instanceId);
+        }
         require dirname(__DIR__, 2) . '/views/provider-home.php';
+    }
+
+    /**
+     * Publish certificate.expiry notifications (deduped 24h via events) with deep-link to LE calendar.
+     * @param array<string, mixed> $snapshot
+     */
+    private static function lePublishExpiryAlerts(DatabaseManager $database, Auth $auth, array $snapshot, string $instanceId): void
+    {
+        $certs = is_array($snapshot['certificates'] ?? null) ? $snapshot['certificates'] : [];
+        $pdo = $database->getConnection();
+        $since = time() - 86400;
+        foreach ($certs as $cert) {
+            if (!is_array($cert)) {
+                continue;
+            }
+            $level = (string) ($cert['level'] ?? '');
+            if (!in_array($level, ['critical', 'warning', 'soon'], true)) {
+                continue;
+            }
+            $name = (string) ($cert['name'] ?? '');
+            if ($name === '' || !preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,253}$/D', $name)) {
+                continue;
+            }
+            $check = $pdo->prepare(
+                "SELECT 1 FROM webui_events
+                 WHERE type LIKE 'certificate.expiry%' AND target = ? AND created_at >= ? LIMIT 1"
+            );
+            $check->execute([$name, $since]);
+            if ($check->fetchColumn()) {
+                continue;
+            }
+            $link = View::url('letsencrypt', array_filter([
+                'instance' => $instanceId !== 'default' ? $instanceId : null,
+                'focus' => $name,
+                'le_level' => $level,
+            ], static fn ($v) => $v !== null && $v !== ''));
+            $type = $level === 'critical' ? 'certificate.expiry.critical' : 'certificate.expiry';
+            EventBus::emit(
+                $database,
+                $type,
+                $auth->username(),
+                'letsencrypt',
+                $name,
+                [
+                    'detail' => [
+                        'days_left' => $cert['days_left'] ?? null,
+                        'level' => $level,
+                        'expires_at' => $cert['expires_at'] ?? null,
+                        'url' => $link,
+                    ],
+                    'url' => $link,
+                ]
+            );
+        }
     }
 
     private static function ogpBridgeConfiguredFromRegistry(ProviderRegistry $registry, string $type, string $instance): bool
@@ -302,6 +362,14 @@ final class ProviderHome
         }
         $status = null;
         $statusError = null;
+        $statusBadge = ['state' => 'unknown', 'label' => 'unknown', 'source' => ''];
+        $logFiles = [];
+        $logContent = null;
+        $logPath = is_string($_GET['log'] ?? null) ? trim((string) $_GET['log']) : '';
+        if ($logPath !== '' && (!preg_match('#^[A-Za-z0-9_./-]{1,200}$#D', $logPath) || str_contains($logPath, '..'))) {
+            $logPath = '';
+        }
+        $logError = null;
         try {
             $provider = $registry->get('opengamepanel', $instanceId) ?? throw new RuntimeException('provider_not_found');
             $payload = array_filter([
@@ -316,11 +384,17 @@ final class ProviderHome
             $reply = $provider->gameServerStatus($payload)->jsonSerialize();
             if ($reply['success']) {
                 $status = $reply['data'];
+                $statusBadge = self::ogpStatusBadge($status);
             } else {
                 $statusError = View::error(new RuntimeException((string) ($reply['error'] ?? 'provider_error')));
             }
+            [$logFiles, $logContent, $logError] = self::ogpLogs($provider, $payload, $logPath);
         } catch (\Throwable $exception) {
-            $statusError = View::error($exception);
+            if ($status === null && $statusError === null) {
+                $statusError = View::error($exception);
+            } elseif ($logError === null) {
+                $logError = View::error($exception);
+            }
         }
         $providerId = 'opengamepanel';
         $module = 'opengamepanel';
@@ -329,6 +403,116 @@ final class ProviderHome
         $canWrite = $auth->allows('operate') && !ActionPolicy::readOnly();
         $canOperate = $auth->allows('operate');
         require dirname(__DIR__, 2) . '/views/provider-ogp-detail.php';
+    }
+
+    /**
+     * Map gameServerStatus payload to badge state (running|stopped|offline|unknown).
+     * @return array{state:string,label:string,source:string}
+     */
+    private static function ogpStatusBadge(mixed $status): array
+    {
+        $source = '';
+        $raw = '';
+        if (is_array($status)) {
+            $source = (string) ($status['source'] ?? ($status['bridge'] ?? false ? 'bridge' : 'ogp_api'));
+            foreach (['state', 'status', 'process_status', 'running'] as $key) {
+                if (array_key_exists($key, $status) && (is_string($status[$key]) || is_bool($status[$key]) || is_int($status[$key]))) {
+                    $raw = is_bool($status[$key]) ? ($status[$key] ? 'running' : 'stopped') : (string) $status[$key];
+                    break;
+                }
+            }
+            if ($raw === '' && isset($status['home']) && is_array($status['home'])) {
+                foreach (['status', 'state', 'running'] as $key) {
+                    if (isset($status['home'][$key]) && (is_string($status['home'][$key]) || is_bool($status['home'][$key]))) {
+                        $raw = is_bool($status['home'][$key]) ? ($status['home'][$key] ? 'running' : 'stopped') : (string) $status['home'][$key];
+                        break;
+                    }
+                }
+            }
+            if ($raw === '' && isset($status['agent'])) {
+                $agent = $status['agent'];
+                if (is_string($agent)) {
+                    $raw = $agent;
+                } elseif (is_array($agent)) {
+                    $raw = (string) ($agent['status'] ?? $agent['state'] ?? $agent['message'] ?? '');
+                }
+            }
+        } elseif (is_string($status)) {
+            $raw = $status;
+        }
+        $normalized = strtolower(trim($raw));
+        $state = match (true) {
+            $normalized === '' => 'unknown',
+            in_array($normalized, ['1', 'true', 'online', 'running', 'started', 'up', 'active'], true) => 'running',
+            in_array($normalized, ['0', 'false', 'offline', 'stopped', 'stop', 'down', 'inactive'], true) => 'stopped',
+            str_contains($normalized, 'run') || str_contains($normalized, 'online') => 'running',
+            str_contains($normalized, 'stop') || str_contains($normalized, 'off') => 'stopped',
+            default => 'unknown',
+        };
+        if ($state === 'stopped' && in_array($normalized, ['offline'], true)) {
+            $state = 'offline';
+        }
+        return ['state' => $state, 'label' => $state, 'source' => $source];
+    }
+
+    /**
+     * LiteFM log listing + optional file body (typed listFiles/getFile only).
+     * @param array<string, mixed> $payload
+     * @return array{0:list<string>,1:?string,2:?string}
+     */
+    private static function ogpLogs(object $provider, array $payload, string $logPath): array
+    {
+        $files = [];
+        $content = null;
+        $error = null;
+        try {
+            $raw = Inventory::data($provider->listFiles($payload));
+            $rows = [];
+            if (is_array($raw)) {
+                $rows = array_is_list($raw) ? $raw
+                    : (is_array($raw['files'] ?? null) ? $raw['files']
+                    : (is_array($raw['message'] ?? null) ? (array_is_list($raw['message']) ? $raw['message'] : []) : []));
+            }
+            foreach ($rows as $row) {
+                $name = '';
+                if (is_string($row)) {
+                    $name = $row;
+                } elseif (is_array($row)) {
+                    $name = (string) ($row['filename'] ?? $row['name'] ?? $row['file'] ?? $row['path'] ?? '');
+                }
+                $name = ltrim(str_replace('\\', '/', $name), '/');
+                if ($name === '' || str_contains($name, '..')) {
+                    continue;
+                }
+                $base = strtolower(basename($name));
+                if (str_ends_with($base, '.log') || str_starts_with($base, 'screenlog') || $base === 'console.log' || $base === 'server.log') {
+                    $files[] = $name;
+                }
+            }
+            $files = array_values(array_unique($files));
+            sort($files);
+            if ($logPath !== '' && in_array($logPath, $files, true)) {
+                $fileRaw = Inventory::data($provider->getFile($payload + ['file' => $logPath, 'path' => $logPath, 'filename' => $logPath]));
+                if (is_string($fileRaw)) {
+                    $content = $fileRaw;
+                } elseif (is_array($fileRaw)) {
+                    $nested = $fileRaw['contents'] ?? $fileRaw['content'] ?? $fileRaw['data'] ?? $fileRaw['message'] ?? null;
+                    if (is_string($nested)) {
+                        $content = $nested;
+                    } elseif (is_array($nested) && isset($nested['contents']) && is_string($nested['contents'])) {
+                        $content = $nested['contents'];
+                    } else {
+                        $content = json_encode($fileRaw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
+                    }
+                }
+                if (is_string($content) && strlen($content) > 200000) {
+                    $content = substr($content, -200000);
+                }
+            }
+        } catch (\Throwable $exception) {
+            $error = View::error($exception);
+        }
+        return [$files, $content, $error];
     }
 
     private static function ogpCreate(ProviderRegistry $registry, Auth $auth, DatabaseManager $database, bool $submitted, string $instanceId = 'default'): void

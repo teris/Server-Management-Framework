@@ -91,6 +91,10 @@
   <images>Images</images>
   <volumes>Volumes</volumes>
   <networks>Netzwerke</networks>
+  <container_cross_link_help>Beide Container-Provider sind aktiv — springen Sie zur gleichen Ressourcenansicht:</container_cross_link_help>
+  <container_cross_link_docker>Docker-Workspace</container_cross_link_docker>
+  <container_cross_link_portainer>Portainer-Workspace</container_cross_link_portainer>
+  <portainer_assets_read_help>Images/Volumes/Networks der gewählten Portainer-Umgebung (nur Lesen). Destruktive Aktionen laufen im Docker-Modul mit Confirm.</portainer_assets_read_help>
   <paused>Pausiert</paused>
   <pause>Pausieren</pause>
   <unpause>Fortsetzen</unpause>
@@ -464,7 +468,43 @@
   <api_token_name>Bezeichnung</api_token_name>
   <api_token_prefix>Präfix</api_token_prefix>
   <api_token_scopes>Scopes</api_token_scopes>
+  <api_token_scope_sync>sync — Verbindungsdaten vom WebUI synchronisieren (Secrets verschlüsselt)</api_token_scope_sync>
+  <api_token_scope_sync_help>Scope sync erlaubt Connection Sync (CS1). Scope read liefert keine Auth-Klartexte.</api_token_scope_sync_help>
   <api_token_create>Token erzeugen</api_token_create>
+  <sync_scope_required>API-Token benötigt den Scope sync.</sync_scope_required>
+  <sync_device_required>Gerät nicht registriert — zuerst POST connections/devices.</sync_device_required>
+  <sync_revision_unchanged>Bundle-Revision unverändert.</sync_revision_unchanged>
+  <sync_plaintext_forbidden>Klartext-Sync ist deaktiviert (SMF_WEBUI_SYNC_ALLOW_PLAINTEXT).</sync_plaintext_forbidden>
+  <sync_provider_disabled>Provider-Instanz ist deaktiviert oder gefiltert.</sync_provider_disabled>
+  <sync_device_invalid>Geräte-ID, Plattform oder Public Key ungültig.</sync_device_invalid>
+  <sync_device_forbidden>Gerät gehört einem anderen Benutzer.</sync_device_forbidden>
+  <sync_crypto_unavailable>libsodium sealed-box nicht verfügbar.</sync_crypto_unavailable>
+  <idempotency_required>Header Idempotency-Key ist für Operate-Aktionen erforderlich.</idempotency_required>
+  <idempotency_conflict>Idempotency-Key wurde bereits mit anderer Aktion verwendet.</idempotency_conflict>
+  <rate_limited>Zu viele Operate-Anfragen — bitte kurz warten.</rate_limited>
+  <resource_target_invalid>Zielressource ungültig oder nicht gefunden.</resource_target_invalid>
+  <action_state_unavailable>Aktion im aktuellen Ressourcenstatus nicht möglich.</action_state_unavailable>
+  <provider_error>Provider-Aktion fehlgeschlagen.</provider_error>
+  <device_invalid>Geräteangaben ungültig (Plattform oder Push-Token).</device_invalid>
+  <device_not_found>Gerät nicht gefunden.</device_not_found>
+  <device_deleted_notice>Gerät entfernt.</device_deleted_notice>
+  <device_push_enabled_notice>Push für dieses Gerät aktiviert.</device_push_enabled_notice>
+  <device_push_disabled_notice>Push für dieses Gerät deaktiviert.</device_push_disabled_notice>
+  <push_devices_title>Mobile Geräte (Push)</push_devices_title>
+  <push_devices_help>Registrierte Clients für Push-Benachrichtigungen. Opt-in pro Gerät; Quiet Hours aus den Einstellungen werden respektiert. FCM-Secrets liegen nur in der Server-Umgebung (SMF_WEBUI_FCM_*).</push_devices_help>
+  <push_devices_quiet_hint>Während Quiet Hours werden Pushes verzögert, nicht verworfen.</push_devices_quiet_hint>
+  <push_fcm_disabled_hint>FCM-Delivery ist deaktiviert (SMF_WEBUI_FCM_ENABLED≠1) — Outbox sammelt trotzdem.</push_fcm_disabled_hint>
+  <push_devices_empty>Keine Push-Geräte registriert. Clients melden sich per POST api/v1/devices.</push_devices_empty>
+  <push_device_label>Gerät</push_device_label>
+  <push_device_platform>Plattform</push_device_platform>
+  <push_device_token>Token</push_device_token>
+  <push_device_optin>Push aktiv</push_device_optin>
+  <push_device_confirm_optin>Opt-in speichern</push_device_confirm_optin>
+  <push_device_confirm_delete>Gerät entfernen bestätigen</push_device_confirm_delete>
+  <push_device_delete>Entfernen</push_device_delete>
+  <sse_enabled_hint>Live-Feed SSE ist aktiv (SMF_WEBUI_SSE=1): GET api/v1/stream.</sse_enabled_hint>
+  <sse_disabled_hint>Live-Feed SSE ist aus — Clients bleiben bei Polling (SMF_WEBUI_SSE=1 zum Aktivieren).</sse_disabled_hint>
+  <sse_disabled>SSE-Stream ist deaktiviert.</sse_disabled>
   <api_token_revoke>Widerrufen</api_token_revoke>
   <api_token_confirm_create>Token erzeugen und Klartext einmalig anzeigen.</api_token_confirm_create>
   <api_token_confirm_revoke>Dieses Token unwiderruflich widerrufen.</api_token_confirm_revoke>
@@ -1031,6 +1071,10 @@
   <dashboard_issues_pending>Verbindungen werden noch geprüft. Ein vollständiger Zustand liegt noch nicht vor.</dashboard_issues_pending>
   <dashboard_issues_unavailable>Die aktuelle Prüfung ist unvollständig. Öffne den jeweiligen Provider für weitere Informationen.</dashboard_issues_unavailable>
   <dashboard_provider_stale>Aktualisierung fehlgeschlagen · zuletzt geladene Historie</dashboard_provider_stale>
+  <dashboard_provider_stale_age>Aktualisierung fehlgeschlagen · Cache ca. {seconds}s alt</dashboard_provider_stale_age>
+  <dashboard_cache_hit>Cache-Treffer · {seconds}s</dashboard_cache_hit>
+  <dashboard_cache_fresh>Frisch geladen</dashboard_cache_fresh>
+  <dashboard_cache_ratio>ReadCache Hit-Rate {ratio}% ({hits}/{misses} Hits/Misses)</dashboard_cache_ratio>
   <dashboard_provider_timeout>Zeitlimit überschritten · zuletzt geladene Historie bleibt sichtbar</dashboard_provider_timeout>
   <dashboard_provider_threshold>Mindestens ein konfigurierter Schwellwert ist überschritten.</dashboard_provider_threshold>
   <dashboard_refresh_active>Automatisch · alle {seconds} s</dashboard_refresh_active>
@@ -1083,7 +1127,7 @@
   <display_name>Anzeigename</display_name>
   <instance>Instanz</instance>
   <fleet_title>Flotte</fleet_title>
-  <fleet_description>Vergleich aller Provider-Instanzen: Zustand, letzte Prüfung, Tags. Bulk-Probe prüft nur die Verbindung (keine Start/Stop-Aktionen).</fleet_description>
+  <fleet_description>Vergleich aller Provider-Instanzen: Zustand, letzte Prüfung, Tags. Bulk-Probe prüft nur die Verbindung; Start/Stop nur über die separate, doppelt bestätigte Sammelaktion.</fleet_description>
   <fleet_all_types>Alle Typen</fleet_all_types>
   <fleet_all_tags>Alle Tags</fleet_all_tags>
   <fleet_tag>Tag</fleet_tag>
@@ -1251,6 +1295,7 @@
   <notification_analytics_kpi>Analytics-KPI-Schwellwert</notification_analytics_kpi>
   <notification_webhook_test>Webhook-Test ausgelöst</notification_webhook_test>
   <notification_provider_health>Provider-Verbindung fehlgeschlagen</notification_provider_health>
+  <notification_certificate_expiry>Zertifikat läuft bald ab</notification_certificate_expiry>
   <notification_not_found>Benachrichtigung nicht gefunden</notification_not_found>
   <auth_features_title>Anmeldung &amp; Identität</auth_features_title>
   <auth_features_help>TOTP und OIDC sind standardmäßig aus. Lokale Benutzer bleiben Fallback (Air-Gap).</auth_features_help>
@@ -1295,4 +1340,39 @@
   <oidc_state_invalid>OIDC-State ungültig oder abgelaufen.</oidc_state_invalid>
   <oidc_user_unknown>Kein lokales Konto für diesen SSO-Benutzer.</oidc_user_unknown>
   <oidc_user_disabled>Lokales Konto für SSO ist deaktiviert.</oidc_user_disabled>
+  <fleet_operate_title>Sammelaktion Start/Stop</fleet_operate_title>
+  <fleet_operate_help>Optional: Proxmox-Gäste und Docker-Container ausgewählter Instanzen starten oder stoppen. Zuerst werden Verbindung und Bestand frisch geprüft; nur Instanzen mit erfolgreicher Prüfung liefern Ziele. Zweistufig: Entwurf prüfen, dann bestätigen. Jede Aktion wird im Audit protokolliert.</fleet_operate_help>
+  <fleet_operate_instances>Instanzen mit erfolgreicher Prüfung</fleet_operate_instances>
+  <fleet_operate_start>Alle gestoppten Gäste/Container starten</fleet_operate_start>
+  <fleet_operate_stop>Alle laufenden Gäste/Container stoppen</fleet_operate_stop>
+  <fleet_operate_review_hint>Der Entwurf prüft die Auswahl erneut (Verbindung + Bestand) und startet nichts.</fleet_operate_review_hint>
+  <fleet_operate_execute>Sammelaktion ausführen</fleet_operate_execute>
+  <fleet_operate_done>Sammelaktion abgeschlossen. Ergebnis je Ziel:</fleet_operate_done>
+  <fleet_operate_accepted>Vom Provider angenommen</fleet_operate_accepted>
+  <fleet_operate_failed>Fehlgeschlagen – Bestand prüfen</fleet_operate_failed>
+  <fleet_operate_skipped>Zustand passt nicht mehr – übersprungen</fleet_operate_skipped>
+  <fleet_operate_skipped_instances>Übersprungen (Prüfung oder Bestand fehlgeschlagen): {instances}</fleet_operate_skipped_instances>
+  <fleet_operate_no_targets>Keine passenden Ziele: alle Gäste/Container sind bereits im Zielzustand oder die Prüfung ist fehlgeschlagen.</fleet_operate_no_targets>
+  <fleet_operate_none_eligible>Keine Proxmox-/Docker-Instanz mit erfolgreicher letzter Prüfung. Führe zuerst „Ausgewählte prüfen“ aus.</fleet_operate_none_eligible>
+  <fleet_operate_invalid>Ungültige Auswahl für die Sammelaktion (nur aktive Proxmox-/Docker-Instanzen, max. 20).</fleet_operate_invalid>
+  <fleet_operate_limit>Zu viele Ziele (max. 50). Wähle weniger Instanzen oder filtere per Tag.</fleet_operate_limit>
+  <notifications_channels_title>Kanäle</notifications_channels_title>
+  <notifications_channels_help>Inbox ist immer aktiv. Push wirkt sofort auf registrierte Geräte. E-Mail und Webhook-Relay werden mit dem Tages-Digest zugestellt (Digest aktivieren).</notifications_channels_help>
+  <notifications_channel_push>Push (Geräte)</notifications_channel_push>
+  <notifications_channel_email>E-Mail (Digest, benötigt Adresse im Profil und SMF_WEBUI_MAIL_*)</notifications_channel_email>
+  <notifications_channel_webhook>Webhook-Relay (Digest-Event notification.digest)</notifications_channel_webhook>
+  <notifications_digest>Täglichen Digest als eine Inbox-Meldung erzeugen</notifications_digest>
+  <notifications_digest_time>Digest-Uhrzeit (Zeitzone der Ruhezeiten)</notifications_digest_time>
+  <notifications_digest_help>Der Worker (event-worker) fasst ungelesene, nicht stummgeschaltete Meldungen seit dem letzten Digest zusammen. Während der Ruhezeiten wird verschoben.</notifications_digest_help>
+  <notification_digest>Tages-Digest: ungelesene Meldungen</notification_digest>
+  <notification_digest_mail_intro>Seit dem letzten Digest gibt es {count} ungelesene Meldungen:</notification_digest_mail_intro>
+  <notification_digest_mail_footer>Details in der SMF-WebUI unter Benachrichtigungen. Kanäle in den Einstellungen ändern.</notification_digest_mail_footer>
+  <palette_actions>Aktionen</palette_actions>
+  <palette_action_badge>Aktion</palette_action_badge>
+  <palette_action_confirm_hint>Öffnet die Bestätigungsseite – es wird nichts direkt ausgeführt.</palette_action_confirm_hint>
+  <palette_action_fleet_probe>Flotte: Verbindungen prüfen</palette_action_fleet_probe>
+  <palette_action_fleet_operate>Flotte: Sammelaktion Start/Stop</palette_action_fleet_operate>
+  <palette_action_cache_clear>Lese-Cache leeren</palette_action_cache_clear>
+  <palette_action_start>{name} starten</palette_action_start>
+  <palette_action_shutdown>{name} herunterfahren</palette_action_shutdown>
 </translations>

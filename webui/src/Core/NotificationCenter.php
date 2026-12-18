@@ -15,6 +15,8 @@ final class NotificationCenter
         'analytics.kpi' => ['severity' => 'warning', 'title_key' => 'notification_analytics_kpi', 'link' => '?route=opensearch'],
         'webhook.test' => ['severity' => 'info', 'title_key' => 'notification_webhook_test', 'link' => '?route=audit&tab=webhooks'],
         'provider.health' => ['severity' => 'danger', 'title_key' => 'notification_provider_health', 'link' => '?route=connections'],
+        'certificate.expiry' => ['severity' => 'warning', 'title_key' => 'notification_certificate_expiry', 'link' => '?route=letsencrypt'],
+        'certificate.expiry.critical' => ['severity' => 'danger', 'title_key' => 'notification_certificate_expiry', 'link' => '?route=letsencrypt'],
     ];
 
     private const ACTIVITY_ACTIONS = [
@@ -109,10 +111,24 @@ final class NotificationCenter
             $sourceEventId,
             time(),
         ]);
+        // B2: fan-out to push-enabled devices (Quiet Hours / mute respected in PushOutbox).
+        try {
+            PushOutbox::enqueueFromNotification(
+                $database,
+                $id,
+                substr($audience, 0, 128),
+                substr($type, 0, 96),
+                in_array($severity, ['info', 'warning', 'danger'], true) ? $severity : 'info',
+                substr($titleKey, 0, 128),
+                is_array($body) ? $body : []
+            );
+        } catch (\Throwable) {
+            // Inbox row remains authoritative if push tables are mid-migration.
+        }
         return $id;
     }
 
-    /** @return array{items:list<array<string,mixed>>,unread:int,quiet:bool,toastable:bool} */
+    /** @return array{items:list<array<string,mixed>>,unread:int,quiet:bool,toastable:bool,channels:array<string,array<string,mixed>>} */
     public static function feed(DatabaseManager $database, Auth $auth, array $preferences, int $limit = 30): array
     {
         $limit = max(1, min(100, $limit));
@@ -170,6 +186,7 @@ final class NotificationCenter
             'unread' => $unread,
             'quiet' => $quiet,
             'toastable' => !$quiet && ($preferences['notifications_toasts'] ?? true) === true,
+            'channels' => self::channels($database, $preferences),
         ];
     }
 
@@ -263,8 +280,49 @@ final class NotificationCenter
         return $out;
     }
 
+    /**
+     * D3 channel capability info (no secrets): what the server can deliver and what this user enabled.
+     * Inbox is always on; e-mail and webhook relay are delivered with the daily digest.
+     * @param array<string,mixed> $preferences
+     * @return array<string,array<string,mixed>>
+     */
+    public static function channels(DatabaseManager $database, array $preferences): array
+    {
+        $webhooks = false;
+        try {
+            $webhooks = WebhookStore::enabledMatching($database, NotificationDigest::EVENT_TYPE) !== [];
+        } catch (\Throwable) {
+            $webhooks = false;
+        }
+        return [
+            'inbox' => ['available' => true, 'enabled' => true, 'delivery' => 'immediate'],
+            'push' => [
+                'available' => PushOutbox::enabled(),
+                'enabled' => ($preferences['notifications_push'] ?? true) === true,
+                'delivery' => 'immediate',
+            ],
+            'email' => [
+                'available' => MailDelivery::enabled(),
+                'enabled' => ($preferences['notifications_email'] ?? false) === true,
+                'delivery' => 'digest',
+                'flag' => 'SMF_WEBUI_MAIL_ENABLED',
+            ],
+            'webhook' => [
+                'available' => $webhooks,
+                'enabled' => ($preferences['notifications_webhook'] ?? false) === true,
+                'delivery' => 'digest',
+                'event' => NotificationDigest::EVENT_TYPE,
+            ],
+            'digest' => [
+                'available' => true,
+                'enabled' => ($preferences['notifications_digest'] ?? false) === true,
+                'time' => is_string($preferences['notifications_digest_time'] ?? null) ? $preferences['notifications_digest_time'] : '08:00',
+            ],
+        ];
+    }
+
     /** @param list<string> $muted */
-    private static function isMuted(string $type, array $muted): bool
+    public static function isMuted(string $type, array $muted): bool
     {
         foreach ($muted as $pattern) {
             if ($pattern === $type || $pattern === '*') {

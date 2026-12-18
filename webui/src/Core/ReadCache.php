@@ -8,6 +8,8 @@ final class ReadCache
 {
     private static ?string $directory = null;
     private static int $ttl = 5;
+    /** @var array{hit:bool,age_seconds:int,ttl:int}|null */
+    private static ?array $lastAccess = null;
 
     public static function configure(string $state, string $revision): void
     {
@@ -27,6 +29,21 @@ final class ReadCache
     public static function ttl(): int
     {
         return self::$ttl;
+    }
+
+    /** Metadata from the most recent remember()/peek() call in this request. */
+    public static function lastAccess(): ?array
+    {
+        return self::$lastAccess;
+    }
+
+    private static function noteAccess(bool $hit, int $ageSeconds): void
+    {
+        self::$lastAccess = [
+            'hit' => $hit,
+            'age_seconds' => max(0, $ageSeconds),
+            'ttl' => self::$ttl,
+        ];
     }
 
     private static function entry(string $key): ?array
@@ -54,11 +71,13 @@ final class ReadCache
         $lifetime = ($entry['value']['ok'] ?? true) ? self::$ttl : min(5, self::$ttl);
         if (!$refresh && $entry && time() - $entry['created'] < $lifetime) {
             self::bumpCounter('hits');
+            self::noteAccess(true, time() - (int) $entry['created']);
             return $entry['value'];
         }
         $lock = @fopen(self::path($key) . '.lock', 'c');
         if ($lock === false) {
             self::bumpCounter('misses');
+            self::noteAccess(false, 0);
             return $load();
         }
         try {
@@ -66,13 +85,16 @@ final class ReadCache
                 // An in-flight refresh must not stall navigation in another tab.
                 if ($entry && time() - $entry['created'] <= 300) {
                     self::bumpCounter('hits');
+                    self::noteAccess(true, time() - (int) $entry['created']);
                     return $entry['value'];
                 }
                 self::bumpCounter('misses');
+                self::noteAccess(false, 0);
                 return $load();
             }
             $generation = @file_get_contents(self::$directory . '/generation') ?: '';
             self::bumpCounter('misses');
+            self::noteAccess(false, $entry ? time() - (int) $entry['created'] : 0);
             $value = $load();
             if ($generation !== (@file_get_contents(self::$directory . '/generation') ?: '')) {
                 return $value;

@@ -28,7 +28,7 @@ class ShellDashboardTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertIn('aria-label="Navigationspfad"', page)
             self.assertIn("VM 9010", page)
-            self.assertRegex(page, r"\b4\.\d+\.\d+\b")
+            self.assertRegex(page, r"\b5\.\d+\.\d+\b")
             recent = [
                 "?" + route,
                 "?route=nextcloud",
@@ -63,6 +63,74 @@ class ShellDashboardTests(unittest.TestCase):
             items = json.loads(client.request(query)[1])["data"]
             self.assertFalse(any(row.get("recent") for row in items))
             self.assertEqual(app.writes(), [])
+
+    def test_palette_actions_link_to_confirm_pages_and_are_role_gated(self):
+        with Harness() as app:
+            admin = Browser(app.base)
+            admin.login()
+            rows = json.loads(admin.request("route=navigation&q=cache")[1])["data"]
+            actions = [row for row in rows if row.get("kind") == "action"]
+            self.assertEqual([row["action"] for row in actions], ["cache_clear"])
+            self.assertTrue(actions[0]["confirm"])
+            self.assertTrue(actions[0]["url"].endswith("route=settings#cache-settings"))
+            fleet = json.loads(admin.request("route=navigation&q=fleet")[1])["data"]
+            self.assertEqual(
+                {row["action"] for row in fleet if row.get("kind") == "action"},
+                {"fleet_probe", "fleet_operate"},
+            )
+            admin.request("route=proxmox")
+            before = len(app.fixture.requests)
+            guests = [
+                row
+                for row in json.loads(admin.request("route=navigation&q=web-vm")[1])[
+                    "data"
+                ]
+                if row.get("kind") == "action"
+            ]
+            self.assertEqual(len(guests), 1)
+            self.assertIn("view=action", guests[0]["url"])
+            self.assertRegex(guests[0]["url"], r"action=(start|shutdown)")
+            self.assertNotIn("delete", guests[0]["url"])
+            self.assertEqual(len(app.fixture.requests), before)
+            status, page = admin.request(guests[0]["url"].lstrip("?"))
+            self.assertEqual(status, 200)
+            self.assertIn("intent_token", page)
+            self.assertEqual(app.writes(), [])
+
+            operator = Browser(app.base)
+            operator.login("operator")
+            rows = json.loads(operator.request("route=navigation&q=fleet")[1])["data"]
+            self.assertEqual(
+                {row["action"] for row in rows if row.get("kind") == "action"},
+                {"fleet_operate"},
+            )
+            self.assertFalse(
+                any(
+                    row.get("kind") == "action"
+                    for row in json.loads(
+                        operator.request("route=navigation&q=cache")[1]
+                    )["data"]
+                )
+            )
+            viewer = Browser(app.base)
+            viewer.login("viewer")
+            for query in ("cache", "fleet", "web-vm"):
+                rows = json.loads(viewer.request("route=navigation&q=" + query)[1])[
+                    "data"
+                ]
+                self.assertFalse(any(row.get("kind") == "action" for row in rows))
+
+    def test_palette_actions_hidden_in_read_only_mode(self):
+        with Harness(read_only=True) as app:
+            admin = Browser(app.base)
+            admin.login()
+            rows = json.loads(admin.request("route=navigation&q=fleet")[1])["data"]
+            self.assertFalse(any(row.get("kind") == "action" for row in rows))
+            rows = json.loads(admin.request("route=navigation&q=cache")[1])["data"]
+            self.assertEqual(
+                [row["action"] for row in rows if row.get("kind") == "action"],
+                ["cache_clear"],
+            )
 
     def test_metric_alert_links_and_ui_security_remain_intact(self):
         with Harness() as app:

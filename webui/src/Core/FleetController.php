@@ -30,6 +30,10 @@ final class FleetController
         $revision = hash('sha256', $raw);
         $bulkSummary = null;
         $notice = null;
+        $operateReview = null;
+        $operateDraft = null;
+        $operateResults = null;
+        $operation = '';
 
         if ($submitted) {
             if (!hash_equals($revision, View::text('revision'))) {
@@ -47,6 +51,36 @@ final class FleetController
                 }
                 $bulkSummary = FleetOverview::bulkProbe($document, $database, $auth, $keys, $revision);
                 $notice = 'fleet_probe_done';
+            } elseif ($action === 'fleet_operate_review') {
+                // D2 step 1: fresh bulk probe + read, no mutation; creates a single-use draft.
+                if (!$auth->allows('operate')) {
+                    http_response_code(403);
+                    throw new RuntimeException('action_forbidden');
+                }
+                $operation = View::text('operation');
+                $operateReview = FleetBulkOperate::review(
+                    $document,
+                    $database,
+                    new Inventory($registry, $revision),
+                    $auth,
+                    $_POST['operate_keys'] ?? [],
+                    $operation,
+                    $revision
+                );
+                if ($operateReview['targets'] !== []) {
+                    $operateDraft = FleetBulkOperate::createDraft($_SESSION, $auth, $operation, $operateReview, $revision);
+                }
+                $notice = 'fleet_operate_review';
+            } elseif ($action === 'fleet_operate_commit') {
+                // D2 step 2: operate role + write mode + confirm checkbox + draft token.
+                ActionPolicy::write($auth);
+                $draft = FleetBulkOperate::consumeDraft($_SESSION, $auth->username(), View::text('draft_token'), $revision);
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_write_close();
+                }
+                $operation = (string) $draft['operation'];
+                $operateResults = FleetBulkOperate::commit($draft, $registry, new Inventory($registry, $revision), $database, $auth);
+                $notice = 'fleet_operate_done';
             } elseif ($action === 'fleet_save_tags') {
                 if (!$auth->allows('configure')) {
                     http_response_code(403);
@@ -103,6 +137,10 @@ final class FleetController
         )));
         sort($types);
         $canConfigure = $auth->allows('configure');
+        $canOperate = $auth->allows('operate');
+        $operableRows = $canOperate
+            ? array_values(array_filter($rows, static fn (array $row): bool => FleetBulkOperate::eligible($row)))
+            : [];
         require dirname(__DIR__, 2) . '/views/fleet.php';
     }
 }

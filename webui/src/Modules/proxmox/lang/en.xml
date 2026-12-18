@@ -258,4 +258,25 @@
   <pve_guest_more_runtime>Additional runtime metrics</pve_guest_more_runtime>
   <pve_guest_history_empty>MetricStore does not currently store time series for this guest. Current API values are shown; a history chart is not yet available.</pve_guest_history_empty>
   <pve_guest_refresh_help>Interval from your UI settings (5–300 s). On/off applies to this open guest page. Refresh pauses in the background and backs off after failures. Configuration and raw data reflect the initial page load.</pve_guest_refresh_help>
+  <pve_newest>Newest</pve_newest>
+  <pve_oldest>Oldest</pve_oldest>
+  <pve_created>Created</pve_created>
+  <pve_age>Age</pve_age>
+  <pve_parent>Parent snapshot</pve_parent>
+  <pve_latest>latest</pve_latest>
+  <pve_with_ram>with RAM</pve_with_ram>
+  <pve_stale>old</pve_stale>
+  <pve_protected>protected</pve_protected>
+  <pve_format>Format</pve_format>
+  <pve_backup_total_size>Backup size (this guest)</pve_backup_total_size>
+  <pve_backups_empty>No backups for this guest in the readable backup storages.</pve_backups_empty>
+  <pve_backup_none_hint>No backup found for this guest. Snapshots are no substitute for a backup: create one with the Backup action.</pve_backup_none_hint>
+  <pve_backup_stale_hint>The newest backup is at least {days} days old. Check the backup schedule.</pve_backup_stale_hint>
+  <pve_backup_storage_unavailable>At least one backup storage could not be read; the list may be incomplete.</pve_backup_storage_unavailable>
+  <pve_snapshot_stale_hint>At least one snapshot is {days} days or older. Old snapshots slow down the guest and use storage; delete them when no longer needed.</pve_snapshot_stale_hint>
+  <pve_snapshot_not_backup>Snapshots live on the same storage as the guest and do not replace backups.</pve_snapshot_not_backup>
+  <pve_confirm_review_hint>Create, roll back and delete open a review page; the change only runs after explicit confirmation with CSRF protection and is blocked in read-only mode.</pve_confirm_review_hint>
+  <pve_age_minutes>{count} min</pve_age_minutes>
+  <pve_age_hours>{count} h</pve_age_hours>
+  <pve_age_days>{count} d</pve_age_days>
 </translations>

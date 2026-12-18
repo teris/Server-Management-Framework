@@ -327,3 +327,52 @@ CREATE TABLE IF NOT EXISTS webui_notification_reads (
     PRIMARY KEY (notification_id, username),
     KEY webui_notification_reads_user (username, read_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- CS1 Connection Sync: registered client device public keys (X25519 sealed-box).
+CREATE TABLE IF NOT EXISTS webui_sync_devices (
+    device_id VARCHAR(64) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    platform VARCHAR(32) NOT NULL,
+    public_key VARCHAR(128) NOT NULL,
+    algorithm VARCHAR(64) NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (device_id),
+    KEY webui_sync_devices_owner (username, updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- B2 Mobile push devices + outbox (FCM token never logged in full).
+CREATE TABLE IF NOT EXISTS webui_devices (
+    id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    platform VARCHAR(32) NOT NULL,
+    push_token TEXT NOT NULL,
+    push_enabled TINYINT NOT NULL DEFAULT 1,
+    label VARCHAR(160) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    last_seen_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_devices_owner (username, updated_at),
+    KEY webui_devices_push (push_enabled, platform)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_push_outbox (
+    id VARCHAR(32) NOT NULL,
+    device_id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    notification_id VARCHAR(32) NOT NULL DEFAULT '',
+    title_key VARCHAR(128) NOT NULL,
+    body_json TEXT NOT NULL,
+    severity VARCHAR(16) NOT NULL DEFAULT 'info',
+    state VARCHAR(24) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    next_attempt_at BIGINT NOT NULL,
+    last_error VARCHAR(255) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_push_outbox_due (state, next_attempt_at),
+    KEY webui_push_outbox_user (username, created_at),
+    KEY webui_push_outbox_device (device_id, state)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

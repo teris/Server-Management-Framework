@@ -14,7 +14,7 @@
 <li><a href="../de/fleet.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Fleet / multi-instance</h1><p>WebUI 5.1.1 – N6</p></header>
+<header class="header"><h1>Fleet / multi-instance</h1><p>WebUI 5.1.1 – N6 · 5.3.3 – D2</p></header>
 
 <section class="section" id="overview">
 <h2>Comparison dashboard</h2>
@@ -28,7 +28,17 @@
 
 <section class="section" id="bulk">
 <h2>Bulk probe</h2>
-<p>Only safe cross-instance action: connection probe (same as Connections), with CSRF and confirm. No start/stop/delete across the fleet.</p>
+<p>Safe cross-instance action: connection probe (same as Connections), with CSRF and confirm. The bulk probe itself never starts, stops or deletes anything. Start/stop is available only through the separate bulk action (see below); there is no delete across the fleet.</p>
+</section>
+
+<section class="section" id="bulk-operate">
+<h2>Bulk start/stop (WebUI 5.3.3 – D2)</h2>
+<p>Optional, in the “Bulk start/stop” section of the fleet page. It applies only to <strong>Proxmox guests</strong> (QEMU/LXC, no templates) and <strong>Docker containers</strong> of enabled, loaded instances whose last probe succeeded. The active type/tag filter is kept across all steps.</p>
+<ol>
+<li><strong>Read first (review, <code>fleet_operate_review</code>):</strong> every selected instance gets a fresh bulk probe (<code>FleetOverview::probe</code>, the same logic as <code>bulkProbe</code>) followed by an inventory read. Instances whose probe or read fails contribute no targets and are reported as “skipped”. Start targets only stopped, stop only running (or paused) targets. Nothing is changed; a single-use draft is created (token, 10 minutes, bound to user, login and configuration revision).</li>
+<li><strong>Confirm (commit, <code>fleet_operate_commit</code>):</strong> second confirmation with a checkbox and the draft token. Required: the <code>operate</code> permission, write mode (not read-only), CSRF and <code>confirm=1</code>. The draft is consumed before execution; each target’s live state is re-checked (mismatch: “skipped”).</li>
+</ol>
+<p>Limits: at most 20 instances and 50 targets per draft. Audit: one row per target (<code>fleet_bulk_start</code> / <code>fleet_bulk_stop</code>, provider = runtime key) plus a summary row <code>fleet_bulk_operate</code>. Implementation: <code>FleetBulkOperate</code> (<code>eligible</code>, <code>normalizeKeys</code>, <code>project</code>, <code>review</code>, <code>createDraft</code>, <code>consumeDraft</code>, <code>commit</code>); SDK calls go through the provider <code>request</code> (Proxmox <code>/status/start|stop</code>) or <code>startContainer</code>/<code>stopContainer</code> (Docker). No schema bump, no SDK change. Contract: <code>fleet_contract.php</code>.</p>
 </section>
 
 <section class="section" id="switcher">

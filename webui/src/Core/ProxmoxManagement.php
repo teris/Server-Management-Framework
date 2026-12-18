@@ -185,11 +185,25 @@ final class ProxmoxManagement
         try{
             if($tab==='resources')$extra=self::read($provider,$path.'/pending');
             elseif($tab==='snapshots')$extra=self::read($provider,$path.'/snapshot');
-            elseif($tab==='backups')foreach($metadata['storage']??[] as $storage){if(!in_array('backup',explode(',',$storage['content']??''),true))continue;foreach(self::read($provider,'/nodes/'.rawurlencode($node).'/storage/'.rawurlencode($storage['storage']).'/content',['content'=>'backup','vmid'=>$guest['id']]) as $backup)$extra[]=$backup+['storage'=>$storage['storage']];}
+            elseif($tab==='backups'){$backups=self::backupRows($provider,$node,$metadata,(string)$guest['id']);$extra=$backups['rows'];if($backups['failed'])$warning='pve_backup_storage_unavailable';}
             elseif($tab==='logs')$extra=self::read($provider,'/nodes/'.rawurlencode($node).'/tasks',['vmid'=>$guest['id'],'limit'=>50]);
         }catch(\Throwable){$warning='pve_optional_unavailable';}
         $console=self::consoleUrl($guest);
         require dirname(__DIR__).'/Modules/proxmox/management-detail.php';
+    }
+    /** Typed listBackups() per backup-capable storage; one unreadable storage does not hide the others. */
+    public static function backupRows(Provider $provider,string $node,array $metadata,string $vmid): array
+    {
+        $rows=[];$failed=[];
+        foreach($metadata['storage']??[] as $storage){
+            $name=(string)($storage['storage']??'');
+            if($name===''||!in_array('backup',explode(',',(string)($storage['content']??'')),true))continue;
+            try{
+                $items=ReadCache::remember('pve:management:v1:backups:'.$node.':'.$name.':'.$vmid,static fn()=>self::safe(Inventory::data($provider->listBackups($node,$name,['vmid'=>$vmid]),true)),false);
+                foreach($items as $backup)if(is_array($backup))$rows[]=$backup+['storage'=>$name];
+            }catch(\Throwable){$failed[]=$name;}
+        }
+        return ['rows'=>$rows,'failed'=>$failed];
     }
     public static function consoleUrl(array $guest): string
     {

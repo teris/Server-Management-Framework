@@ -37,4 +37,45 @@ $ovh=ShellNavigation::context('ovh',['route'=>'ovh','view'=>'vps','service'=>'vp
 checkShell(count($ovh['breadcrumbs'])>=3&&$ovh['recent']!==null&&str_contains($ovh['recent'],'service=vps-1'),'ovh service breadcrumb');
 $analytics=ShellNavigation::context('opensearch',['route'=>'opensearch','view'=>'analytics'],$providers,$auth);
 checkShell(count($analytics['breadcrumbs'])>=3&&str_contains($analytics['title'],'Analytics'),'analytics breadcrumb');
+// D4 palette actions: confirm-page links only, gated by operate + write mode, built from existing caches.
+$stateDir=sys_get_temp_dir().'/smf-d4-'.bin2hex(random_bytes(4));mkdir($stateDir,0700);
+\Smf\WebUi\Core\ReadCache::configure($stateDir,'d4-revision');
+\Smf\WebUi\Core\ReadCache::remember('snapshot:proxmox:default',static fn():array=>['ok'=>true,'guests'=>[
+    ['id'=>'9010','name'=>'web-vm','node'=>'node-a','type'=>'qemu','status'=>'running','template'=>false],
+    ['id'=>'9011','name'=>'web-tpl','node'=>'node-a','type'=>'qemu','status'=>'stopped','template'=>true],
+]]);
+\Smf\WebUi\Core\ReadCache::remember('containers:docker:prod',static fn():array=>[
+    ['id'=>'abc123def456','name'=>'api-web','image'=>'x','status'=>'stopped','ports'=>''],
+]);
+$users['operator']=['role'=>'operator','password_hash'=>$hash];
+$authD4=new Auth($users,sys_get_temp_dir());
+$actionProviders=['proxmox:default'=>[],'docker:prod'=>[]];
+foreach(['de','en'] as $lang){
+ LanguageManager::getInstance()->setLanguage($lang);
+ $_SESSION=['user'=>'operator','credential'=>Auth::credential($users['operator'])];
+ $actions=\Smf\WebUi\Core\InventorySearch::actions($actionProviders,$authD4,'web',true);
+ checkShell(count($actions)===2,'palette actions for guest and container');
+ foreach($actions as $action){
+  checkShell(($action['kind']??'')==='action'&&($action['confirm']??false)===true,'action kind and confirm flag');
+  checkShell(str_contains($action['url'],'view=action')&&!str_contains($action['url'],'delete'),'confirm page link, never delete');
+  checkShell(!str_contains($action['title'],'palette_')&&!str_contains($action['group'],'palette_'),'palette action translated');
+ }
+ $byUrl=array_column($actions,'url');
+ checkShell(count(array_filter($byUrl,static fn($u)=>str_contains($u,'action=shutdown')&&str_contains($u,'kind=qemu')&&str_contains($u,'node=node-a')&&str_contains($u,'id=9010')))===1,'running guest shutdown confirm link');
+ checkShell(count(array_filter($byUrl,static fn($u)=>str_contains($u,'route=docker')&&str_contains($u,'action=start')&&str_contains($u,'instance=prod')))===1,'stopped container start confirm link with instance');
+ checkShell(\Smf\WebUi\Core\InventorySearch::actions($actionProviders,$authD4,'tpl',true)===[],'templates excluded');
+}
+checkShell(\Smf\WebUi\Core\InventorySearch::actions($actionProviders,$authD4,'w',true)===[],'query below two characters yields no actions');
+checkShell(\Smf\WebUi\Core\InventorySearch::actions($actionProviders,$authD4,'web',false)===[],'read-only hides resource actions');
+$_SESSION=['user'=>'viewer','credential'=>Auth::credential($users['viewer'])];
+checkShell(\Smf\WebUi\Core\InventorySearch::actions($actionProviders,$authD4,'web',true)===[],'viewer gets no resource actions');
+$uiApi=(string)file_get_contents(dirname(__DIR__).'/src/Core/UiApi.php');
+checkShell(str_contains($uiApi,"'kind'=>'action'")&&str_contains($uiApi,"allows('operate')")&&str_contains($uiApi,"role()==='admin'"),'UiApi action gating wired');
+$shellJs=(string)file_get_contents(dirname(__DIR__).'/public/ui/shell.js');
+checkShell(str_contains($shellJs,"item.kind === 'action'")&&str_contains($shellJs,'palette_action_badge'),'shell.js renders action badge');
+foreach(['de','en'] as $lang){
+ LanguageManager::getInstance()->setLanguage($lang);
+ foreach(['palette_actions','palette_action_badge','palette_action_confirm_hint','palette_action_fleet_probe','palette_action_fleet_operate','palette_action_cache_clear','palette_action_start','palette_action_shutdown'] as $key)
+  checkShell(\Smf\WebUi\Core\t($key)!==$key&&trim(\Smf\WebUi\Core\t($key))!=='','palette key '.$lang.':'.$key);
+}
 echo "Shell route, role, privacy and DE/EN contracts passed.\n";

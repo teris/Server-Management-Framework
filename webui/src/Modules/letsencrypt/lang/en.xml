@@ -21,6 +21,20 @@
   <home_le_archived>Archived</home_le_archived>
   <home_le_archived_title>Archived certificates</home_le_archived_title>
   <home_le_archived_help>Read-only via listArchivedCertificates. Reactivation is outside the WebUI or via Raw API when the protocol allows it.</home_le_archived_help>
+  <home_le_filter_level>Level</home_le_filter_level>
+  <home_le_filter_all>all</home_le_filter_all>
+  <home_le_filter_critical>critical only</home_le_filter_critical>
+  <home_le_level_critical>critical (≤7)</home_le_level_critical>
+  <home_le_level_warning>warning (≤14)</home_le_level_warning>
+  <home_le_level_soon>soon (≤30)</home_le_level_soon>
+  <home_le_level_ok>ok</home_le_level_ok>
+  <home_le_level_unknown>unknown</home_le_level_unknown>
+  <home_le_focused>from alert</home_le_focused>
+  <home_le_open_notifications>Notifications / quiet hours</home_le_open_notifications>
+  <home_le_archive_filter>Filter archive</home_le_archive_filter>
+  <home_le_archive_filter_placeholder>Name or date…</home_le_archive_filter_placeholder>
+  <home_le_archive_clear>Clear filter</home_le_archive_clear>
+  <home_le_archive_empty_filter>No archived matches for this filter.</home_le_archive_empty_filter>
   <home_certificate_id>Certificate ID</home_certificate_id>
   <home_certificate_name>Certificate name</home_certificate_name>
   <home_dry_run>Dry run</home_dry_run>

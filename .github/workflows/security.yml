@@ -1,0 +1,298 @@
+﻿name: Framework Next checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # WebUI/SDK must stay green on 8.3–8.5; add 8.6 when setup-php images are stable.
+  php:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: curl, soap, mbstring, simplexml, dom, pdo_sqlite, sodium
+          coverage: none
+      - name: PHP syntax and Composer metadata
+        run: |
+          find sdk/php webui -name '*.php' -print0 | xargs -0 -n1 php -l
+          composer --working-dir=sdk/php validate --strict
+      - name: PHP SDK provider contracts
+        run: |
+          php --ri soap
+          composer --working-dir=sdk/php test
+          php webui/tests/run.php
+      - name: WebUI HTTP, roles, CSRF and provider toggles
+        run: python3 -m unittest discover -s webui/tests -v
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install SDK and development dependencies
+        run: python -m pip install -e './sdk/python[dev,ssh]'
+      - name: Python syntax, lint, formatting and types
+        run: |
+          python -m compileall -q sdk/python/smf_sdk
+          ruff check sdk/python webui/tests webui/browser_tests tests
+          ruff format --check sdk/python webui/tests webui/browser_tests tests
+          mypy --python-version 3.11 sdk/python/smf_sdk
+      - name: SDK contracts, configuration and CI entry points
+        run: python -m pytest -q sdk/python/tests tests
+      - name: PHP WebUI setup script syntax and dry-run
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          bash -n deploy/php-webui/setup.sh
+          shellcheck -x deploy/php-webui/setup.sh
+          python -m pytest -q tests/test_php_webui_setup.py
+
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+      - name: Rust formatting, compilation and lint
+        run: |
+          cargo fmt --manifest-path sdk/rust/Cargo.toml --check
+          cargo check --locked --manifest-path sdk/rust/Cargo.toml
+          cargo clippy --locked --manifest-path sdk/rust/Cargo.toml --all-targets -- -D warnings
+      - name: Rust SDK provider contracts
+        run: cargo test --locked --manifest-path sdk/rust/Cargo.toml
+
+  sdk_parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: operations.json vs PHP / Python / Rust methods
+        run: python sdk/spec/check_parity.py --strict
+      - name: OpenAPI SDK spec drift (Swagger)
+        run: |
+          pip install pyyaml
+          python sdk/spec/generate_openapi_sdk.py --check
+
+  # N13: performance budgets + Public API HTTP contract (PHP matrix stays 8.3–8.5).
+  performance_smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: curl, soap, mbstring, simplexml, dom, pdo_sqlite, sodium
+          coverage: none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Performance budgets and quality-gate contracts
+        run: |
+          php webui/tests/performance_cache_contract.php
+          php webui/tests/performance_budget_smoke.php
+          php webui/tests/quality_gates_contract.php
+      - name: Public API HTTP contract
+        working-directory: webui/tests
+        run: python3 -m unittest test_public_api_http -v
+        env:
+          SMF_PHP: php
+
+  # N9: secret + dependency audits (Defense in Depth). Fails the workflow on findings.
+  security_pass:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        run: |
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+          gitleaks detect --source . --verbose --redact --no-banner
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Composer audit (PHP SDK)
+        run: composer --working-dir=sdk/php audit --no-dev
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: pip-audit (Python SDK)
+        run: |
+          python -m pip install -q 'pip-audit>=2.7,<3'
+          python -m pip install -e './sdk/python'
+          python -m pip_audit
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: cargo audit (Rust SDK)
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit --file sdk/rust/Cargo.lock
+
+  php_webui_docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build PHP-WebUI images (no registry push)
+        run: |
+          docker build -f deploy/php-webui/docker/Dockerfile --target php \
+            --build-arg PHP_VERSION=8.4 -t smf-php-webui-php:ci .
+          docker build -f deploy/php-webui/docker/Dockerfile --target web \
+            -t smf-php-webui-nginx:ci .
+          docker image inspect smf-php-webui-php:ci smf-php-webui-nginx:ci >/dev/null
+          docker run --rm --entrypoint php smf-php-webui-php:ci -m | grep -E '^(curl|soap|mbstring|xml|pdo_sqlite|pdo_mysql|pdo_pgsql)$'
+
+  webui_browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: curl, soap, mbstring, simplexml, dom, pdo_sqlite, sodium
+          coverage: none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install browser test runtime
+        run: |
+          python -m pip install -r webui/browser_tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Desktop, mobile and guided workflows against isolated providers
+        run: python -m unittest discover -s webui/browser_tests -v
+
+  database_mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.0', 'mariadb:10.11']
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: isolated-test-only
+          MYSQL_DATABASE: smf_ui_contracts
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent || mariadb-admin ping --silent"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_sqlite, mbstring, simplexml, dom
+          coverage: none
+      - name: Native MySQL and MariaDB WebUI contracts
+        env:
+          SMF_TEST_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=smf_ui_contracts;charset=utf8mb4
+          SMF_TEST_DB_USER: root
+          SMF_TEST_DB_PASSWORD: isolated-test-only
+        run: |
+          php webui/tests/run.php
+          php webui/tests/dashboard_contract.php
+
+  database_postgresql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      database:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: isolated-test-only
+          POSTGRES_DB: smf_ui_contracts
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pdo_sqlite, mbstring, simplexml, dom
+          coverage: none
+      - name: Native PostgreSQL WebUI contracts
+        env:
+          SMF_TEST_DB_DSN: pgsql:host=127.0.0.1;port=5432;dbname=smf_ui_contracts
+          SMF_TEST_DB_USER: postgres
+          SMF_TEST_DB_PASSWORD: isolated-test-only
+        run: |
+          php webui/tests/run.php
+          php webui/tests/dashboard_contract.php
+
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: [php, python, rust, sdk_parity, performance_smoke, security_pass, php_webui_docker, webui_browser, database_mysql, database_postgresql]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: curl, zip
+          coverage: none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Build native SDK packages
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/smf-cargo
+        run: |
+          mkdir -p "$RUNNER_TEMP/smf-packages"
+          composer --working-dir=sdk/php archive --format=zip --dir="$RUNNER_TEMP/smf-packages" --file=smf-php-sdk
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/smf-packages" sdk/python
+          cargo package --locked --manifest-path sdk/rust/Cargo.toml
+          cp "$CARGO_TARGET_DIR"/package/*.crate "$RUNNER_TEMP/smf-packages/"
+      - name: Load PHP archive outside the checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/smf-php"
+          unzip -q "$RUNNER_TEMP/smf-packages/smf-php-sdk.zip" -d "$RUNNER_TEMP/smf-php"
+          cd "$RUNNER_TEMP/smf-php"
+          php -r 'require "autoload.php"; $registry = new Smf\Sdk\Registry\ProviderRegistry(["providers" => []]); if ($registry->all() !== []) { exit(1); }'
+      - name: Install Python wheel outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/smf-wheel"
+          "$RUNNER_TEMP/smf-wheel/bin/python" -m pip install "$RUNNER_TEMP"/smf-packages/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smf-wheel/bin/python" -c 'from smf_sdk import ProviderRegistry; assert ProviderRegistry({"providers": {}}).providers == {}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smf-sdk-packages
+          path: ${{ runner.temp }}/smf-packages/*
+          if-no-files-found: error

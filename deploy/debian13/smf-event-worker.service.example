@@ -6,12 +6,12 @@ After=network.target php8.4-fpm.service
 Type=oneshot
 User=smf
 Group=smf
-WorkingDirectory=/opt/smf-4.0.0/current
+WorkingDirectory=/opt/smf-5.2.0/current
 Environment=SMF_PROVIDERS_CONFIG=/var/lib/smf/config/providers.json
 Environment=SMF_WEBUI_USERS_FILE=/var/lib/smf/config/webui-users.json
 Environment=SMF_WEBUI_STATE_DIR=/var/lib/smf/state
 Environment=SMF_WEBUI_DB_DSN=sqlite:/var/lib/smf/state/webui.sqlite3
-ExecStart=/usr/bin/php /opt/smf-4.0.0/current/webui/bin/event-worker.php
+ExecStart=/usr/bin/php /opt/smf-5.2.0/current/webui/bin/event-worker.php
 Nice=10
 
 [Install]

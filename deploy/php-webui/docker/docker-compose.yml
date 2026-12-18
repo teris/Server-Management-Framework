@@ -1,5 +1,5 @@
 # Production-like PHP-WebUI stack (php-fpm + nginx).
-# Build context is the Version 4.0.0 / repository root (three levels up).
+# Build context is the Version 5.2.0 / repository root (three levels up).
 #
 # Usage:
 #   cp .env.example .env   # edit; never commit real secrets
@@ -20,7 +20,7 @@ services:
       target: php
       args:
         PHP_VERSION: ${SMF_PHP_VERSION:-8.4}
-    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.2.0}
+    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.3.6}
     restart: unless-stopped
     # Compose loads `.env` next to this file for ${VAR} substitution (see .env.example).
     environment:
@@ -83,7 +83,7 @@ services:
       context: ../../..
       dockerfile: deploy/php-webui/docker/Dockerfile
       target: web
-    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.2.0}
+    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.3.6}
     restart: unless-stopped
     depends_on:
       php:

@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_SOURCE="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
 SOURCE="${DEFAULT_SOURCE}"
-INSTALL_ROOT="/opt/smf-4.0.0"
+INSTALL_ROOT="/opt/smf-5.2.0"
 DATA_ROOT="/var/lib/smf"
 LOG_ROOT="/var/log/smf"
 HOSTNAME_VALUE="$(hostname -f 2>/dev/null || hostname)"
@@ -29,8 +29,8 @@ usage() {
 SMF PHP-WebUI setup (Debian/Ubuntu, production-focused)
 
 Options:
-  --source PATH       Framework tree (default: repository Version 4.0.0 root)
-  --install-root PATH Release root (default: /opt/smf-4.0.0)
+  --source PATH       Framework tree (default: repository Version 5.2.0 root)
+  --install-root PATH Release root (default: /opt/smf-5.2.0)
   --data-root PATH    Private data (default: /var/lib/smf)
   --hostname NAME     Nginx server_name (default: system hostname)
   --admin-user NAME   Initial admin username (default: admin)

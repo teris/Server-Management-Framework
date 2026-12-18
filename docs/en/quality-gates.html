@@ -21,7 +21,7 @@
 <table>
 <thead><tr><th>Layer</th><th>Examples</th><th>CI</th></tr></thead>
 <tbody>
-<tr><td>Unit / contract</td><td><code>webui/tests/*_contract.php</code>, <code>run.php</code></td><td>Job <code>php</code> (8.3–8.5)</td></tr>
+<tr><td>Unit / contract</td><td><code>webui/tests/*_contract.php</code> (incl. <code>connection_sync_contract.php</code> / CS1), <code>run.php</code></td><td>Job <code>php</code> (8.3–8.5, sodium ext.)</td></tr>
 <tr><td>HTTP</td><td><code>test_provider_homes.py</code>, <code>test_public_api_http.py</code>, <code>test_http.py</code></td><td>Jobs <code>php</code> + <code>performance_smoke</code></td></tr>
 <tr><td>Browser smoke</td><td><code>webui/browser_tests/</code> (Playwright)</td><td>Job <code>webui_browser</code></td></tr>
 <tr><td>SDK parity</td><td><code>sdk/spec/check_parity.py --strict</code></td><td>Job <code>sdk_parity</code></td></tr>
@@ -35,7 +35,7 @@
 <ul>
 <li>Cache hit ratio after warmup ≥ <strong>0.5</strong> (<code>performance_budget_smoke.php</code>)</li>
 <li>Local health path &lt; <strong>250 ms</strong> (SQLite in-memory, CI)</li>
-<li>Inventory: <code>session_write_close()</code> before provider snapshot; dashboard <code>Promise.all</code> + timeout</li>
+<li>Inventory: <code>session_write_close()</code> before provider snapshot; dashboard <code>Promise.all</code> + timeout; cache hit/stale badges and persisted <code>problems_only</code> filter (<code>performance_budget_smoke.php</code>)</li>
 </ul>
 <p>CI job: <code>performance_smoke</code>.</p>
 </section>

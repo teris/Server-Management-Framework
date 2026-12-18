@@ -71,4 +71,16 @@
   <pb_public_key_supplied>Public key supplied</pb_public_key_supplied>
   <pb_rootfs>Root disk</pb_rootfs>
   <pb_network>Network configuration</pb_network>
+  <pb_template_guest_dns_handoff>Guest DNS handoff (Proxmox → OVH / ISPConfig DNS)</pb_template_guest_dns_handoff>
+  <pb_template_guest_dns_handoff_help>Take an existing Proxmox VM/LXC, get DNS name and zone suggestions from the chosen DNS provider (OVH or ISPConfig), verify the guest, create the A record and optionally read certificate inventory.</pb_template_guest_dns_handoff_help>
+  <pb_step_handoff_verify>Verify Proxmox guest (read-only)</pb_step_handoff_verify>
+  <pb_handoff_verify_impact>Read-only step: the Proxmox inventory is read again and nothing is changed. DNS is only created in the next confirmed step.</pb_handoff_verify_impact>
+  <pb_guest>Proxmox guest</pb_guest>
+  <pb_handoff_suggestions>DNS suggestions for this guest</pb_handoff_suggestions>
+  <pb_handoff_help>Suggestions are derived from the guest name and the zones of the selected DNS provider. They only prefill the form; nothing is written until you confirm each step.</pb_handoff_help>
+  <pb_suggest_exact>name already inside the zone</pb_suggest_exact>
+  <pb_suggest_none>No zone of the selected provider matches this guest name. Enter the DNS name manually.</pb_suggest_none>
+  <pb_ip_hint_found>IPv4 {ip} was read from the guest configuration and prefilled.</pb_ip_hint_found>
+  <pb_ip_hint_none>No static IPv4 found in the guest configuration (DHCP or unreadable). Enter the address manually.</pb_ip_hint_none>
+  <pb_guest_invalid>The Proxmox guest no longer exists on this node, is a template or is not visible.</pb_guest_invalid>
 </translations>

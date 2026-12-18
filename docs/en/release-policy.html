@@ -18,7 +18,7 @@
 
 <section class="section" id="decision">
 <h2>Workspace folder and product line</h2>
-<p>The source tree remains under the folder name <code>Version 4.0.0/</code> for now (historical checkout path). The <strong>product line</strong> is Framework Next and starts at <strong>SDK 5.0.0</strong> and <strong>WebUI 5.0.0</strong>. For GitHub, the contents of this folder still belong at the repository root; tags/releases follow SemVer in <code>VERSIONS.json</code>, not the folder name. Renaming the folder later is optional and not a breaking change.</p>
+<p>The working folder is now <code>Version 5.2.0/</code> (<code>VERSIONS.json</code> → <code>workspace_folder</code>). The <strong>product line</strong> is Framework Next (from <strong>SDK 5.0.0</strong> / <strong>WebUI 5.0.0</strong>). For GitHub, the contents of this folder belong at the repository root; tags/releases follow SemVer in <code>VERSIONS.json</code>, not the folder name.</p>
 </section>
 
 <section class="section" id="semver">
@@ -31,22 +31,24 @@
 </tbody>
 </table>
 <p>Patch scheme: <code>5.0.0</code> … <code>5.0.9</code>, then <code>5.1.0</code> … <code>5.1.9</code>. Breaking SDK changes only with a major (e.g. 6.0.0) plus a migration note. SDK and WebUI versions may diverge.</p>
+<p><strong>Connection Sync (CS1):</strong> Breaking sync only with envelope <code>smf.connections.sync.v2</code> — never silently break v1. Contract: <a href="../contracts/connections-sync-v1.json">connections-sync-v1.json</a> · Docs: <a href="connection-sync.html">connection-sync.html</a>.</p>
 </section>
 
 <section class="section" id="changelog">
 <h2>Changelog</h2>
-<p>New entries in <code>CHANGELOG.md</code> use:</p>
-<pre><code>## [SDK - 5.0.0] - YYYY-MM-DD
-## [WebUI - 5.0.1] - YYYY-MM-DD
-</code></pre>
-<p>SDK-only work → SDK section only. WebUI-only work → WebUI section only. Mixed work → both sections, each with its own patch number when needed.</p>
+<p>New entries in <code>CHANGELOG.md</code> (and per <code>AGENTS.md</code>) use this format from WebUI 5.2.1 onward:</p>
+<pre><code>Version: SDK x.y.z / WebUI x.y.z / Client_&lt;language&gt;_&lt;OS&gt; x.y.z
+Add: …
+Remove: …
+Bugfixes: …</code></pre>
+<p>List only affected lines. Historical blocks (<code>## [SDK - …]</code> / <code>## [WebUI - …]</code>) stay as-is.</p>
 </section>
 
 <section class="section" id="compat">
 <h2>Compatibility 4.x → 5.0</h2>
 <ul>
 <li>Config: multi-instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> remains; normalize flat legacy entries if needed (<code>normalize-providers.php</code>).</li>
-<li>SQL schema: currently version <strong>10</strong>; migrations stay idempotent via <code>DatabaseManager</code>.</li>
+<li>SQL schema: currently version <strong>14</strong>; migrations stay idempotent via <code>DatabaseManager</code>.</li>
 <li>Deprecations: documented for one minor wave; secrets never belong in the image or repo.</li>
 </ul>
 <p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>

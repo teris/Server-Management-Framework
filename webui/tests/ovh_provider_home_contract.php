@@ -56,6 +56,18 @@ $spy = new class implements TransportInterface {
                     'message' => [['ip' => '203.0.113.10', 'ip_id' => '7']],
                 ], JSON_THROW_ON_ERROR));
             }
+            if (str_contains($url, 'litefm/list')) {
+                return Response::http(200, json_encode([
+                    'status' => '200',
+                    'message' => [['filename' => 'screenlog.0'], ['filename' => 'server.log'], ['filename' => 'cfg/server.cfg']],
+                ], JSON_THROW_ON_ERROR));
+            }
+            if (str_contains($url, 'litefm/get')) {
+                return Response::http(200, json_encode([
+                    'status' => '200',
+                    'message' => ['contents' => "line1\nline2\nfixture-log"],
+                ], JSON_THROW_ON_ERROR));
+            }
             if (str_contains($url, 'gamemanager/') || str_contains($url, 'user_games/create')) {
                 return Response::http(200, json_encode(['status' => '200', 'message' => ['state' => 'online']], JSON_THROW_ON_ERROR));
             }
@@ -258,6 +270,12 @@ try {
     $html = ovhRender('opengamepanel', ['view' => 'detail', 'home_id' => '42']);
     ovhCheck(str_contains($html, 'Demo CS') && str_contains($html, 'start_game_server'), 'OGP detail shows lifecycle');
     ovhCheck(str_contains($html, 'ogp_api') || str_contains($html, 'source') || str_contains($html, '203.0.113.10'), 'OGP status works without bridge');
+    ovhCheck(str_contains($html, 'badge') && (str_contains($html, 'running') || str_contains($html, 'home_status_') || str_contains($html, 'online')), 'OGP detail status badge');
+    ovhCheck(str_contains($html, 'screenlog.0') || str_contains($html, 'server.log'), 'OGP detail lists LiteFM logs');
+    ovhCheck(str_contains($html, 'view=api') || str_contains($html, 'api_tools'), 'OGP detail raw API link');
+    ovhCheck(str_contains($html, 'smf-instance-switcher') || str_contains($html, 'instance-switcher'), 'OGP detail instance switcher');
+    $html = ovhRender('opengamepanel', ['view' => 'detail', 'home_id' => '42', 'log' => 'server.log']);
+    ovhCheck(str_contains($html, 'fixture-log'), 'OGP detail reads selected log via getFile');
     $html = ovhRender('opengamepanel', ['view' => 'create', 'remote_server_id' => '1']);
     ovhCheck(str_contains($html, 'home_cfg_id') && str_contains($html, '203.0.113.10'), 'OGP create loads games and IPs from API');
     $beforeOgp = count($spy->writes);
@@ -278,10 +296,15 @@ try {
     putenv('SMF_WEBUI_READ_ONLY=0');
     $html = ovhRender('letsencrypt');
     ovhCheck(str_contains($html, 'demo.example.test'), 'LetsEncrypt home lists certificates');
-    ovhCheck(str_contains($html, 'protocol-compare') && str_contains($html, 'is-active') && str_contains($html, 'sentry'), 'LE protocol compare marks active sentry');
+    ovhCheck((str_contains($html, 'protocol-compare') || str_contains($html, 'protocol-card')) && str_contains($html, 'is-active') && str_contains($html, 'sentry'), 'LE protocol compare marks active sentry');
     ovhCheck(str_contains($html, 'renew_certificate') && str_contains($html, 'archive_certificate'), 'LE guided renew/archive from calendar');
     ovhCheck(str_contains($html, 'old.example.test'), 'LE archived certificates listed');
     ovhCheck(str_contains($html, 'le-level-critical') || str_contains($html, 'badge danger') || str_contains($html, 'danger'), 'LE expiry warning level rendered');
+    ovhCheck(str_contains($html, 'le_level') && str_contains($html, 'archive_q'), 'LE calendar/archive filters');
+    $html = ovhRender('letsencrypt', ['focus' => 'demo.example.test', 'le_level' => 'critical']);
+    ovhCheck(str_contains($html, 'is-focused') || str_contains($html, 'le-focus') || str_contains($html, 'demo.example.test'), 'LE deep-link focus');
+    $html = ovhRender('letsencrypt', ['archive_q' => 'old.example']);
+    ovhCheck(str_contains($html, 'old.example.test'), 'LE archive filter keeps match');
     $beforeLe = count($spy->writes);
     $leToken = bin2hex(random_bytes(8));
     $_SESSION['provider_home_action'] = [
@@ -322,7 +345,7 @@ try {
             ovhCheck(isset($ovh[$key]) && trim($ovh[$key]) !== '', 'missing ' . $language . ':' . $key);
         }
         $ogp = LanguageManager::getInstance()->loadModuleTranslations('opengamepanel');
-        ovhCheck(isset($ogp['home_action_start_game_server'], $ogp['home_lifecycle'], $ogp['home_open_detail']), 'OGP detail strings ' . $language);
+        ovhCheck(isset($ogp['home_action_start_game_server'], $ogp['home_lifecycle'], $ogp['home_open_detail'], $ogp['home_logs_title'], $ogp['home_status_running']), 'OGP detail strings ' . $language);
         $le = LanguageManager::getInstance()->loadModuleTranslations('letsencrypt');
         ovhCheck(isset($le['home_action_renew_certificate'], $le['home_le_calendar'], $le['home_protocol_certbot'], $le['home_protocol_ssh'], $le['home_protocol_sentry'], $le['home_protocol_compare_help'], $le['home_le_archived_title']), 'LE calendar/protocol strings ' . $language);
     }

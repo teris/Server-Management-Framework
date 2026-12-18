@@ -14,7 +14,7 @@
 <li><a href="../en/public-api.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Public API v1</h1><p>WebUI 5.0.1 – JSON für Clients und Automationen</p></header>
+<header class="header"><h1>Public API v1</h1><p>WebUI 5.2.5 – JSON für Clients und Automationen · <a href="connection-sync.html">Connection Sync</a> · Operate · <a href="push-sse.html">Push &amp; SSE</a></p></header>
 
 <section class="section" id="overview">
 <h2>Überblick</h2>
@@ -26,8 +26,9 @@
 <h2>Authentifizierung</h2>
 <ul>
 <li><strong>Session:</strong> Cookie <code>smf_webui</code> nach Login; mutierende Calls brauchen CSRF (<code>X-CSRF-Token</code> oder Formularfeld).</li>
-<li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token nur einmal im Klartext bei Erstellung; gespeichert wird nur der Hash. Scopes: <code>read</code>, <code>operate</code>, <code>admin</code>.</li>
-<li><strong>UI:</strong> Profil → <em>API-Tokens</em> (CSRF + Confirm). Klartext einmalig; Scope <code>read</code> reicht für den Monitoring-Companion.</li>
+<li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token nur einmal im Klartext bei Erstellung; gespeichert wird nur der Hash. Scopes: <code>read</code>, <code>sync</code>, <code>operate</code>, <code>admin</code>.</li>
+<li><strong>UI:</strong> Profil → <em>API-Tokens</em> (CSRF + Confirm). Klartext einmalig; Scope <code>read</code> für Companion-Metadaten; Scope <code>sync</code> für Connection Sync (CS1); Scope <code>operate</code> für Aktionen.</li>
+<li><strong>Operate-Confirm:</strong> Mutationen brauchen Header <code>Idempotency-Key</code> (Replay innerhalb 24h); Session zusätzlich CSRF. Keine Secrets in Responses. Audit + EventBus <code>api.operate.*</code>.</li>
 </ul>
 <pre><code>POST ?route=api/v1/tokens
 Content-Type: application/json
@@ -42,7 +43,16 @@ X-CSRF-Token: …
 <thead><tr><th>Methode</th><th>Pfad</th><th>Scope</th><th>Inhalt</th></tr></thead>
 <tbody>
 <tr><td>GET</td><td><code>v1/health</code></td><td>optional</td><td>Minimal öffentlich; voll mit Auth (Schema, DB, Versionen)</td></tr>
+<tr><td>GET</td><td><code>v1/capabilities</code></td><td>optional</td><td>Feature-Detection inkl. <code>connections.sync: v1</code></td></tr>
 <tr><td>GET</td><td><code>v1/providers</code></td><td>read</td><td>Typen/Instanzen ohne Secrets</td></tr>
+<tr><td>GET</td><td><code>v1/connections/bundle</code></td><td>sync</td><td>Connection Sync Bundle (siehe <a href="connection-sync.html">CS1</a>)</td></tr>
+<tr><td>POST</td><td><code>v1/connections/devices</code></td><td>sync</td><td>Gerät mit X25519-Pubkey registrieren</td></tr>
+<tr><td>POST</td><td><code>v1/connections/unwrap</code></td><td>sync</td><td>Optional Unwrap (nur mit Allow-Flag)</td></tr>
+<tr><td>GET/POST/DELETE</td><td><code>v1/devices</code></td><td>read</td><td>Eigene Push-Geräte (B2); nur <code>token_hint</code></td></tr>
+<tr><td>GET</td><td><code>v1/stream</code></td><td>read</td><td>Optional SSE (B4, Flag <code>SMF_WEBUI_SSE=1</code>)</td></tr>
+<tr><td>GET</td><td><code>v1/problems</code></td><td>read</td><td>Aggregierte Problemliste (Health ≠ healthy, Issues, Metrik-Alerts)</td></tr>
+<tr><td>POST</td><td><code>v1/actions/proxmox/{guest}/start|stop|reboot</code></td><td>operate</td><td>Guest-Lifecycle; Query <code>node</code>/<code>kind</code>/<code>instance</code>; Header <code>Idempotency-Key</code> Pflicht</td></tr>
+<tr><td>POST</td><td><code>v1/actions/docker/{id}/start|stop|restart|pause|unpause</code></td><td>operate</td><td>Container-Lifecycle; <code>Idempotency-Key</code>; Rate-Limit 30/min</td></tr>
 <tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Zusammenfassung; <code>refresh=1</code> erzwingt Snapshot</td></tr>
 <tr><td>GET</td><td><code>v1/alerts</code></td><td>read</td><td>Metrik-Schwellwerte</td></tr>
 <tr><td>GET</td><td><code>v1/activity</code></td><td>read</td><td>Activity (eigene bzw. global mit admin)</td></tr>
@@ -56,7 +66,7 @@ X-CSRF-Token: …
 
 <section class="section" id="schema">
 <h2>Schema</h2>
-<p>Tabelle <code>webui_api_tokens</code> ab SQL-Schema <strong>10</strong>. Migration läuft idempotent über <code>DatabaseManager</code>.</p>
+<p>Tabelle <code>webui_api_tokens</code> ab SQL-Schema <strong>10</strong>; <code>webui_sync_devices</code> ab Schema <strong>13</strong>; <code>webui_devices</code> / <code>webui_push_outbox</code> ab Schema <strong>14</strong>. Migration läuft idempotent über <code>DatabaseManager</code>.</p>
 </section>
 </main>
 </body>

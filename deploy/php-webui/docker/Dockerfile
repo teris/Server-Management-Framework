@@ -1,5 +1,5 @@
 # SMF PHP-WebUI only (php-fpm + nginx sidecar). No Python app image, no Rust desktop.
-# Build context: repository root (Version 4.0.0 tree / GitHub checkout).
+# Build context: repository root (Version 5.2.0 tree / GitHub checkout).
 # PHP in image: 8.4 (app stays compatible with 8.3 / 8.4 / 8.5; 8.6 prepared).
 
 ARG PHP_VERSION=8.4

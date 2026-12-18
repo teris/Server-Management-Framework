@@ -121,6 +121,74 @@ $canWrite = $canConfigure && !ActionPolicy::readOnly();
 <?php if ($canWrite): ?></form><?php endif ?>
 </section>
 
+<?php if ($canOperate):
+    $operateQuery = array_filter(['type' => $typeFilter, 'tag' => $tagFilter], static fn (string $v): bool => $v !== '');
+    $operateAction = View::url('fleet', $operateQuery);
+    $operateWriteBlocked = ActionPolicy::readOnly();
+?>
+<section class="panel" id="fleet-operate">
+<div class="section-heading"><h2><?= $tr('fleet_operate_title') ?></h2></div>
+<p class="muted"><?= $tr('fleet_operate_help') ?></p>
+<?php if ($operateWriteBlocked): ?><p class="alert"><?= $tr('read_only_notice') ?></p><?php endif ?>
+<?php if ($notice === 'fleet_operate_done' && is_array($operateResults)): ?>
+<p role="status" class="alert"><?= $tr('fleet_operate_done') ?></p>
+<ul class="fleet-operate-results">
+<?php foreach ($operateResults as $result): ?>
+<li><code><?= $escape($result['runtime_key']) ?></code> · <?= $escape(($result['node'] !== '' ? $result['node'] . ' / ' : '') . $result['name']) ?> · <?= $tr('fleet_operate_' . $result['state']) ?></li>
+<?php endforeach ?>
+</ul>
+<a class="button secondary" href="<?= $escape($operateAction) ?>"><?= $tr('back') ?></a>
+<?php elseif ($notice === 'fleet_operate_review' && is_array($operateReview)): ?>
+<h3><?= $tr('resource_review') ?></h3>
+<p><?= $tr('fleet_operate_' . $operation) ?> · <?= count($operateReview['targets']) ?></p>
+<?php if ($operateReview['skipped'] !== []): ?>
+<p class="alert"><?= $tr('fleet_operate_skipped_instances', ['instances' => implode(', ', $operateReview['skipped'])]) ?></p>
+<?php endif ?>
+<?php if (is_array($operateDraft)): ?>
+<ul>
+<?php foreach ($operateReview['targets'] as $target): ?>
+<li><code><?= $escape($target['runtime_key']) ?></code> · <?= $escape(($target['node'] !== '' ? $target['node'] . ' / ' : '') . $target['name'] . ' (' . $target['id'] . ')') ?> · <?= $tr($target['status']) ?></li>
+<?php endforeach ?>
+</ul>
+<form method="post" action="<?= $escape($operateAction) ?>">
+<input type="hidden" name="csrf" value="<?= $escape(\Smf\WebUi\Core\Csrf::token()) ?>">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="action" value="fleet_operate_commit">
+<input type="hidden" name="draft_token" value="<?= $escape($operateDraft['token']) ?>">
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required <?= $operateWriteBlocked ? 'disabled' : '' ?>> <?= $tr('confirmed_change') ?></label>
+<p class="form-actions"><a class="button secondary" href="<?= $escape($operateAction) ?>"><?= $tr('cancel') ?></a>
+<button <?= $operateWriteBlocked ? 'disabled' : '' ?>><?= $tr('fleet_operate_execute') ?></button></p>
+</form>
+<?php else: ?>
+<p class="muted"><?= $tr('fleet_operate_no_targets') ?></p>
+<a class="button secondary" href="<?= $escape($operateAction) ?>"><?= $tr('back') ?></a>
+<?php endif ?>
+<?php elseif ($operableRows === []): ?>
+<p class="muted"><?= $tr('fleet_operate_none_eligible') ?></p>
+<?php else: ?>
+<form method="post" action="<?= $escape($operateAction) ?>" id="fleet-operate-form">
+<input type="hidden" name="csrf" value="<?= $escape(\Smf\WebUi\Core\Csrf::token()) ?>">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="action" value="fleet_operate_review">
+<fieldset>
+<legend><?= $tr('fleet_operate_instances') ?></legend>
+<?php foreach ($operableRows as $row): ?>
+<label class="checkbox"><input type="checkbox" name="operate_keys[]" value="<?= $escape($row['runtime_key']) ?>"> <?= $escape($row['display_name']) ?> <code><?= $escape($row['runtime_key']) ?></code></label>
+<?php endforeach ?>
+</fieldset>
+<label><?= $tr('operation') ?>
+<select name="operation">
+<option value="start"><?= $tr('fleet_operate_start') ?></option>
+<option value="stop"><?= $tr('fleet_operate_stop') ?></option>
+</select>
+</label>
+<p class="muted"><?= $tr('fleet_operate_review_hint') ?></p>
+<button class="secondary"><?= $tr('prepare_draft') ?></button>
+</form>
+<?php endif ?>
+</section>
+<?php endif ?>
+
 <?php if ($canWrite): ?>
 <section class="panel">
 <h2><?= $tr('fleet_edit_tags') ?></h2>

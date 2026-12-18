@@ -2,7 +2,7 @@
 
 ## Framework Next 5.0 {#framework-next-5}
 
-Produktlinie **Framework Next** startet mit **SDK 5.0.0** und **WebUI 5.0.0** (Quelle: [`VERSIONS.json`](../VERSIONS.json)). Der Arbeitsordner heißt weiterhin `Version 4.0.0/`; für Releases zählt die SemVer, nicht der Ordnername. Policy: [DE](de/release-policy.html) · [EN](en/release-policy.html).
+Produktlinie **Framework Next** startet mit **SDK 5.0.0** und **WebUI 5.0.0** (Quelle: [`VERSIONS.json`](../VERSIONS.json)). Der Arbeitsordner heißt `Version 5.2.0/` (`workspace_folder`); für Releases zählt die SemVer, nicht der Ordnername. Policy: [DE](de/release-policy.html) · [EN](en/release-policy.html).
 
 | Thema | Verhalten 5.0 |
 | --- | --- |
@@ -10,7 +10,7 @@ Produktlinie **Framework Next** startet mit **SDK 5.0.0** und **WebUI 5.0.0** (Q
 | SQL-Schema | Aktuell **12** (API-Tokens, Events/Jobs/Outbox, Notifications); `DatabaseManager::migrate()` idempotent. Sync-Test + Retention: [DE](de/schema-governance.html) / [EN](en/schema-governance.html). Kein MongoDB. |
 | SDK | Gemeinsame Version PHP/Python/Rust; Breaking nur mit Major + dieser Datei. Response-Modell unverändert (`success`, `status_code`, `data`, `error`, `raw`). |
 | WebUI | Session-Auth wie bisher; Public API (N1) kommt additiv. Docker unter `deploy/php-webui/docker/` ist offizieller Betriebsweg neben debian13/`setup.sh`. |
-| Changelog | Ab 5.0.0: `[SDK - x.y.z]` bzw. `[WebUI - x.y.z]`; Linien dürfen divergieren. Patch `x.y.0`…`x.y.9` → `x.(y+1).0`. |
+| Changelog | Ab WebUI 5.2.1: `Version: SDK … / WebUI … / Client_…` mit Add/Remove/Bugfixes (siehe `AGENTS.md`); ältere `[SDK - …]`/`[WebUI - …]`-Blöcke bleiben historisch. Patch `x.y.0`…`x.y.9` → `x.(y+1).0`. |
 | Compatibility | Eine Minor-Welle Deprecations dokumentieren; keine stillen Breaking Changes an `providers.json` oder Result-Shape. |
 
 ---

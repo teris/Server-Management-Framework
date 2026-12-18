@@ -18,7 +18,7 @@ function docsPortalCheck(bool $ok, string $why): void
 }
 
 $project = dirname(__DIR__, 2);
-docsPortalCheck(DocsPortal::installRoot() === $project || str_ends_with(DocsPortal::installRoot(), 'Version 4.0.0') || is_dir(DocsPortal::installRoot() . '/docs'), 'install root resolves');
+docsPortalCheck(DocsPortal::installRoot() === $project || str_ends_with(DocsPortal::installRoot(), 'Version 5.2.0') || is_dir(DocsPortal::installRoot() . '/docs'), 'install root resolves');
 docsPortalCheck(DocsPortal::isAvailable(), 'docs available in workspace');
 docsPortalCheck(DocsPortal::url('de') === '/docs/de/', 'de portal url');
 docsPortalCheck(DocsPortal::url('en') === '/docs/en/', 'en portal url');

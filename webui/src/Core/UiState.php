@@ -8,6 +8,8 @@ use RuntimeException;
 final class UiState
 {
     public const WIDGETS = ['summary', 'providers', 'health', 'cpu', 'memory', 'storage', 'io', 'network', 'latency', 'issues', 'capacity', 'activity', 'actions', 'favorites'];
+    /** D3 per-user notification channel flags (inbox is always on). */
+    public const CHANNEL_FLAGS = ['notifications_push', 'notifications_email', 'notifications_webhook', 'notifications_digest'];
     public const DEFAULT_LAYOUT = [
         ['id'=>'summary','x'=>0,'y'=>0,'w'=>12,'h'=>3], ['id'=>'cpu','x'=>0,'y'=>3,'w'=>6,'h'=>4],
         ['id'=>'memory','x'=>6,'y'=>3,'w'=>6,'h'=>4], ['id'=>'health','x'=>0,'y'=>7,'w'=>8,'h'=>4],
@@ -35,20 +37,29 @@ final class UiState
             'nav_order' => [],
             'threshold_activity' => false,
             'compare_previous' => false,
+            'problems_only' => false,
             'notifications_toasts' => true,
             'notifications_muted' => [],
             'quiet_hours_start' => '',
             'quiet_hours_end' => '',
             'quiet_hours_tz' => 'UTC',
+            'notifications_push' => true,
+            'notifications_email' => false,
+            'notifications_webhook' => false,
+            'notifications_digest' => false,
+            'notifications_digest_time' => '08:00',
         ], $stored);
         try {
             $merged['nav_order'] = self::normalizeNavOrder($merged['nav_order'] ?? []);
         } catch (RuntimeException) {
             $merged['nav_order'] = [];
         }
-        foreach (['threshold_activity', 'compare_previous', 'notifications_toasts'] as $flag) {
+        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'notifications_toasts', ...self::CHANNEL_FLAGS] as $flag) {
             $merged[$flag] = ($merged[$flag] ?? false) === true;
         }
+        $digestTime = $merged['notifications_digest_time'] ?? '';
+        $merged['notifications_digest_time'] = is_string($digestTime) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $digestTime)
+            ? $digestTime : '08:00';
         $merged['notifications_muted'] = NotificationCenter::mutedTypes(['notifications_muted' => $merged['notifications_muted'] ?? []]);
         foreach (['quiet_hours_start', 'quiet_hours_end', 'quiet_hours_tz'] as $field) {
             $merged[$field] = is_string($merged[$field] ?? null) ? $merged[$field] : '';
@@ -58,7 +69,7 @@ final class UiState
 
     public static function savePreferences(DatabaseManager $database, string $username, array $values): array
     {
-        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','threshold_activity','compare_previous','notifications_toasts','notifications_muted','quiet_hours_start','quiet_hours_end','quiet_hours_tz'];
+        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','threshold_activity','compare_previous','problems_only','notifications_toasts','notifications_muted','quiet_hours_start','quiet_hours_end','quiet_hours_tz','notifications_push','notifications_email','notifications_webhook','notifications_digest','notifications_digest_time'];
         if (array_diff(array_keys($values), $allowed)) throw new RuntimeException('ui_state_invalid');
         if (array_key_exists('nav_order', $values)) {
             $values['nav_order'] = self::normalizeNavOrder($values['nav_order']);
@@ -68,7 +79,17 @@ final class UiState
                 $values[$intField] = (int) $values[$intField];
             }
         }
-        foreach (['threshold_activity', 'compare_previous', 'notifications_toasts', 'sidebar_collapsed', 'auto_refresh'] as $boolField) {
+        if (array_key_exists('notifications_digest_time', $values)) {
+            $time = is_string($values['notifications_digest_time']) ? $values['notifications_digest_time'] : '';
+            if ($time === '') {
+                $time = '08:00';
+            }
+            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $time)) {
+                throw new RuntimeException('ui_state_invalid');
+            }
+            $values['notifications_digest_time'] = $time;
+        }
+        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'notifications_toasts', 'sidebar_collapsed', 'auto_refresh', ...self::CHANNEL_FLAGS] as $boolField) {
             if (array_key_exists($boolField, $values)) {
                 $values[$boolField] = $values[$boolField] === true || $values[$boolField] === 1 || $values[$boolField] === '1';
             }
@@ -100,7 +121,8 @@ final class UiState
         $current = array_replace(self::preferences($database, $username), $values);
         if (!in_array($current['theme'], ['dark','light'], true) || !in_array($current['timeframe'], ['15m','1h','24h','7d'], true)
             || !is_int($current['poll_interval']) || $current['poll_interval'] < 5 || $current['poll_interval'] > 300 || !is_bool($current['sidebar_collapsed']) || !is_bool($current['auto_refresh'])
-            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous']) || !is_bool($current['notifications_toasts'])) throw new RuntimeException('ui_state_invalid');
+            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous']) || !is_bool($current['problems_only'] ?? false) || !is_bool($current['notifications_toasts'])) throw new RuntimeException('ui_state_invalid');
+        foreach (self::CHANNEL_FLAGS as $flag) if (!is_bool($current[$flag])) throw new RuntimeException('ui_state_invalid');
         foreach (['cpu_alert','memory_alert','storage_alert'] as $field) if (!is_int($current[$field]) || $current[$field] < 1 || $current[$field] > 100) throw new RuntimeException('ui_state_invalid');
         if (!is_string($current['portainer_environment']) || strlen($current['portainer_environment']) > 64
             || ($current['portainer_environment'] !== '' && !preg_match('/^[A-Za-z0-9._-]+$/', $current['portainer_environment']))) {

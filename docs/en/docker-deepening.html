@@ -14,26 +14,26 @@
 <li><a href="../de/docker-deepening.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Docker provider deepening</h1><p>WebUI 5.1.2 – N11 · SDK unchanged 5.0.1</p></header>
+<header class="header"><h1>Docker / Portainer deepening</h1><p>WebUI 5.2.8 – C3 · SDK 5.0.1</p></header>
 
 <section class="section">
 <h2>Scope</h2>
-<p>Existing typed SDK methods (<code>list_images</code>/<code>pull_image</code>/<code>delete_images</code>, volumes, networks, <code>pause_container</code>/<code>unpause_container</code>) surface in the WebUI module. No new engine endpoints, no fake APIs.</p>
+<p>Existing typed SDK methods (<code>list_images</code>/<code>pull_image</code>/<code>delete_images</code>, volumes, networks, pause/unpause) stay in the Docker module. Portainer uses the same resource tabs (Containers/Images/Volumes/Networks) per environment via <code>listImages/Volumes/Networks($environment)</code>. No new engine endpoints.</p>
 </section>
 
 <section class="section">
 <h2>UI</h2>
 <ul>
-<li>Overview metrics: containers, running, paused, images, volumes, networks</li>
-<li>Images / Volumes / Networks tabs with lists and confirmed mutations</li>
-<li>Container detail: pause / unpause beside start/stop/restart/delete</li>
-<li>Instance switcher unchanged (<code>?instance=</code>)</li>
+<li>Unified Containers / Images / Volumes / Networks tabs in Docker and Portainer</li>
+<li>Cross-link when both providers are enabled (Docker ↔ Portainer jump)</li>
+<li>Portainer images/volumes/networks: read-only; destructive actions stay in the Docker module with confirm</li>
+<li>Docker: pull/create/delete still require confirm + CSRF + read-only guard</li>
 </ul>
 </section>
 
 <section class="section">
-<h2>Safety</h2>
-<p>Writes require <code>operate</code>, CSRF, confirm, and respect read-only. Builtin networks <code>bridge</code>/<code>host</code>/<code>none</code> have no delete link.</p>
+<h2>Security</h2>
+<p>Writes need <code>operate</code>, CSRF, confirm, and respect read-only. Builtin networks <code>bridge</code>/<code>host</code>/<code>none</code> have no delete link. No duplicate destructive actions without confirm.</p>
 </section>
 </main>
 </body>

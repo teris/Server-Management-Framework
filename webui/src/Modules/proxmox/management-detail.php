@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Smf\WebUi\Core\{ActionPolicy,ProxmoxManagement,View};
+use Smf\WebUi\Core\{ActionPolicy,ProxmoxManagement,ProxmoxProtection,View};
 $escape=View::escape(...);$t=static fn(string $key,array $parameters=[]):string=>View::t($key,$parameters,'proxmox');
 $link=static fn(array $extra=[]):string=>View::url('proxmox',ProxmoxManagement::args($guest,$extra));
 $manage=static function(string $op,array $extra=[])use($guest,$escape,$t,$auth):void{if(!$auth->allows('operate'))return;?><a class="button secondary" data-management-modal href="<?= $escape(View::url('proxmox',ProxmoxManagement::args($guest,['view'=>'manage','operation'=>$op]+$extra))) ?>"><?= $t('pve_action_'.$op) ?></a><?php };
@@ -35,10 +35,38 @@ $running=$guest['status']==='running';
 <?php elseif($tab==='network'): ?>
 <section class="panel"><div class="section-heading"><h2><?= $t('pve_guest_network') ?></h2><?php $manage('network'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('pve_interface') ?></th><th><?= $t('pve_configuration') ?></th><th><?= $t('actions') ?></th></tr></thead><tbody><?php foreach($config as $key=>$value): if(!preg_match('/^net[0-9]+$/D',$key))continue; ?><tr><td><?= $escape($key) ?></td><td class="breakable"><?= $escape($value) ?></td><td><?php $manage('network',['interface'=>$key]); ?></td></tr><?php endforeach ?></tbody></table></div><a class="text-link" href="<?= $escape(View::url('proxmox',['view'=>'node','node'=>$guest['node']])) ?>"><?= $t('pve_node_network') ?> →</a></section>
 <?php elseif($tab==='snapshots'): ?>
-<?php if(!array_filter($extra,static fn($item)=>($item['name']??'')!=='current')): ?><p class="empty-note"><?= $t('pve_snapshots_empty') ?></p><?php endif ?>
-<section class="panel"><div class="section-heading"><h2><?= $t('pve_tab_snapshots') ?></h2><?php $manage('snapshot_add'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('name') ?></th><th><?= $t('pve_description') ?></th><th><?= $t('actions') ?></th></tr></thead><tbody><?php foreach($extra as $item): if(($item['name']??'')==='current')continue; ?><tr><td><?= $escape($item['name']??'') ?></td><td><?= $escape($item['description']??'') ?></td><td><div class="form-actions"><?php $manage('snapshot_rollback',['snapshot'=>$item['name']]);$manage('snapshot_delete',['snapshot'=>$item['name']]); ?></div></td></tr><?php endforeach ?></tbody></table></div></section>
+<?php
+$snapRows=ProxmoxProtection::snapshots($extra,time());$snapSummary=ProxmoxProtection::summary($snapRows,'snapshots');
+$timeCell=static function(?int $time)use($escape):string{return $time===null?'—':'<time datetime="'.$escape(gmdate('c',$time)).'" data-timestamp="'.$escape(gmdate('Y-m-d H:i:s',$time)).'">'.$escape(gmdate('Y-m-d H:i:s',$time)).'</time>';};
+?>
+<section class="panel" data-pve-protection="snapshots" data-pve-protection-hint="<?= $escape($snapSummary['hint']) ?>">
+<div class="metric-grid">
+<section class="metric-card"><span><?= $t('pve_tab_snapshots') ?></span><strong><?= (int)$snapSummary['count'] ?></strong></section>
+<section class="metric-card"><span><?= $t('pve_newest') ?></span><strong><?= $escape(ProxmoxProtection::ageText($snapSummary['newest']['age']??null)) ?></strong></section>
+<section class="metric-card"><span><?= $t('pve_oldest') ?></span><strong><?= $escape(ProxmoxProtection::ageText($snapSummary['oldest']['age']??null)) ?></strong></section>
+</div>
+<?php if($snapSummary['hint']==='stale'): ?><p class="alert" role="status" data-pve-hint="stale"><?= $t('pve_snapshot_stale_hint',['days'=>(string)ProxmoxProtection::SNAPSHOT_STALE_DAYS]) ?></p><?php endif ?>
+<p class="muted"><?= $t('pve_snapshot_not_backup') ?></p>
+<?php if($auth->allows('operate')): ?><p class="muted" data-pve-confirm-hint><?= $t('pve_confirm_review_hint') ?></p><?php endif ?>
+</section>
+<?php if(!$snapRows): ?><p class="empty-note"><?= $t('pve_snapshots_empty') ?></p><?php endif ?>
+<section class="panel"><div class="section-heading"><h2><?= $t('pve_tab_snapshots') ?></h2><?php $manage('snapshot_add'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('name') ?></th><th><?= $t('pve_description') ?></th><th><?= $t('pve_created') ?></th><th><?= $t('pve_age') ?></th><th><?= $t('pve_parent') ?></th><th><?= $t('actions') ?></th></tr></thead><tbody><?php foreach($snapRows as $item): ?><tr data-pve-snapshot="<?= $escape($item['name']) ?>"><td><?= $escape($item['name']) ?><?php if($item['latest']): ?> <span class="badge"><?= $t('pve_latest') ?></span><?php endif ?><?php if($item['vmstate']): ?> <span class="badge"><?= $t('pve_with_ram') ?></span><?php endif ?></td><td><?= $escape($item['description']) ?></td><td><?= $timeCell($item['time']) ?></td><td><?= $escape(ProxmoxProtection::ageText($item['age'])) ?><?php if($item['stale']): ?> <span class="badge"><?= $t('pve_stale') ?></span><?php endif ?></td><td><?= $escape($item['parent']!==''?$item['parent']:'—') ?></td><td><div class="form-actions"><?php $manage('snapshot_rollback',['snapshot'=>$item['name']]);$manage('snapshot_delete',['snapshot'=>$item['name']]); ?></div></td></tr><?php endforeach ?></tbody></table></div></section>
 <?php elseif($tab==='backups'): ?>
-<section class="panel"><div class="section-heading"><h2><?= $t('pve_tab_backups') ?></h2><?php $manage('backup'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('pve_backup_file') ?></th><th><?= $t('storage') ?></th><th><?= $t('disk') ?></th></tr></thead><tbody><?php foreach($extra as $item): ?><tr><td><?= $escape($item['volid']??'') ?></td><td><?= $escape($item['storage']??'') ?></td><td><?= $escape(View::bytes(isset($item['size'])?(int)$item['size']:null)) ?></td></tr><?php endforeach ?></tbody></table></div></section>
-<?php elseif($tab==='logs'): ?>
+<?php
+$backupRows=ProxmoxProtection::backups($extra,time());$backupSummary=ProxmoxProtection::summary($backupRows,'backups');
+$timeCell=static function(?int $time)use($escape):string{return $time===null?'—':'<time datetime="'.$escape(gmdate('c',$time)).'" data-timestamp="'.$escape(gmdate('Y-m-d H:i:s',$time)).'">'.$escape(gmdate('Y-m-d H:i:s',$time)).'</time>';};
+?>
+<section class="panel" data-pve-protection="backups" data-pve-protection-hint="<?= $escape($backupSummary['hint']) ?>">
+<div class="metric-grid">
+<section class="metric-card"><span><?= $t('pve_tab_backups') ?></span><strong><?= (int)$backupSummary['count'] ?></strong></section>
+<section class="metric-card"><span><?= $t('pve_newest') ?></span><strong><?= $escape(ProxmoxProtection::ageText($backupSummary['newest']['age']??null)) ?></strong></section>
+<section class="metric-card"><span><?= $t('pve_backup_total_size') ?></span><strong><?= $escape(View::bytes($backupSummary['total_size'])) ?></strong></section>
+<section class="metric-card"><span><?= $t('storage') ?></span><strong><?= $escape($backupSummary['storages']?implode(', ',$backupSummary['storages']):'—') ?></strong></section>
+</div>
+<?php if($backupSummary['hint']==='none'): ?><p class="alert" role="status" data-pve-hint="none"><?= $t('pve_backup_none_hint') ?></p>
+<?php elseif($backupSummary['hint']==='stale'): ?><p class="alert" role="status" data-pve-hint="stale"><?= $t('pve_backup_stale_hint',['days'=>(string)ProxmoxProtection::BACKUP_STALE_DAYS]) ?></p><?php endif ?>
+<?php if($auth->allows('operate')): ?><p class="muted" data-pve-confirm-hint><?= $t('pve_confirm_review_hint') ?></p><?php endif ?>
+</section>
+<section class="panel"><div class="section-heading"><h2><?= $t('pve_tab_backups') ?></h2><?php $manage('backup'); ?></div><div class="table-wrap"><table><thead><tr><th><?= $t('pve_backup_file') ?></th><th><?= $t('storage') ?></th><th><?= $t('pve_created') ?></th><th><?= $t('pve_age') ?></th><th><?= $t('pve_format') ?></th><th><?= $t('disk') ?></th></tr></thead><tbody><?php foreach($backupRows as $item): ?><tr data-pve-backup="<?= $escape($item['storage']) ?>"><td class="breakable"><?= $escape($item['volid']) ?><?php if($item['latest']): ?> <span class="badge"><?= $t('pve_latest') ?></span><?php endif ?><?php if($item['protected']): ?> <span class="badge"><?= $t('pve_protected') ?></span><?php endif ?><?php if($item['notes']!==''): ?><br><span class="muted"><?= $escape($item['notes']) ?></span><?php endif ?></td><td><?= $escape($item['storage']) ?></td><td><?= $timeCell($item['time']) ?></td><td><?= $escape(ProxmoxProtection::ageText($item['age'])) ?></td><td><?= $escape($item['format']!==''?$item['format']:'—') ?></td><td><?= $escape(View::bytes($item['size'])) ?></td></tr><?php endforeach ?></tbody></table></div><?php if(!$backupRows): ?><p class="empty-note"><?= $t('pve_backups_empty') ?></p><?php endif ?></section><?php elseif($tab==='logs'): ?>
 <section class="panel"><h2><?= $t('pve_tasks') ?></h2><div class="table-wrap"><table><thead><tr><th><?= $t('pve_task_type') ?></th><th><?= $t('state') ?></th><th><?= $t('pve_started') ?></th><th><?= $t('details') ?></th></tr></thead><tbody><?php foreach($extra as $item): ?><tr><td><?= $escape($item['type']??'') ?></td><td><?= $escape($item['status']??'—') ?></td><td><time data-timestamp="<?= $escape($item['starttime']??'') ?>"><?= $escape($item['starttime']??'') ?></time></td><td><a href="<?= $escape($link(['view'=>'manage','operation'=>'task_log','upid'=>$item['upid']??''])) ?>"><?= $t('pve_open_log') ?></a></td></tr><?php endforeach ?></tbody></table></div></section>
 <?php else: ?><section class="panel"><h2><?= $t('pve_tab_console') ?></h2><p><?= $t('pve_console_help') ?></p><?php if($console!==''): ?><a class="button" href="<?= $escape($console) ?>" target="_blank" rel="noopener noreferrer"><?= $t('pve_console_open') ?></a><?php endif ?></section><?php endif ?>

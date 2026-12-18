@@ -23,7 +23,10 @@ $webui = (string) ($versions['webui'] ?? '');
 $sdk = (string) ($versions['sdk'] ?? '');
 dxCheck($webui !== '' && $sdk !== '', 'VERSIONS.json sdk/webui');
 dxCheck(WebUiVersion::VERSION === $webui, 'WebUiVersion matches VERSIONS.json');
-dxCheck($webui === '5.2.0', 'webui 5.2.0');
+dxCheck($webui === '5.3.6', 'webui 5.3.6');
+dxCheck(is_file($project . '/docs/de/push-sse.html') && is_file($project . '/docs/en/push-sse.html'), 'push-sse docs pair');
+dxCheck(is_file($project . '/docs/de/connection-sync.html') && is_file($project . '/docs/en/connection-sync.html'), 'connection-sync DE/EN');
+dxCheck(is_file($project . '/docs/contracts/connections-sync-v1.json'), 'CS1 contract JSON');
 dxCheck($sdk === '5.0.1', 'sdk 5.0.1');
 
 $readme = (string) file_get_contents($project . '/README.md');
@@ -105,10 +108,25 @@ $clientsEn = (string) file_get_contents($enDir . '/clients.html');
 dxCheck(str_contains($clientsDe, 'api/v1') && str_contains($clientsEn, 'api/v1'), 'clients docs api/v1');
 dxCheck(str_contains($clientsDe, 'capability-manifest') && str_contains($clientsEn, 'capability-manifest'), 'clients docs manifest');
 
-$manifest = dirname($project) . '/Client-Apps/Rust Windows Monitoring/resources/capability-manifest.json';
-dxCheck(is_file($manifest), 'N15 capability-manifest.json');
-$manifestJson = json_decode((string) file_get_contents($manifest), true);
+$manifestRelease = $project . '/docs/contracts/capability-manifest.json';
+$manifestClient = dirname($project) . '/Client-Apps/Rust Windows Monitoring/resources/capability-manifest.json';
+dxCheck(is_file($manifestRelease), 'N15 capability-manifest.json (docs/contracts)');
+$manifestJson = json_decode((string) file_get_contents($manifestRelease), true);
 dxCheck(($manifestJson['webview'] ?? true) === false, 'manifest webview false');
 dxCheck(isset($manifestJson['channels']), 'manifest channels');
+$endpointPaths = [];
+foreach (($manifestJson['channels'] ?? []) as $channel) {
+    foreach (($channel['endpoints'] ?? []) as $ep) {
+        if (isset($ep['path']) && is_string($ep['path'])) {
+            $endpointPaths[] = $ep['path'];
+        }
+    }
+}
+dxCheck(in_array('devices', $endpointPaths, true), 'manifest B2 devices');
+dxCheck(in_array('stream', $endpointPaths, true), 'manifest B4 stream');
+if (is_file($manifestClient)) {
+    $clientJson = json_decode((string) file_get_contents($manifestClient), true);
+    dxCheck(($clientJson['webview'] ?? true) === false, 'client manifest webview false');
+}
 
 echo "docs_dx_contract: ok (" . count($deFiles) . " HTML pairs)\n";

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Connection Sync (CS1)</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · API</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="public-api.html">Public API v1</a></li>
+<li><a href="connection-sync.html">Connection Sync</a></li>
+<li><a href="clients.html">Clients</a></li>
+<li><a href="../de/connection-sync.html" lang="de">Deutsch</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Connection Sync (CS1)</h1><p>WebUI 5.2.3 – Envelope <code>smf.connections.sync.v1</code></p></header>
+
+<section class="section" id="overview">
+<h2>Purpose</h2>
+<p>Clients download provider connections (SDK <code>providers.json</code> equivalent including auth) via Bearer token <code>smf_…</code> from the PHP WebUI and reconcile locally. <strong>No</strong> WebView, <strong>no</strong> replacement of headless SDKs. Metadata stays on <code>GET api/v1/providers</code> (no auth); the bundle is the sync channel.</p>
+<p>Contract: <a href="../contracts/connections-sync-v1.json"><code>docs/contracts/connections-sync-v1.json</code></a> · Spec mirror: <code>sdk/spec/connections_sync_v1.json</code> · OpenAPI: <a href="../openapi-webui-v1.yaml">openapi-webui-v1.yaml</a>.</p>
+</section>
+
+<section class="section" id="scope">
+<h2>Scope <code>sync</code></h2>
+<ul>
+<li><code>read</code> — metadata, inventory, notifications — <strong>no</strong> auth plaintext</li>
+<li><code>sync</code> — connection bundle (secrets encrypted or per unwrap policy)</li>
+<li><code>operate</code> / <code>admin</code> — unchanged; admin does <strong>not</strong> imply automatic plaintext dump</li>
+</ul>
+<p>Create a token in Profile and enable scope <code>sync</code>.</p>
+</section>
+
+<section class="section" id="endpoints">
+<h2>Endpoints</h2>
+<table>
+<thead><tr><th>Method</th><th>Path</th><th>Scope</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td>GET</td><td><code>v1/capabilities</code></td><td>optional</td><td>includes <code>connections.sync: "v1"</code></td></tr>
+<tr><td>GET</td><td><code>v1/connections/bundle</code></td><td>sync</td><td>Envelope with <code>providers</code>, <code>revision</code>, <code>secret_mode</code></td></tr>
+<tr><td>POST</td><td><code>v1/connections/devices</code></td><td>sync</td><td>Register device (<code>device_id</code>, <code>platform</code>, X25519 <code>public_key</code> Base64)</td></tr>
+<tr><td>POST</td><td><code>v1/connections/unwrap</code></td><td>sync</td><td>Optional, dev/test only with allow-flag</td></tr>
+</tbody>
+</table>
+<pre><code>GET ?route=api/v1/connections/bundle&amp;device_id=DESKTOP-1&amp;enabled_only=1
+Authorization: Bearer smf_REPLACE_ME
+</code></pre>
+</section>
+
+<section class="section" id="crypto">
+<h2>Secret modes</h2>
+<ul>
+<li><strong>encrypted</strong> (default): auth as X25519 sealed-box (<code>x25519-sealedbox-v1</code>) for a registered device</li>
+<li><strong>omitted</strong>: <code>auth_omitted=1</code> — empty auth objects</li>
+<li><strong>plaintext_once</strong>: only with <code>SMF_WEBUI_SYNC_ALLOW_PLAINTEXT=1</code> and <code>plaintext=1</code> (never a production default)</li>
+</ul>
+</section>
+
+<section class="section" id="errors">
+<h2>Error codes</h2>
+<table>
+<thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>sync_scope_required</code></td><td>Token without <code>sync</code></td></tr>
+<tr><td><code>sync_device_required</code></td><td>encrypted mode, device not registered</td></tr>
+<tr><td><code>sync_revision_unchanged</code></td><td><code>since_revision</code> is current</td></tr>
+<tr><td><code>sync_plaintext_forbidden</code></td><td>production without allow-flag</td></tr>
+<tr><td><code>sync_provider_disabled</code></td><td>filtered instance (unwrap)</td></tr>
+</tbody>
+</table>
+<p>Envelope: <code>{success,code,error}</code>.</p>
+</section>
+
+<section class="section" id="client">
+<h2>Client algorithm (all projects)</h2>
+<ol>
+<li>Store token + base URL (keychain/keystore)</li>
+<li>Register device (if encrypted)</li>
+<li><code>GET …/connections/bundle</code> → local copy</li>
+<li>Merge: WebUI owns <code>endpoint</code>, <code>enabled</code>, <code>auth</code>, <code>tls</code>, <code>timeout</code>, <code>display_name</code>; keep local UI/alert overrides</li>
+<li>Store <code>revision</code>; skip rewrite when unchanged</li>
+<li>Write local SDK <code>providers.json</code>; secrets only in keychain where required</li>
+</ol>
+<p>Pseudocode: <a href="clients.html">Clients</a> · Reference: Rust Windows Monitoring.</p>
+</section>
+
+<section class="section" id="breaking">
+<h2>Breaking changes</h2>
+<p>Breaking sync only with envelope <code>smf.connections.sync.v2</code> — never silently break v1. See release policy.</p>
+</section>
+</main>
+</body>
+</html>

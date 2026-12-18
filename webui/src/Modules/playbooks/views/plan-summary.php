@@ -12,6 +12,8 @@ $planTemplate = (string) ($summary['template'] ?? 'lxc-dns');
 <dt><?= $t('pb_network') ?></dt><dd><?= $escape($summary['lxc']['net0'] ?? '') ?></dd>
 <dt><?= $t('template') ?></dt><dd><?= $escape($summary['lxc']['ostemplate'] ?? '') ?></dd>
 <dt><?= $t('ssh_public_key') ?></dt><dd><?= $t('pb_public_key_supplied') ?></dd>
+<?php elseif ($planTemplate === 'guest-dns-handoff'): ?>
+<dt><?= $t('pb_guest') ?></dt><dd><?= $escape(($summary['node'] ?? '') . ' / ' . ($summary['guest']['id'] ?? '') . ' · ' . ($summary['guest']['name'] ?? '') . ' (' . ($summary['guest']['type'] ?? '') . ')') ?></dd>
 <?php elseif ($planTemplate === 'website-dns'): ?>
 <dt><?= $t('pb_website') ?></dt><dd><?= $escape((string) ($summary['website']['target'] ?? '')) ?></dd>
 <?php endif ?>

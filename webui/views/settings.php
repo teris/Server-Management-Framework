@@ -27,9 +27,18 @@ $t = View::t(...); $escape = View::escape(...);
 <p class="muted"><?= $t('notifications_prefs_help') ?></p>
 <label class="checkbox"><input type="checkbox" name="notifications_toasts" value="1" <?= !empty($uiPreferences['notifications_toasts'])?'checked':'' ?>><?= $t('notifications_toasts') ?></label>
 <?php $muted = is_array($uiPreferences['notifications_muted'] ?? null) ? $uiPreferences['notifications_muted'] : []; ?>
-<?php foreach (['metric.threshold','analytics.kpi','webhook.test','provider.health'] as $muteType): ?>
+<?php foreach (['metric.threshold','analytics.kpi','webhook.test','provider.health','certificate.expiry','certificate.expiry.critical'] as $muteType): ?>
 <label class="checkbox"><input type="checkbox" name="notifications_muted[]" value="<?= $escape($muteType) ?>" <?= in_array($muteType, $muted, true)?'checked':'' ?>><?= $t('notifications_mute_type', ['type' => $muteType]) ?></label>
 <?php endforeach ?>
+<h4><?= $t('notifications_channels_title') ?></h4>
+<p class="muted"><?= $t('notifications_channels_help') ?></p>
+<label class="checkbox"><input type="checkbox" name="notifications_push" value="1" <?= !empty($uiPreferences['notifications_push'])?'checked':'' ?>><?= $t('notifications_channel_push') ?></label>
+<label class="checkbox"><input type="checkbox" name="notifications_email" value="1" <?= !empty($uiPreferences['notifications_email'])?'checked':'' ?>><?= $t('notifications_channel_email') ?></label>
+<label class="checkbox"><input type="checkbox" name="notifications_webhook" value="1" <?= !empty($uiPreferences['notifications_webhook'])?'checked':'' ?>><?= $t('notifications_channel_webhook') ?></label>
+<label class="checkbox"><input type="checkbox" name="notifications_digest" value="1" <?= !empty($uiPreferences['notifications_digest'])?'checked':'' ?>><?= $t('notifications_digest') ?></label>
+<label><?= $t('notifications_digest_time') ?><input name="notifications_digest_time" type="time" value="<?= $escape($uiPreferences['notifications_digest_time'] ?? '08:00') ?>"></label>
+<p class="muted"><?= $t('notifications_digest_help') ?></p>
+<div id="notifications"></div>
 <label><?= $t('notifications_quiet_start') ?><input name="quiet_hours_start" type="time" value="<?= $escape($uiPreferences['quiet_hours_start'] ?? '') ?>"></label>
 <label><?= $t('notifications_quiet_end') ?><input name="quiet_hours_end" type="time" value="<?= $escape($uiPreferences['quiet_hours_end'] ?? '') ?>"></label>
 <label><?= $t('notifications_quiet_tz') ?><input name="quiet_hours_tz" type="text" maxlength="64" value="<?= $escape(($uiPreferences['quiet_hours_tz'] ?? '') !== '' ? $uiPreferences['quiet_hours_tz'] : 'UTC') ?>" placeholder="UTC"></label>
@@ -54,7 +63,7 @@ $t = View::t(...); $escape = View::escape(...);
 <?php endif ?>
 
 <?php if($auth->role()==='admin'): ?>
-<section class="panel"><h2><?= $t('cache_settings_title') ?></h2>
+<section class="panel" id="cache-settings"><h2><?= $t('cache_settings_title') ?></h2>
 <p><?= $t('cache_settings_help') ?></p>
 <?php if(is_array($cacheStatus ?? null)): ?>
 <p class="muted"><?= $t('cache_settings_status', [

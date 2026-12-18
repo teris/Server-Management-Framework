@@ -9,7 +9,8 @@ Quelle der Wahrheit: [`VERSIONS.json`](VERSIONS.json). Policy: [DE](docs/de/rele
 - **SDK** und **WebUI** haben getrennte SemVer und dürfen divergieren. Patch-Schema: `5.0.0`…`5.0.9` → `5.1.0`.
 - SDK-Bump: `VERSIONS.json` → `sdk`, `Smf\Sdk\SdkVersion`, `smf_sdk.__version__`, `smf_sdk::VERSION` / `Cargo.toml` – immer PHP+Python+Rust+Spec zusammen.
 - WebUI-Bump: `VERSIONS.json` → `webui`, `WebUiVersion::VERSION`, Docker-Tags falls betroffen.
-- `CHANGELOG.md`: Überschriften `## [SDK - x.y.z]` bzw. `## [WebUI - x.y.z]` (nicht gemischt ohne Kennzeichnung).
+- `CHANGELOG.md` (ab WebUI 5.2.1): neues Format `Version: SDK … / WebUI … / Client_…` mit `Add` / `Remove` / `Bugfixes`. Historische `[SDK - …]` / `[WebUI - …]` belassen.
+- **Connection Sync (CS1):** Breaking nur mit Envelope `smf.connections.sync.v2` — nie stillschweigend v1 brechen. Vertrag: `docs/contracts/connections-sync-v1.json`.
 
 ## PHP-Laufzeitmatrix (WebUI)
 

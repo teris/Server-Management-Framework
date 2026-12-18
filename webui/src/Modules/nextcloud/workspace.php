@@ -19,6 +19,7 @@ else:
 ?>
 <section class="panel resource-panel" data-nextcloud-list="<?= $view ?>"><div class="section-heading"><h2><?= $view==='group'?$h('nc_group_members',['group'=>$id]):$h('nc_tab_'.$view) ?></h2><span class="badge"><?= count($items) ?></span></div>
 <?php if($view==='group'): ?><a class="text-link" href="?route=nextcloud&amp;view=groups"><?= $h('nc_back_groups') ?></a><?php endif ?>
+<?php if($view==='group'): ?><p class="muted" data-nextcloud-share-hint><?= $h('nc_share_hint_group') ?></p><?php elseif($view==='users'): ?><p class="muted" data-nextcloud-share-hint><?= $h('nc_quota_scope_hint') ?></p><?php endif ?>
 <form method="get" class="isp-search"><input type="hidden" name="route" value="nextcloud"><input type="hidden" name="view" value="<?= $view ?>"><?php if($id!==''): ?><input type="hidden" name="id" value="<?= $escape($id) ?>"><?php endif ?><label><?= $h('search') ?><input type="search" name="search" value="<?= $escape($search) ?>" maxlength="128" placeholder="<?= $h('search_placeholder') ?>"></label><button class="secondary"><?= $h('hc_search') ?></button></form>
 <p class="muted"><?= $h($view==='group'?'nc_members_paging':'nc_list_paging') ?></p>
 <?php if($state['data']['limited']??false): ?><p class="alert"><?= $h('nc_members_limited') ?></p><?php endif ?>

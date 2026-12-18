@@ -19,7 +19,7 @@
 
 <section class="section" id="overview">
 <h2>Zweck</h2>
-<p><code>deploy/php-webui/setup.sh</code> richtet die PHP-WebUI auf einem frischen Host ein: Pakete, Benutzer <code>smf</code>, Release unter <code>/opt/smf-4.0.0</code>, private Config/State unter <code>/var/lib/smf</code>, Nginx + PHP-FPM aus <code>deploy/debian13</code>, optionaler Admin über <code>create-user.php</code>.</p>
+<p><code>deploy/php-webui/setup.sh</code> richtet die PHP-WebUI auf einem frischen Host ein: Pakete, Benutzer <code>smf</code>, Release unter <code>/opt/smf-5.2.0</code>, private Config/State unter <code>/var/lib/smf</code>, Nginx + PHP-FPM aus <code>deploy/debian13</code>, optionaler Admin über <code>create-user.php</code>.</p>
 <p>Python- und Rust-SDKs bleiben headless; eigene UIs gehören nicht dazu. Parallel: produktionsnahes <a href="php-webui-docker.html">Docker/Compose</a> unter <code>deploy/php-webui/docker/</code>. Windows nur als Dev-Hinweis (<code>--dev</code> / <code>php -S</code>), kein gleichwertiger Prod-Installer.</p>
 </section>
 
@@ -34,7 +34,7 @@
 <section class="section" id="usage">
 <h2>Produktion</h2>
 <pre><code>sudo ./deploy/php-webui/setup.sh \
-  --source /path/to/Version-4.0.0-tree \
+  --source /path/to/Version-5.2.0-tree \
   --hostname webui.example.test \
   --php 8.4</code></pre>
 <p>Admin-Passwort: interaktive Eingabe, STDIN-Pipe oder <code>SMF_SETUP_ADMIN_PASSWORD</code> (nie als argv, wird nicht geloggt). Bestehende <code>providers.json</code> / <code>webui-users.json</code> bleiben ohne <code>--force</code> erhalten.</p>
@@ -51,8 +51,8 @@
 <table>
 <thead><tr><th>Pfad</th><th>Inhalt</th></tr></thead>
 <tbody>
-<tr><td><code>/opt/smf-4.0.0/releases/…</code></td><td>Quellbaum (ohne Python/Rust-SDK-Pfade)</td></tr>
-<tr><td><code>/opt/smf-4.0.0/current</code></td><td>Symlink auf aktives Release; Docroot <code>current/webui/public</code></td></tr>
+<tr><td><code>/opt/smf-5.2.0/releases/…</code></td><td>Quellbaum (ohne Python/Rust-SDK-Pfade)</td></tr>
+<tr><td><code>/opt/smf-5.2.0/current</code></td><td>Symlink auf aktives Release; Docroot <code>current/webui/public</code></td></tr>
 <tr><td><code>/var/lib/smf/config</code></td><td><code>providers.json</code>, <code>webui-users.json</code> (0600, smf:smf)</td></tr>
 <tr><td><code>/var/lib/smf/state</code></td><td>SQLite, ReadCache, Sessions (0750)</td></tr>
 <tr><td><code>/var/log/smf</code></td><td>PHP-Error-Log</td></tr>

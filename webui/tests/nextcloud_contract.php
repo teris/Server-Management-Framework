@@ -40,7 +40,15 @@ try{
  }
  ncCheck(DashboardOverview::workspaceUrl('nextcloud')==='?route=nextcloud&view=users'&&DashboardOverview::workspaceUrl('proxmox')==='?route=proxmox','provider-specific dashboard URL');
  ncCheck(!NextcloudWorkspace::identifier('../')&&!NextcloudWorkspace::identifier("bad\0id")&&NextcloudWorkspace::identifier('alice@example.test'),'identifier guard');
- ncCheck(count(array_filter($spy->calls,static fn($call)=>$call[0]!=='GET'))===0,'read-first no mutations');
+ // C4: share/quota hints derive from existing SDK data only
+ ncCheck(NextcloudWorkspace::quotaHint(['used'=>95,'total'=>100])['level']==='critical'&&NextcloudWorkspace::quotaHint(['used'=>80,'total'=>100])['level']==='warning'&&NextcloudWorkspace::quotaHint(['used'=>10,'total'=>100])['percent']===10&&NextcloudWorkspace::quotaHint(['used'=>1,'total'=>-3])['level']==='unlimited'&&NextcloudWorkspace::quotaHint([])['level']==='unknown','quota hint levels');
+ $sharing=NextcloudWorkspace::sharing(['capabilities'=>['files_sharing'=>['api_enabled'=>true,'resharing'=>false,'public'=>['enabled'=>true,'upload'=>false],'secret'=>'never-store-secret']]]);
+ ncCheck($sharing['present']&&$sharing['api']===true&&$sharing['resharing']===false&&$sharing['public']===true&&!str_contains(json_encode($sharing),'secret')&&NextcloudWorkspace::sharing([])['present']===false,'sharing capability projection');
+ ncCheck(NextcloudWorkspace::isShareApp('files_sharing')&&!NextcloudWorkspace::isShareApp('calendar'),'share app badge ids');
+ $ncSource=(string)file_get_contents(dirname(__DIR__).'/src/Core/NextcloudWorkspace.php');
+ ncCheck(str_contains($ncSource,'Csrf::valid')&&str_contains($ncSource,'provider-home-confirm.php')&&str_contains($ncSource,"'enable_app'")&&str_contains($ncSource,"'disable_app'"),'app toggles keep CSRF + confirm');
+ foreach(['de','en'] as $language){LanguageManager::getInstance()->setLanguage($language);$strings=LanguageManager::getInstance()->loadModuleTranslations('nextcloud');
+  foreach(['nc_share_hints_title','nc_share_hint_apps','nc_share_hint_user','nc_share_hint_group','nc_quota_scope_hint','nc_quota_hint_ok','nc_quota_hint_warning','nc_quota_hint_critical','nc_quota_hint_unlimited','nc_quota_hint_unknown','nc_share_app_badge','nc_app_toggle_confirm_hint','nc_flag_on','nc_flag_off']as $key)ncCheck(isset($strings[$key])&&trim($strings[$key])!=='','C4 missing '.$language.':'.$key);} ncCheck(count(array_filter($spy->calls,static fn($call)=>$call[0]!=='GET'))===0,'read-first no mutations');
  echo "Nextcloud scope, projection, caching, DE/EN and dashboard link contracts passed.\n";
 }finally{
  $cache=$temp.'/read-cache/'.hash('sha256','nextcloud-fixture');foreach(glob($cache.'/*')?:[] as $file)if(is_file($file))unlink($file);@rmdir($cache);@rmdir($temp.'/read-cache');@rmdir($temp);

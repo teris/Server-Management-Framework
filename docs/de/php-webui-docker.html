@@ -43,8 +43,8 @@ docker compose up -d --build
 </code></pre>
 <p>HTTP-Port: <code>SMF_WEBUI_HTTP_PORT</code> (Standard 8080) → Container-Port 8080. Healthchecks prüfen <code>php-fpm -t</code> bzw. <code>GET /index.php</code> im nginx-Container.</p>
 <p>Einzelimages ohne Compose:</p>
-<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.2.0 .
-docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.2.0 .
+<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.3.6 .
+docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.3.6 .
 </code></pre>
 </section>
 

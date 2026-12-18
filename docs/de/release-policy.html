@@ -18,7 +18,7 @@
 
 <section class="section" id="decision">
 <h2>Arbeitsordner und Produktlinie</h2>
-<p>Der Quellbaum bleibt vorerst unter dem Ordnernamen <code>Version 4.0.0/</code> (historischer Checkout-Pfad). Die <strong>Produktlinie</strong> heißt Framework Next und startet bei <strong>SDK 5.0.0</strong> und <strong>WebUI 5.0.0</strong>. Für GitHub gehört der Inhalt dieses Ordners weiterhin in die Repository-Wurzel; Tags/Releases beziehen sich auf die SemVer in <code>VERSIONS.json</code>, nicht auf den Ordnernamen. Eine spätere Umbenennung des Ordners ist optional und kein Breaking Change.</p>
+<p>Der Arbeitsordner heißt jetzt <code>Version 5.2.0/</code> (<code>VERSIONS.json</code> → <code>workspace_folder</code>). Die <strong>Produktlinie</strong> heißt Framework Next (ab <strong>SDK 5.0.0</strong> / <strong>WebUI 5.0.0</strong>). Für GitHub gehört der Inhalt dieses Ordners in die Repository-Wurzel; Tags/Releases folgen der SemVer in <code>VERSIONS.json</code>, nicht dem Ordnernamen.</p>
 </section>
 
 <section class="section" id="semver">
@@ -31,22 +31,24 @@
 </tbody>
 </table>
 <p>Patch-Schema: <code>5.0.0</code> … <code>5.0.9</code>, danach <code>5.1.0</code> … <code>5.1.9</code>. Breaking SDK-Änderungen nur mit Major (z.&nbsp;B. 6.0.0) und Migrationsnotiz. SDK- und WebUI-Versionen dürfen abweichen.</p>
+<p><strong>Connection Sync (CS1):</strong> Breaking Sync nur mit Envelope <code>smf.connections.sync.v2</code> — nie stillschweigend v1 brechen. Vertrag: <a href="../contracts/connections-sync-v1.json">connections-sync-v1.json</a> · Docs: <a href="connection-sync.html">connection-sync.html</a>.</p>
 </section>
 
 <section class="section" id="changelog">
 <h2>Changelog</h2>
-<p>Neue Einträge in <code>CHANGELOG.md</code> nutzen die Überschriften:</p>
-<pre><code>## [SDK - 5.0.0] - YYYY-MM-DD
-## [WebUI - 5.0.1] - YYYY-MM-DD
-</code></pre>
-<p>Nur-SDK-Arbeit → nur SDK-Abschnitt. Nur-WebUI-Arbeit → nur WebUI-Abschnitt. Gemischte Arbeit → beide Abschnitte mit jeweils eigener Patch-Nummer, falls nötig.</p>
+<p>Neue Einträge in <code>CHANGELOG.md</code> und laut <code>AGENTS.md</code> nutzen ab WebUI 5.2.1 ausschließlich:</p>
+<pre><code>Version: SDK x.y.z / WebUI x.y.z / Client_&lt;sprache&gt;_&lt;OS&gt; x.y.z
+Add: …
+Remove: …
+Bugfixes: …</code></pre>
+<p>Nur betroffene Linien aufführen. Historische Blöcke (<code>## [SDK - …]</code> / <code>## [WebUI - …]</code>) bleiben unverändert stehen.</p>
 </section>
 
 <section class="section" id="compat">
 <h2>Kompatibilität 4.x → 5.0</h2>
 <ul>
 <li>Config: Multi-Instance <code>providers.&lt;type&gt;.instances.&lt;slug&gt;</code> bleibt; flache Legacy-Einträge bei Bedarf normalisieren (<code>normalize-providers.php</code>).</li>
-<li>SQL-Schema: aktuell Version <strong>10</strong>; Migrationen idempotent über <code>DatabaseManager</code>.</li>
+<li>SQL-Schema: aktuell Version <strong>14</strong>; Migrationen idempotent über <code>DatabaseManager</code>.</li>
 <li>Deprecations: werden eine Minor-Welle lang dokumentiert; Secrets gehören nie ins Image oder Repo.</li>
 </ul>
 <p>Details: <a href="../migration.md#framework-next-5">docs/migration.md</a>.</p>

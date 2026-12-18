@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -44,6 +45,40 @@ class CommandPaletteBrowserTests(unittest.TestCase):
             page.keyboard.press("Escape")
             page.locator(".topbar [data-theme-toggle]").click()
             expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            self.assertEqual(errors, [])
+            browser.close()
+
+    def test_actions_open_confirmation_pages_without_executing(self):
+        with Harness() as app, sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                channel=os.environ.get("SMF_BROWSER_CHANNEL") or None,
+                headless=True,
+                args=["--no-proxy-server"],
+            )
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(app.base)
+            page.locator("[name=username]").fill("admin")
+            page.locator("[name=password]").fill(PASSWORD)
+            with page.expect_navigation(wait_until="networkidle"):
+                page.get_by_role("button", name="Anmelden", exact=False).click()
+            writes = len(app.writes())
+            page.keyboard.press("Control+k")
+            dialog = page.locator("#command-palette")
+            expect(dialog).to_be_visible()
+            page.locator("#command-palette input").fill("cache")
+            action = dialog.locator("a[data-kind=action]")
+            expect(action).to_have_count(1)
+            expect(action.locator(".command-action-badge")).to_have_text("Aktion")
+            expect(action).to_have_attribute(
+                "href", re.compile(r"route=settings#cache-settings$")
+            )
+            expect(dialog.locator("[role=group][aria-label=Aktionen]")).to_have_count(1)
+            page.keyboard.press("Enter")
+            page.wait_for_url(re.compile(r"route=settings.*#cache-settings"))
+            expect(page.locator("#cache-settings")).to_be_visible()
+            self.assertEqual(len(app.writes()), writes)
             self.assertEqual(errors, [])
             browser.close()
 

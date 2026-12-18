@@ -59,6 +59,30 @@ budgetCheck(
     && str_contains($dashboardJs, 'inventoryTimeoutMs'),
     'dashboard inventory uses Promise.all + timeout'
 );
+budgetCheck(
+    str_contains($dashboardJs, 'problems_only')
+    && str_contains($dashboardJs, 'dashboard_cache_hit')
+    && str_contains($dashboardJs, 'data-provider-cache'),
+    'dashboard persists problems_only and shows cache badges'
+);
+
+$fc = (string) file_get_contents($project . '/webui/src/Core/FrontController.php');
+budgetCheck(
+    str_contains($fc, "ReadCache::lastAccess()")
+    && str_contains($fc, "'cache'")
+    && str_contains($fc, 'cache_status'),
+    'inventory JSON exposes cache hit metadata'
+);
+budgetCheck(
+    str_contains((string) file_get_contents($project . '/webui/src/Core/ReadCache.php'), 'function lastAccess'),
+    'ReadCache lastAccess helper'
+);
+
+// Second warm pass: lastAccess must report a hit after remember().
+ReadCache::remember('budget:meta', static fn (): array => ['ok' => true]);
+ReadCache::remember('budget:meta', static fn (): array => ['ok' => false]);
+$access = ReadCache::lastAccess();
+budgetCheck(is_array($access) && ($access['hit'] ?? false) === true, 'lastAccess hit after warm remember');
 
 foreach (glob($temp . '/read-cache/*/*') ?: [] as $file) {
     @unlink($file);

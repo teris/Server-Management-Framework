@@ -23,8 +23,10 @@ $schema = json_decode((string) file_get_contents($schemaPath), true, flags: JSON
 $versions = json_decode((string) file_get_contents($project . '/VERSIONS.json'), true, flags: JSON_THROW_ON_ERROR);
 
 sgCheck(version_compare(WebUiVersion::VERSION, '5.1.0', '>='), 'webui >= 5.1.0');
-sgCheck((int) $schema['version'] === 12, 'schema.json version 12');
-sgCheck((int) ($versions['schema'] ?? 0) === 12, 'VERSIONS.json schema 12');
+sgCheck((int) $schema['version'] === 14, 'schema.json version 14');
+sgCheck((int) ($versions['schema'] ?? 0) === 14, 'VERSIONS.json schema 14');
+sgCheck(isset($schema['tables']['webui_sync_devices']), 'webui_sync_devices in schema');
+sgCheck(isset($schema['tables']['webui_devices'], $schema['tables']['webui_push_outbox']), 'push tables in schema');
 sgCheck(version_compare((string) ($versions['webui'] ?? '0'), '5.1.0', '>='), 'VERSIONS.json webui >= 5.1.0');
 
 $tables = array_keys($schema['tables'] ?? []);

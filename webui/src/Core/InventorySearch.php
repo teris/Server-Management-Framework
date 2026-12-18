@@ -93,6 +93,78 @@ final class InventorySearch
         return [];
     }
 
+    /**
+     * D4 palette actions for cached Proxmox guests / Docker containers: links to the existing
+     * confirm page (view=action), never a mutation. Requires `operate` and write mode; query-gated
+     * (≥2 chars) so the palette is not flooded. Reads existing caches only.
+     * @param array<string, mixed> $providers runtime key → provider
+     * @return list<array<string,mixed>>
+     */
+    public static function actions(array $providers, Auth $auth, string $query, bool $writable, int $limit = 8): array
+    {
+        $query = trim($query);
+        if (!$writable || !$auth->allows('operate') || mb_strlen($query) < 2) {
+            return [];
+        }
+        $items = [];
+        $add = static function (string $type, string $runtimeKey, string $action, string $name, array $args) use (&$items): void {
+            $instance = ConfigLoader::instanceId($runtimeKey);
+            if ($instance !== '' && $instance !== 'default') {
+                $args['instance'] = $instance;
+            }
+            $args = ['view' => 'action', 'action' => $action] + $args;
+            $url = View::url($type, $args);
+            $items[$url] = [
+                'title' => t('palette_action_' . $action, ['name' => $name]),
+                'group' => t('palette_actions'),
+                'url' => $url,
+                'provider' => $type,
+                'kind' => 'action',
+                'action' => $action,
+                'confirm' => true,
+            ];
+        };
+        foreach ($providers as $key => $_) {
+            $runtimeKey = (string) $key;
+            $type = ConfigLoader::providerType($runtimeKey);
+            if ($type === 'proxmox') {
+                $snapshot = ReadCache::peek('snapshot:' . $runtimeKey);
+                foreach (is_array($snapshot) ? ($snapshot['guests'] ?? []) : [] as $row) {
+                    if (!is_array($row) || !empty($row['template'])) {
+                        continue;
+                    }
+                    $id = self::text($row['id'] ?? null, 128);
+                    $node = self::text($row['node'] ?? null, 128);
+                    $kind = $row['type'] ?? '';
+                    $name = self::text($row['name'] ?? null);
+                    if ($name === '' || mb_stripos($name, $query) === false || !ctype_digit($id)
+                        || !preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/D', $node) || !in_array($kind, ['qemu', 'lxc'], true)) {
+                        continue;
+                    }
+                    $action = ($row['status'] ?? '') === 'running' ? 'shutdown' : 'start';
+                    $add('proxmox', $runtimeKey, $action, $name, ['kind' => $kind, 'node' => $node, 'id' => $id]);
+                }
+            } elseif ($type === 'docker') {
+                $rows = ReadCache::peek('containers:' . $runtimeKey);
+                foreach (is_array($rows) ? $rows : [] as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $id = self::text($row['id'] ?? null, 128);
+                    $name = self::text($row['name'] ?? null);
+                    if ($name === '' || mb_stripos($name, $query) === false
+                        || !preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/D', $id)) {
+                        continue;
+                    }
+                    $status = (string) ($row['status'] ?? '');
+                    $action = in_array($status, ['running', 'paused'], true) ? 'shutdown' : 'start';
+                    $add('docker', $runtimeKey, $action, $name, ['id' => $id]);
+                }
+            }
+        }
+        return array_slice(array_values($items), 0, max(1, min(20, $limit)));
+    }
+
     public static function items(array $providers, Auth $auth): array
     {
         if (!$auth->allows('view')) {

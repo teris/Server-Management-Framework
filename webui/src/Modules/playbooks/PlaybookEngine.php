@@ -40,6 +40,74 @@ final class PlaybookEngine
         return array_values(array_filter(self::DNS_PROVIDERS, fn ($id) => $this->registry->get($id) !== null));
     }
 
+    /**
+     * Suggest DNS names/zones for a guest or host name (OVH and ISPConfig zones alike).
+     * @param array<string,array{origin?:string}> $zones
+     * @return list<array{zone:string,origin:string,domain:string,exact:bool}>
+     */
+    public static function dnsSuggestions(array $zones, string $guestName): array
+    {
+        $name = strtolower(rtrim(trim($guestName), '.'));
+        if ($name === '' || strlen($name) > 253) {
+            return [];
+        }
+        $rows = [];
+        foreach ($zones as $id => $zone) {
+            $origin = (string) ($zone['origin'] ?? '');
+            if ($origin === '') {
+                continue;
+            }
+            if ($name === $origin || str_ends_with($name, '.' . $origin)) {
+                $domain = $name;
+            } elseif (preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/D', $name)) {
+                $domain = $name . '.' . $origin;
+            } else {
+                continue;
+            }
+            $rows[] = ['zone' => (string) $id, 'origin' => $origin, 'domain' => $domain, 'exact' => $domain === $name];
+        }
+        usort($rows, static fn (array $a, array $b): int => [$b['exact'], strlen($b['origin'])] <=> [$a['exact'], strlen($a['origin'])]);
+        return array_slice($rows, 0, 5);
+    }
+
+    /** Static IPv4 from a Proxmox guest config (LXC net0 / QEMU ipconfig0); null for DHCP or unknown. */
+    public static function guestIp(array $config, string $type): ?string
+    {
+        $line = (string) ($type === 'lxc' ? ($config['net0'] ?? '') : ($config['ipconfig0'] ?? ''));
+        if (preg_match('/(?:^|,)ip=((?:\d{1,3}\.){3}\d{1,3})(?:\/\d+)?(?:,|$)/', $line, $match)
+            && filter_var($match[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return $match[1];
+        }
+        return null;
+    }
+
+    /** Read-only suggestion; any failure just means "no hint". */
+    public function guestIpHint(string $node, string $id, string $type): ?string
+    {
+        $provider = $this->registry->get('proxmox');
+        if (!$provider || !preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $node) || !ctype_digit($id) || !in_array($type, ['lxc', 'qemu'], true)) {
+            return null;
+        }
+        try {
+            $config = self::data($provider->request('GET', '/nodes/' . rawurlencode($node) . '/' . $type . '/' . $id . '/config'), true);
+        } catch (\Throwable) {
+            return null;
+        }
+        return is_array($config) ? self::guestIp($config, $type) : null;
+    }
+
+    /** Re-read the Proxmox inventory: the guest must exist on this node and not be a template. */
+    public function handoffGuest(string $node, string $id): array
+    {
+        $snapshot = $this->inventory->snapshot('proxmox', true);
+        foreach ($snapshot['guests'] ?? [] as $row) {
+            if ((string) $row['id'] === $id && (string) $row['node'] === $node && empty($row['template'])) {
+                return ['id' => (string) $row['id'], 'name' => (string) $row['name'], 'node' => (string) $row['node'], 'type' => (string) $row['type']];
+            }
+        }
+        throw new RuntimeException('pb_guest_invalid');
+    }
+
     public function catalog(): array
     {
         $this->active();
@@ -161,6 +229,21 @@ final class PlaybookEngine
                 'dns' => $dnsPlan,
                 'check_certificate' => $cert,
                 'values' => array_intersect_key($values, $fields),
+            ];
+            $this->connected($plan);
+            $this->noDuplicate($plan);
+            return $plan;
+        }
+        if ($template === 'guest-dns-handoff') {
+            $guest = $this->handoffGuest($node, (string) ($values['guest'] ?? ''));
+            $dnsPlan = $this->dnsPlan($dns, $zone, $domain, (string) ($values['dns_ip'] ?? ''));
+            $plan = [
+                'template' => 'guest-dns-handoff',
+                'node' => $node,
+                'guest' => $guest,
+                'dns' => $dnsPlan,
+                'check_certificate' => $cert,
+                'values' => ['guest' => $guest['id'], 'dns_ip' => $dnsPlan['ip']],
             ];
             $this->connected($plan);
             $this->noDuplicate($plan);
@@ -401,6 +484,21 @@ final class PlaybookEngine
                 } else {
                     throw new RuntimeException('pb_invalid');
                 }
+            } elseif ($template === 'guest-dns-handoff') {
+                if ($step === 0) {
+                    $guest = $this->handoffGuest((string) $plan['node'], (string) ($plan['guest']['id'] ?? ''));
+                    $results['guest_verified'] = $guest['node'] . '/' . $guest['id'];
+                    $this->update($run, 'ready', 1, $results);
+                } elseif ($step === 1) {
+                    $this->createDns($plan, $results);
+                    $this->update($run, $plan['check_certificate'] ? 'ready' : 'completed', 2, $results);
+                } elseif ($step === 2 && $plan['check_certificate']) {
+                    self::data($this->registry->get('letsencrypt')->certificateStatus());
+                    $results['certificate_inventory_checked'] = true;
+                    $this->update($run, 'completed', 3, $results);
+                } else {
+                    throw new RuntimeException('pb_invalid');
+                }
             } elseif ($template === 'website-dns') {
                 if ($step === 0) {
                     $provider = $this->registry->get('ispconfig') ?? throw new RuntimeException('pb_dependencies_failed');
@@ -436,7 +534,7 @@ final class PlaybookEngine
         } catch (\Throwable $exception) {
             $results['failed_step'] = $step;
             $results['error_key'] = in_array($exception->getMessage(), [
-                'pb_zone_invalid', 'pb_dns_exists', 'pb_provider_failed', 'pve_id_in_use', 'pb_task_unknown', 'pb_static_ip', 'pb_invalid', 'pb_conflict',
+                'pb_zone_invalid', 'pb_dns_exists', 'pb_provider_failed', 'pb_guest_invalid', 'pve_id_in_use', 'pb_task_unknown', 'pb_static_ip', 'pb_invalid', 'pb_conflict',
             ], true) ? $exception->getMessage() : 'pb_step_failed';
             $this->update($run, 'failed', $step, $results);
             $this->database->record($auth->username(), '', 'playbook_step_failed', $id . ':' . $step, false);

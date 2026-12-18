@@ -60,7 +60,11 @@ file_put_contents($viewerFile, json_encode([
 $viewerAuth = Auth::fromFile($viewerFile, sys_get_temp_dir());
 apiCheck($viewerAuth->bindApiUser('viewer'), 'bind viewer');
 $viewerScopes = \Smf\WebUi\Core\AccountController::allowedTokenScopes($viewerAuth);
-apiCheck($viewerScopes === ['read'], 'viewer scopes read-only');
+apiCheck($viewerScopes === ['read'], 'viewer scopes read-only (no sync)');
+$adminScopes = \Smf\WebUi\Core\AccountController::allowedTokenScopes($auth);
+apiCheck(in_array('sync', $adminScopes, true), 'admin may grant sync');
+apiCheck(in_array('sync', ApiTokenStore::SCOPES, true), 'SCOPES includes sync');
+apiCheck(str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Core/PublicApi.php'), 'capabilities'), 'capabilities route');
 $viewerTok = $store->create('viewer', 'companion', $viewerScopes);
 apiCheck(str_starts_with($viewerTok['token'], 'smf_'), 'viewer token minted');
 @unlink($viewerFile);

@@ -314,3 +314,49 @@ CREATE TABLE IF NOT EXISTS webui_notification_reads (
     PRIMARY KEY (notification_id, username)
 );
 CREATE INDEX IF NOT EXISTS webui_notification_reads_user ON webui_notification_reads (username, read_at);
+
+-- CS1 Connection Sync: registered client device public keys (X25519 sealed-box).
+CREATE TABLE IF NOT EXISTS webui_sync_devices (
+    device_id VARCHAR(64) NOT NULL PRIMARY KEY,
+    username VARCHAR(128) NOT NULL,
+    platform VARCHAR(32) NOT NULL,
+    public_key VARCHAR(128) NOT NULL,
+    algorithm VARCHAR(64) NOT NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_sync_devices_owner ON webui_sync_devices (username, updated_at);
+
+-- B2 Mobile push devices + outbox (FCM token never logged in full).
+CREATE TABLE IF NOT EXISTS webui_devices (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    username VARCHAR(128) NOT NULL,
+    platform VARCHAR(32) NOT NULL,
+    push_token TEXT NOT NULL,
+    push_enabled INTEGER NOT NULL DEFAULT 1,
+    label VARCHAR(160) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    last_seen_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_devices_owner ON webui_devices (username, updated_at);
+CREATE INDEX IF NOT EXISTS webui_devices_push ON webui_devices (push_enabled, platform);
+
+CREATE TABLE IF NOT EXISTS webui_push_outbox (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    device_id VARCHAR(32) NOT NULL,
+    username VARCHAR(128) NOT NULL,
+    notification_id VARCHAR(32) NOT NULL DEFAULT '',
+    title_key VARCHAR(128) NOT NULL,
+    body_json TEXT NOT NULL,
+    severity VARCHAR(16) NOT NULL DEFAULT 'info',
+    state VARCHAR(24) NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at BIGINT NOT NULL,
+    last_error VARCHAR(255) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_push_outbox_due ON webui_push_outbox (state, next_attempt_at);
+CREATE INDEX IF NOT EXISTS webui_push_outbox_user ON webui_push_outbox (username, created_at);
+CREATE INDEX IF NOT EXISTS webui_push_outbox_device ON webui_push_outbox (device_id, state);

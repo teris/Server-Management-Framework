@@ -15,10 +15,20 @@
   <home_address>Address</home_address>
   <home_no_game_servers>No game servers reported. Create one with “Create game server”.</home_no_game_servers>
   <home_open_detail>Detail</home_open_detail>
-  <home_detail_help>Lifecycle uses the OGP API (gamemanager) with IP/port. Status comes from inventory and agent reachability; process detail only with the optional SMF-OGP bridge.</home_detail_help>
+  <home_detail_help>Lifecycle uses the OGP API (gamemanager) with IP/port. Status badge from inventory/agent or bridge; logs via LiteFM (listFiles/getFile). Instance switcher and raw API stay available.</home_detail_help>
   <home_lifecycle>Lifecycle</home_lifecycle>
-  <home_lifecycle_help>Start, stop, restart and update via gamemanager (IP + port). Delete needs the optional SMF-OGP bridge—the native OGP API has no home-delete.</home_lifecycle_help>
+  <home_lifecycle_help>Start, stop, restart and update via gamemanager (IP + port) with confirm and CSRF. Buttons are state-aware (start disabled while running). Delete needs the optional SMF-OGP bridge.</home_lifecycle_help>
   <home_status_unavailable>No status available (agent offline or missing identifiers).</home_status_unavailable>
+  <home_status_label>Status</home_status_label>
+  <home_status_running>running</home_status_running>
+  <home_status_stopped>stopped</home_status_stopped>
+  <home_status_offline>offline</home_status_offline>
+  <home_status_unknown>unknown</home_status_unknown>
+  <home_status_raw>Raw status (JSON)</home_status_raw>
+  <home_logs_title>Logs</home_logs_title>
+  <home_logs_help>Log files via LiteFM (listFiles/getFile). Typed SDK methods only; content is truncated for display.</home_logs_help>
+  <home_logs_empty>No log files (.log / screenlog) found in this home.</home_logs_empty>
+  <home_logs_unreadable>File could not be read.</home_logs_unreadable>
   <home_delete_bridge_hint>Delete is not part of the native OGP API. Optionally attach an SMF-OGP bridge with bridge_key.</home_delete_bridge_hint>
   <home_create_title>Create game server</home_create_title>
   <home_create_help>Agent, IP and installable games/mods come from the OGP API (server/list_ips, user_games/list_games), then user_games/create.</home_create_help>

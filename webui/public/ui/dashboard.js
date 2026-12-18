@@ -5,7 +5,7 @@
     const ids = JSON.parse(root.dataset.providerIds); const state = new Map(); const charts = new Map();
     const status = document.querySelector('[data-inventory-status]');
     const defaults = JSON.parse(root.dataset.defaultLayout); const grid = GridStack.init({ column: 12, cellHeight: 64, margin: 8, handle: '.widget-handle', staticGrid: true, nonce: document.querySelector('meta[name="csp-nonce"]').content, columnOpts: { breakpointForWindow: true, breakpoints: [{ w: 700, c: 1 }, { w: 1050, c: 6 }] } }, '#dashboard-grid');
-    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = false; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; let layoutRevision = Number(root.dataset.layoutRevision || 0); let comparePrevious = !!preferences.compare_previous; const failures = new Set(); const timeouts = new Set(); const pending = new Set();
+    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = !!preferences.problems_only; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; let layoutRevision = Number(root.dataset.layoutRevision || 0); let comparePrevious = !!preferences.compare_previous; const failures = new Set(); const timeouts = new Set(); const pending = new Set(); let lastCacheStatus = null;
     const inventoryTimeoutMs = Math.min(60000, Math.max(8000, (Number(preferences.poll_interval) || 15) * 1000));
     const groups = { cpu: ['cpu_percent'], memory: ['memory_percent'], storage: ['storage_percent'], io: ['disk_read_bps', 'disk_write_bps'], network: ['network_in_bps', 'network_out_bps'], latency: ['latency_ms'] };
     const compareToggle = document.querySelector('[data-compare-previous]');
@@ -29,7 +29,13 @@
             element.textContent = t(ids.length ? 'dashboard_no_problems_filter' : 'dashboard_no_providers');
         });
     }
-    document.addEventListener('change', event => { if (!event.target.matches('[data-problems-only]')) return; problemsOnly = event.target.checked; filterProblems(); });
+    document.addEventListener('change', async event => {
+        if (!event.target.matches('[data-problems-only]')) return;
+        problemsOnly = event.target.checked;
+        filterProblems();
+        try { await savePreferences({ problems_only: problemsOnly }); } catch (error) { toast(error.message); }
+    });
+    filterProblems();
     function renderState() {
         state.forEach((result, id) => {
             const old = document.querySelector('[data-provider-id="' + id + '"]'); if (old) { const template = document.createElement('template'); template.innerHTML = result.card; old.replaceWith(template.content); }
@@ -41,14 +47,30 @@
             const card = document.querySelector('[data-provider-id="' + id + '"]');
             if (card) {
                 const readError = card.querySelector('[data-provider-read-error]');
+                const cacheBadge = card.querySelector('[data-provider-cache]');
+                const result = state.get(id);
                 if (timeouts.has(id)) {
                     readError.hidden = false;
                     readError.textContent = t('dashboard_provider_timeout');
                 } else if (failures.has(id)) {
                     readError.hidden = false;
-                    readError.textContent = t('dashboard_provider_stale');
+                    const age = result?.cache?.age_seconds;
+                    readError.textContent = age != null && age > 0
+                        ? t('dashboard_provider_stale_age', { seconds: String(age) })
+                        : t('dashboard_provider_stale');
                 } else {
                     readError.hidden = true;
+                }
+                if (cacheBadge) {
+                    if (result?.cache && !failures.has(id) && !timeouts.has(id)) {
+                        cacheBadge.hidden = false;
+                        cacheBadge.textContent = result.cache.hit
+                            ? t('dashboard_cache_hit', { seconds: String(result.cache.age_seconds || 0) })
+                            : t('dashboard_cache_fresh');
+                        cacheBadge.classList.toggle('is-stale', !!result.cache.stale);
+                    } else {
+                        cacheBadge.hidden = true;
+                    }
                 }
                 card.querySelector('[data-provider-threshold-note]').hidden = !(metricResult?.alerts || []).some(alert => alert.provider === id);
             }
@@ -128,6 +150,15 @@
             return;
         }
         if (!timedOut && !failedCount) {
+            if (lastCacheStatus && lastCacheStatus.hit_ratio != null && loaded > 0) {
+                status.hidden = false;
+                status.textContent = t('dashboard_cache_ratio', {
+                    ratio: String(Math.round(Number(lastCacheStatus.hit_ratio) * 100)),
+                    hits: String(lastCacheStatus.hits || 0),
+                    misses: String(lastCacheStatus.misses || 0),
+                });
+                return;
+            }
             status.hidden = true;
             return;
         }
@@ -156,6 +187,7 @@
                 if (!response.ok) throw new Error(t('request_failed'));
                 const result = await response.json();
                 state.set(id, result);
+                if (result.cache_status) lastCacheStatus = result.cache_status;
                 failures.delete(id);
                 timeouts.delete(id);
                 renderState();

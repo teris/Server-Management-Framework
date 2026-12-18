@@ -9,7 +9,7 @@
 <body>
 <nav class="sidebar">
 <div class="sidebar-header">
-<h2>SMF 4.0.0</h2>
+<h2>SMF · Next</h2>
 </div>
 <div class="sidebar-nav">
 <ul>
@@ -39,7 +39,7 @@
 <section class="section" id="installation">
 <h2>Installation</h2>
 <p>Automatisiertes Grundsetup: <a href="php-webui-setup.html"><code>deploy/php-webui/setup.sh</code></a>. Container-Alternative: <a href="php-webui-docker.html">PHP-WebUI Docker/Compose</a>. Die Installation wurde in einem eigenständigen Debian-13-LXC mit Nginx und PHP 8.4 geprüft. Der lokale PC mit VPN stellt die SSH-Verbindung her; die Provider-APIs muss auch der LXC selbst erreichen können. Zugangsdaten gehören nicht ins Repository.</p>
-<p>Quellversionen liegen unter /opt/smf-4.0.0/releases/BUILD; current ist ein Symlink auf die aktive Version. PHP-SDK und WebUI bleiben Teil derselben Quellversion. Schreibbare Konfiguration, Nutzer und Zustandsdateien liegen unter /var/lib/smf. Der Webserver liefert nur current/webui/public aus.</p>
+<p>Neue Installationen: Quellversionen unter <code>/opt/smf-5.2.0/releases/BUILD</code>; <code>current</code> ist ein Symlink auf die aktive Version. Bestehende Testsysteme können noch unter <code>/opt/smf-4.0.0</code> laufen (<code>--install-root</code>). PHP-SDK und WebUI bleiben Teil derselben Quellversion. Schreibbare Konfiguration, Nutzer und Zustandsdateien liegen unter <code>/var/lib/smf</code>. Der Webserver liefert nur <code>current/webui/public</code> aus.</p>
 <pre>
 <code>apt-get update
 apt-get install nginx php-fpm php-cli php-curl php-soap php-mbstring php-xml php-sqlite3 php-mysql php-pgsql php-zip composer ca-certificates

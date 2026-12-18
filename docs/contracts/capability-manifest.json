@@ -1,0 +1,145 @@
+{
+  "app": "smf-win-monitor",
+  "version": "0.0.20",
+  "platform": "windows",
+  "webview": false,
+  "webui": "5.2.5",
+  "sdk": "5.0.1",
+  "channels": [
+    {
+      "id": "sdk_direct",
+      "description": "Headless smf-sdk (vendored) provider health probes — no WebUI required",
+      "scopes": []
+    },
+    {
+      "id": "webui_public_api",
+      "description": "WebUI Public API companion (api/v1) with Bearer smf_ token from OS Credential Manager",
+      "base_route": "api/v1",
+      "token_storage": "windows_credential_manager",
+      "endpoints": [
+        {
+          "path": "health",
+          "method": "GET",
+          "auth": "optional",
+          "scopes": [],
+          "maps_to": ["WebUI health panel", "local health JSON"]
+        },
+        {
+          "path": "capabilities",
+          "method": "GET",
+          "auth": "optional",
+          "scopes": [],
+          "maps_to": ["Feature detection: connections.sync, operate, push, stream"]
+        },
+        {
+          "path": "providers",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["WebUI connections / provider matrix"]
+        },
+        {
+          "path": "connections/bundle",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["sync"],
+          "maps_to": ["CS1 Connection Sync bundle → local providers.json"]
+        },
+        {
+          "path": "connections/devices",
+          "method": "POST",
+          "auth": "required",
+          "scopes": ["sync"],
+          "maps_to": ["CS1 device registration (X25519 pubkey)"]
+        },
+        {
+          "path": "connections/unwrap",
+          "method": "POST",
+          "auth": "required",
+          "scopes": ["sync"],
+          "maps_to": ["CS1 optional unwrap (dev/test)"]
+        },
+        {
+          "path": "devices",
+          "method": "GET|POST|PATCH|DELETE",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["B2 push device registry (token_hint only; FCM via SMF_WEBUI_FCM_*)"]
+        },
+        {
+          "path": "stream",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["B4 optional SSE (SMF_WEBUI_SSE=1); channels notifications, provider.health"]
+        },
+        {
+          "path": "inventory",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["WebUI inventory / dashboard summary"]
+        },
+        {
+          "path": "notifications",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["WebUI notification center"]
+        },
+        {
+          "path": "problems",
+          "method": "GET",
+          "auth": "required",
+          "scopes": ["read"],
+          "maps_to": ["B1 operate problems feed"]
+        },
+        {
+          "path": "actions/proxmox/{guest}/{start|stop|reboot}",
+          "method": "POST",
+          "auth": "required",
+          "scopes": ["operate"],
+          "maps_to": ["B1 operate Proxmox lifecycle; Idempotency-Key"]
+        },
+        {
+          "path": "actions/docker/{id}/{start|stop|restart|pause|unpause}",
+          "method": "POST",
+          "auth": "required",
+          "scopes": ["operate"],
+          "maps_to": ["B1 operate Docker lifecycle; Idempotency-Key"]
+        }
+      ],
+      "connection_sync":  {
+                            "contract":  "smf.connections.sync.v1",
+                            "ui":  "Settings: Vom WebUI synchronisieren / Sync from WebUI (progress + DE/EN errors, health refresh after success)",
+                            "base_url_schemes":  ["https", "http"],
+                            "base_url_rules":  "http(s) only; no user:pass@, no query/fragment; http:// shows a cleartext warning in Settings",
+                            "token_scope":  "sync",
+                            "flow":  ["GET capabilities (connections.sync == v1)", "POST connections/devices", "GET connections/bundle&device_id=…", "unseal + merge providers.json + keyring"],
+                            "secret_mode":  "encrypted (plaintext_once/omitted bundles are refused)",
+                            "redirects":  "not followed; reported to the user",
+                            "error_codes_handled":  ["sync_scope_required", "sync_device_required", "sync_plaintext_forbidden", "sync_crypto_unavailable", "sync_device_invalid", "api_token_invalid", "rate_limited", "cs1_missing", "network", "timeout", "redirect"]
+                        },
+      "deep_links": {
+        "format": "?route=<module>[&view=…][&node=…][&kind=…][&id=…]",
+        "examples": [
+          "proxmox/nodes/{node} → ?route=proxmox&view=node&node={node}",
+          "proxmox/qemu/{node}/{id} → ?route=proxmox&view=detail&node={node}&kind=qemu&id={id}",
+          "docker/containers → ?route=docker",
+          "portainer/endpoints → ?route=portainer",
+          "ispconfig/sites → ?route=ispconfig",
+          "letsencrypt/certificates → ?route=letsencrypt"
+        ]
+      }
+    }
+  ],
+  "parity": {
+    "WebUI": "session or Bearer",
+    "API": "api/v1 + scopes read|sync|operate|admin",
+    "Client": "SDK-direct + api/v1 companion + CS1 Connection Sync + B2 push devices + B4 SSE (this app, no WebView)"
+  },
+  "contracts": [
+    "Version 5.2.0/docs/contracts/connections-sync-v1.json",
+    "Version 5.2.0/docs/contracts/capability-manifest.json"
+  ]
+}

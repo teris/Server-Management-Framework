@@ -24,6 +24,10 @@ final class PlaybooksController
         $nodes = [];
         $values = [];
         $timeline = [];
+        $guests = [];
+        $suggestions = [];
+        $guestHint = null;
+        $guest = is_string($_GET['guest'] ?? null) ? $_GET['guest'] : '';
         $node = is_string($_GET['node'] ?? null) ? $_GET['node'] : '';
         $dns = is_string($_GET['dns'] ?? null) ? $_GET['dns'] : '';
         $id = is_string($_GET['run'] ?? null) ? $_GET['run'] : '';
@@ -43,12 +47,27 @@ final class PlaybooksController
                     if ($definition['needs_node'] && $registry->get('proxmox')) {
                         $nodes = $inventory->snapshot('proxmox')['nodes'] ?? [];
                     }
-                    if ($definition['needs_node'] && $node !== '' && in_array($node, array_column($nodes, 'node'), true)) {
+                    if ($template === 'lxc-dns' && $definition['needs_node'] && $node !== '' && in_array($node, array_column($nodes, 'node'), true)) {
                         $fields = ResourceWizard::fields('lxc', $inventory->metadata('proxmox', $node, 'lxc'));
                         $fields['ip4']['default'] = '';
                         $fields['ip4']['required'] = true;
                         foreach ($fields as $key => $field) {
                             $values[$key] = (string) ($field['default'] ?? ($field['type'] === 'select' ? (array_key_first($field['options']) ?? '') : ''));
+                        }
+                    }
+                    if (!empty($definition['needs_guest']) && $node !== '' && in_array($node, array_column($nodes, 'node'), true)) {
+                        foreach ($inventory->snapshot('proxmox')['guests'] ?? [] as $row) {
+                            if ((string) $row['node'] === $node && empty($row['template'])) {
+                                $guests[(string) $row['id']] = $row;
+                            }
+                        }
+                        if (!isset($guests[$guest])) {
+                            $guest = '';
+                        }
+                        if ($guest !== '') {
+                            $fields = ['dns_ip' => ['label' => 'pb_dns_ip', 'type' => 'text', 'required' => true, 'default' => '']];
+                            $guestHint = $engine->guestIpHint($node, $guest, (string) $guests[$guest]['type']);
+                            $values = ['guest' => $guest, 'dns_ip' => (string) $guestHint];
                         }
                     }
                     if ($template === 'website-dns' && $registry->get('ispconfig')) {
@@ -66,6 +85,12 @@ final class PlaybooksController
                     }
                     if (in_array($dns, $engine->dnsChoices(), true)) {
                         $zones = $engine->zones($dns);
+                        if ($guest !== '' && isset($guests[$guest])) {
+                            $suggestions = PlaybookEngine::dnsSuggestions($zones, (string) $guests[$guest]['name']);
+                            if ($suggestions !== []) {
+                                $values['domain'] = $suggestions[0]['domain'];
+                            }
+                        }
                     }
                 }
             }

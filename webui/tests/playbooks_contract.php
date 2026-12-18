@@ -18,6 +18,8 @@ $spy=new class implements TransportInterface {
    $data=['code'=>'ok','response'=>$value];
    if($op==='server_get_all'&&$this->failed)$data=['code'=>'remote_fault','response'=>false];
   }elseif($path==='/pve/version')$data=['data'=>['version'=>'fixture']];
+  elseif($path==='/pve/nodes')$data=['data'=>[['node'=>'node-a']]];
+  elseif($path==='/pve/cluster/resources')$data=['data'=>[['type'=>'lxc','vmid'=>100,'name'=>'web01','node'=>'node-a','status'=>'running'],['type'=>'qemu','vmid'=>101,'name'=>'tpl','node'=>'node-a','status'=>'stopped','template'=>1]]];
   elseif(str_contains($path,'/tasks/'))$data=['data'=>['id'=>'9033','status'=>'stopped','exitstatus'=>'OK']];
   elseif(str_starts_with($path,'/cert/'))$data=['certificates'=>[]];
   else throw new RuntimeException('Unexpected fixture path');
@@ -46,10 +48,11 @@ foreach($databases as $database){
  pbCheck(isset($loader->routes(new ProviderRegistry(['providers'=>[]]),$auth,$database)['playbooks']),'enabled module can explain missing providers');
  $engine=new PlaybookEngine($registry,$inventory,$database);
  $catalog=$engine->catalog();
- pbCheck(count($catalog)===3,'three declarative templates');
+ pbCheck(count($catalog)===4,'four declarative templates');
  pbCheck(($catalog[0]['id']??'')==='lxc-dns'&&$catalog[0]['available'],'lxc-dns available with providers');
  pbCheck(($catalog[1]['id']??'')==='website-dns'&&$catalog[1]['available'],'website-dns available with ispconfig');
  pbCheck(($catalog[2]['id']??'')==='dns-cert'&&$catalog[2]['available'],'dns-cert available with letsencrypt');
+ pbCheck(($catalog[3]['id']??'')==='guest-dns-handoff'&&$catalog[3]['available']&&$catalog[3]['needs_guest']&&$catalog[3]['needs_node']&&$catalog[3]['needs_dns'],'guest-dns-handoff available with proxmox + dns');
  pbReject(fn()=>$engine->preflight('',false),'pb_choose_dns');
  $empty=new PlaybookEngine(new ProviderRegistry(['providers'=>[]]),$inventory,$database);
  pbCheck(!$empty->preflight('ispconfig',false)['proxmox']['ok'],'required providers absent blocks');
@@ -79,6 +82,23 @@ foreach($databases as $database){
  pbCheck($marks[0]['state']==='done'&&$marks[1]['state']==='failed'&&$marks[2]['state']==='aborted','partial failure timeline');
  pbCheck(($partial['results']['lxc_task']??'')==='kept','prior step result retained');
  $row=$database->getConnection()->query("SELECT target FROM webui_activity WHERE action='playbook_step_accepted'")->fetchAll();pbCheck(!str_contains(json_encode($row),'secret'),'audit metadata only');
+ // C5: guest DNS handoff (Proxmox guest -> DNS A on ISPConfig/OVH) reuses dnsPlan/createDns
+ pbReject(fn()=>$engine->prepare('guest-dns-handoff','node-a','ispconfig','9','web01.example.test',false,['guest'=>'999','dns_ip'=>'192.0.2.55']),'pb_guest_invalid');
+ pbReject(fn()=>$engine->prepare('guest-dns-handoff','node-a','ispconfig','9','web01.example.test',false,['guest'=>'101','dns_ip'=>'192.0.2.55']),'pb_guest_invalid');
+ pbReject(fn()=>$engine->prepare('guest-dns-handoff','node-a','ispconfig','9','web01.example.test',false,['guest'=>'100','dns_ip'=>'not-an-ip']),'pb_static_ip');
+ pbReject(fn()=>$engine->prepare('guest-dns-handoff','node-a','ispconfig','9','web01.other.test',false,['guest'=>'100','dns_ip'=>'192.0.2.55']),'pb_zone_invalid');
+ $hplan=$engine->prepare('guest-dns-handoff','node-a','ispconfig','9','web01.example.test',false,['guest'=>'100','dns_ip'=>'192.0.2.55']);
+ pbCheck($hplan['template']==='guest-dns-handoff'&&$hplan['guest']['name']==='web01'&&$hplan['dns']['domain']==='web01.example.test','handoff plan');
+ $hid=$engine->start($auth,$hplan);$hrun=$engine->get($auth,$hid);
+ $hline=$engine->stepTimeline($hrun);pbCheck(count($hline)===2&&$hline[0]['id']==='handoff_verify','handoff timeline without optional cert');
+ $hw=$spy->writes;$engine->execute($auth,$hid,(int)$hrun['revision']);pbCheck($spy->writes===$hw,'handoff verify step is read-only');
+ $hrun=$engine->get($auth,$hid);pbCheck($hrun['state']==='ready'&&(int)$hrun['step']===1,'handoff verify advances');
+ $engine->execute($auth,$hid,(int)$hrun['revision']);pbCheck($spy->writes===$hw+1&&$engine->get($auth,$hid)['state']==='completed','handoff dns exactly one write');
+ $sug=PlaybookEngine::dnsSuggestions(['1'=>['origin'=>'example.test'],'2'=>['origin'=>'sub.example.test']],'web01');
+ pbCheck(count($sug)===2&&$sug[0]['origin']==='sub.example.test'&&$sug[0]['domain']==='web01.sub.example.test','dns suggestions longest zone first');
+ $sug=PlaybookEngine::dnsSuggestions(['1'=>['origin'=>'example.test'],'2'=>['origin'=>'other.test']],'app.example.test');
+ pbCheck($sug[0]['zone']==='1'&&$sug[0]['exact']&&$sug[0]['domain']==='app.example.test'&&PlaybookEngine::dnsSuggestions(['1'=>['origin'=>'example.test']],'bad name!')===[],'dns suggestions exact + invalid');
+ pbCheck(PlaybookEngine::guestIp(['net0'=>'name=eth0,bridge=vmbr0,ip=192.0.2.10/24,gw=192.0.2.1'],'lxc')==='192.0.2.10'&&PlaybookEngine::guestIp(['net0'=>'name=eth0,ip=dhcp'],'lxc')===null&&PlaybookEngine::guestIp(['ipconfig0'=>'ip=198.51.100.7/24,gw=198.51.100.1'],'qemu')==='198.51.100.7','guest ip hint parsing');
  echo 'Playbook gates, ownership, replay and portable state passed: '.$database->getDriverType()."\n";
 }
 pbCheck(ProxmoxTasks::valid('node-a','UPID:node-a:0001:0002:0003:qmstart:9010:root@pam!api:'),'token UPID');

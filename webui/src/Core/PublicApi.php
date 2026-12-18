@@ -65,7 +65,13 @@ final class PublicApi
         try {
             match ($resource) {
                 'health' => self::health($method, $auth, $database, $project),
+                'capabilities' => self::capabilities($method),
                 'providers' => self::providers($method, $auth, $apiToken, $config),
+                'connections' => self::connections($method, $auth, $apiToken, $config, $database, $id, $sessionCsrfOk),
+                'actions' => self::actions($method, $auth, $apiToken, $config, $database, $state, $parts, $sessionCsrfOk),
+                'problems' => self::problems($method, $auth, $apiToken, $config, $database, $state),
+                'devices' => self::devices($method, $auth, $apiToken, $database, $id, $sessionCsrfOk),
+                'stream' => self::stream($method, $auth, $apiToken, $database),
                 'inventory' => self::inventory($method, $auth, $apiToken, $config, $state),
                 'alerts' => self::alerts($method, $auth, $apiToken, $config, $database, $state),
                 'activity' => self::activity($method, $auth, $apiToken, $database),
@@ -95,19 +101,290 @@ final class PublicApi
             // Session: map scopes to existing permissions.
             $ok = match ($scope) {
                 'read' => $auth->allows('view') || $auth->allows('analytics'),
+                'sync' => $auth->allows('configure'),
                 'operate' => $auth->allows('operate'),
                 'admin' => $auth->allows('users') || $auth->allows('configure'),
                 default => false,
             };
             if (!$ok) {
-                JsonApi::fail('action_forbidden', 403);
+                JsonApi::fail($scope === 'sync' ? 'sync_scope_required' : 'action_forbidden', 403);
             }
             return;
         }
         $scopes = $apiToken['scopes'] ?? [];
         if (!in_array($scope, $scopes, true) && !in_array('admin', $scopes, true)) {
-            JsonApi::fail('action_forbidden', 403);
+            JsonApi::fail($scope === 'sync' ? 'sync_scope_required' : 'action_forbidden', 403);
         }
+    }
+
+    private static function capabilities(string $method): never
+    {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        JsonApi::ok([
+            'api' => 'smf-webui',
+            'version' => 'v1',
+            'webui_version' => WebUiVersion::VERSION,
+            'sdk_version' => SdkVersion::VERSION,
+            'connections.sync' => ConnectionSyncService::VERSION,
+            'operate' => 'v1.1',
+            'push' => PushOutbox::enabled() ? 'fcm_v1' : 'outbox_only',
+            'stream' => LiveStream::enabled() ? 'sse' : false,
+            'features' => ConnectionSyncService::capabilities() + [
+                'operate' => PublicApiOperate::capabilities(),
+                'push' => [
+                    'devices' => true,
+                    'fcm_enabled' => PushOutbox::enabled(),
+                    'quiet_hours' => true,
+                ],
+                'notifications' => [
+                    'channels' => ['inbox', 'push', 'email', 'webhook'],
+                    'digest' => true,
+                    'mail_enabled' => MailDelivery::enabled(),
+                    'mail_flag' => 'SMF_WEBUI_MAIL_ENABLED',
+                ],
+                'stream' => [
+                    'sse' => LiveStream::enabled(),
+                    'channels' => ['notifications', 'provider.health'],
+                    'flag' => 'SMF_WEBUI_SSE',
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * POST v1/actions/{proxmox|docker}/{target}/{action}
+     * @param array<string,mixed>|null $apiToken
+     * @param list<string> $parts
+     */
+    private static function actions(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        ConfigManager $config,
+        DatabaseManager $database,
+        string $state,
+        array $parts,
+        bool $sessionCsrfOk
+    ): never {
+        if ($method !== 'POST') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'operate');
+        $provider = $parts[1] ?? '';
+        $target = $parts[2] ?? '';
+        $action = $parts[3] ?? '';
+        if ($provider === 'proxmox' && $target !== '' && $action !== '') {
+            JsonApi::ok(PublicApiOperate::runProxmox(
+                $target,
+                $action,
+                $auth,
+                $apiToken,
+                $config,
+                $database,
+                $state,
+                $sessionCsrfOk
+            ));
+        }
+        if ($provider === 'docker' && $target !== '' && $action !== '') {
+            JsonApi::ok(PublicApiOperate::runDocker(
+                $target,
+                $action,
+                $auth,
+                $apiToken,
+                $config,
+                $database,
+                $state,
+                $sessionCsrfOk
+            ));
+        }
+        JsonApi::fail('api_not_found', 404, 'Unknown operate action path.');
+    }
+
+    /** @param array<string,mixed>|null $apiToken */
+    private static function problems(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        ConfigManager $config,
+        DatabaseManager $database,
+        string $state
+    ): never {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'read');
+        [$registry] = $config->registry();
+        $revision = hash('sha256', $config->contents());
+        ReadCache::configure($state, $revision);
+        $inventory = new Inventory($registry, $revision);
+        $refresh = isset($_GET['refresh']) && $_GET['refresh'] !== '0' && $_GET['refresh'] !== '';
+        JsonApi::ok([
+            'revision' => $revision,
+            'problems' => PublicApiOperate::problems($registry, $inventory, $database, $auth, $refresh),
+        ]);
+    }
+
+    /**
+     * B2: GET/POST/DELETE v1/devices — own push devices (no full token in responses).
+     * @param array<string,mixed>|null $apiToken
+     */
+    private static function devices(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        DatabaseManager $database,
+        ?string $id,
+        bool $sessionCsrfOk
+    ): never {
+        self::requireScope($auth, $apiToken, 'read');
+        $store = new DeviceStore($database);
+        if ($method === 'GET' && ($id === null || $id === '')) {
+            JsonApi::ok([
+                'devices' => $store->listForUser($auth->username()),
+                'fcm_enabled' => PushOutbox::enabled(),
+            ]);
+        }
+        if ($method === 'POST' && ($id === null || $id === '')) {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            $platform = is_string($input['platform'] ?? null) ? $input['platform'] : 'unknown';
+            $token = is_string($input['token'] ?? null) ? $input['token'] : (is_string($input['push_token'] ?? null) ? $input['push_token'] : '');
+            $label = is_string($input['label'] ?? null) ? $input['label'] : '';
+            $enabled = array_key_exists('push_enabled', $input) ? (bool) $input['push_enabled'] : true;
+            $row = $store->register($auth->username(), $platform, $token, $label, $enabled);
+            EventBus::emit($database, 'devices.register', $auth->username(), 'webui', $row['id'], [
+                'platform' => $row['platform'],
+                'push_enabled' => $row['push_enabled'],
+                'token_hint' => $row['token_hint'],
+            ]);
+            $database->record($auth->username(), 'webui', 'device_register', $row['id'], true, [
+                'platform' => $row['platform'],
+                'token_hint' => $row['token_hint'],
+            ]);
+            JsonApi::ok($row);
+        }
+        if ($method === 'DELETE' && is_string($id) && $id !== '') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            if (!$store->delete($auth->username(), $id)) {
+                JsonApi::fail('device_not_found', 404, 'Device not found.');
+            }
+            EventBus::emit($database, 'devices.delete', $auth->username(), 'webui', $id, []);
+            $database->record($auth->username(), 'webui', 'device_delete', $id, true, null);
+            JsonApi::ok(['deleted' => true, 'id' => $id]);
+        }
+        if ($method === 'PATCH' && is_string($id) && $id !== '') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            if (!array_key_exists('push_enabled', $input)) {
+                JsonApi::fail('request_failed', 400, 'push_enabled required.');
+            }
+            if (!$store->setEnabled($auth->username(), $id, (bool) $input['push_enabled'])) {
+                JsonApi::fail('device_not_found', 404, 'Device not found.');
+            }
+            JsonApi::ok($store->getOwned($auth->username(), $id));
+        }
+        JsonApi::fail('method_unavailable', 405);
+    }
+
+    /** B4: optional SSE stream. @param array<string,mixed>|null $apiToken */
+    private static function stream(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        DatabaseManager $database
+    ): never {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'read');
+        $channels = LiveStream::parseChannels(is_string($_GET['channels'] ?? null) ? $_GET['channels'] : null);
+        LiveStream::stream($database, $auth, $channels);
+    }
+
+    /**
+     * CS1: connections/bundle | connections/devices | connections/unwrap
+     * @param array<string,mixed>|null $apiToken
+     */
+    private static function connections(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        ConfigManager $config,
+        DatabaseManager $database,
+        ?string $action,
+        bool $sessionCsrfOk
+    ): never {
+        self::requireScope($auth, $apiToken, 'sync');
+        $service = new ConnectionSyncService($config, $database);
+        $action = $action ?? '';
+
+        if ($action === 'bundle' && $method === 'GET') {
+            $deviceId = is_string($_GET['device_id'] ?? null) ? trim($_GET['device_id']) : '';
+            $headerDevice = $_SERVER['HTTP_X_SMF_DEVICE_ID'] ?? '';
+            if ($deviceId === '' && is_string($headerDevice)) {
+                $deviceId = trim($headerDevice);
+            }
+            $since = is_string($_GET['since_revision'] ?? null) ? trim($_GET['since_revision']) : '';
+            $enabledOnly = isset($_GET['enabled_only']) && $_GET['enabled_only'] !== '0' && $_GET['enabled_only'] !== '';
+            $omitAuth = isset($_GET['auth_omitted']) && $_GET['auth_omitted'] !== '0' && $_GET['auth_omitted'] !== '';
+            $wantPlaintext = isset($_GET['plaintext']) && ($_GET['plaintext'] === '1' || $_GET['plaintext'] === 'true');
+            JsonApi::ok($service->buildBundle(
+                $auth->username(),
+                $deviceId !== '' ? $deviceId : null,
+                $since !== '' ? $since : null,
+                $enabledOnly,
+                $omitAuth,
+                $wantPlaintext
+            ));
+        }
+
+        if ($action === 'devices' && $method === 'POST') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            $deviceId = is_string($input['device_id'] ?? null) ? $input['device_id'] : '';
+            $platform = is_string($input['platform'] ?? null) ? $input['platform'] : 'unknown';
+            $publicKey = is_string($input['public_key'] ?? null) ? $input['public_key'] : '';
+            $store = new SyncDeviceStore($database);
+            $row = $store->register($auth->username(), $deviceId, $platform, $publicKey);
+            EventBus::emit($database, 'connections.sync.device.register', $auth->username(), 'webui', $row['device_id'], [
+                'platform' => $row['platform'],
+                'algorithm' => $row['algorithm'],
+            ]);
+            $database->record($auth->username(), 'webui', 'connections.sync.device.register', $row['device_id'], true, [
+                'platform' => $row['platform'],
+            ]);
+            JsonApi::ok([
+                'device_id' => $row['device_id'],
+                'platform' => $row['platform'],
+                'algorithm' => $row['algorithm'],
+                'created_at' => $row['created_at'],
+                'updated_at' => $row['updated_at'],
+            ]);
+        }
+
+        if ($action === 'unwrap' && $method === 'POST') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            $keys = is_array($input['runtime_keys'] ?? null) ? $input['runtime_keys'] : [];
+            $keys = array_values(array_filter($keys, static fn ($k) => is_string($k) && $k !== ''));
+            $wantPlaintext = ($input['plaintext'] ?? false) === true || ($input['plaintext'] ?? '') === '1';
+            $deviceId = is_string($input['device_id'] ?? null) ? $input['device_id'] : null;
+            JsonApi::ok($service->unwrap($auth->username(), $keys, $wantPlaintext, $deviceId));
+        }
+
+        JsonApi::fail('api_not_found', 404, 'Unknown connections action.');
     }
 
     private static function health(string $method, Auth $auth, DatabaseManager $database, string $project): never

@@ -46,6 +46,20 @@ final class PlaybookCatalog
                 ['id' => 'cert_inventory', 'label' => 'pb_step_2'],
             ],
         ],
+        'guest-dns-handoff' => [
+            'title' => 'pb_template_guest_dns_handoff',
+            'help' => 'pb_template_guest_dns_handoff_help',
+            'required' => ['proxmox'],
+            'needs_dns' => true,
+            'needs_node' => true,
+            'needs_guest' => true,
+            'cert_optional' => true,
+            'steps' => [
+                ['id' => 'handoff_verify', 'label' => 'pb_step_handoff_verify'],
+                ['id' => 'dns_a', 'label' => 'pb_step_1'],
+                ['id' => 'cert_inventory', 'label' => 'pb_step_2', 'optional' => true],
+            ],
+        ],
     ];
 
     public static function definition(string $id): ?array
@@ -79,6 +93,7 @@ final class PlaybookCatalog
                 'missing' => array_values(array_unique($missing)),
                 'needs_dns' => $definition['needs_dns'],
                 'needs_node' => $definition['needs_node'],
+                'needs_guest' => (bool) ($definition['needs_guest'] ?? false),
             ];
         }
         return $rows;

@@ -9,7 +9,7 @@
 <body>
 <nav class="sidebar">
 <div class="sidebar-header">
-<h2>SMF 4.0.0</h2>
+<h2>SMF · Next</h2>
 </div>
 <div class="sidebar-nav">
 <ul>
@@ -248,6 +248,10 @@ python -m unittest discover -s webui/browser_tests -v</code>
 <p>Open Game Panel and Let&#x27;s Encrypt use <code>ProviderHome</code>: metric tiles, lists and a Raw API link. OGP shows agents and game servers with a detail page (lifecycle start/stop/restart/update/delete with Confirm). Let&#x27;s Encrypt shows an expiry calendar (≤7/14/30 days) and guided renew/archive/delete; protocol notes for certbot/ssh/sentry. Writes go to the audit trail without secrets and clear the ReadCache. Disabled providers keep the same CTA as other modules.</p>
 <section class="section" id="ogp-le-4511"><h3>WebUI 4.5.11 – OGP detail &amp; LE calendar</h3>
 <p>SDK parity for OGP RPC (agents, game servers, users, LiteFM, addons, RCON, workshop). No pseudo-features without a typed method.</p></section>
+<section class="section" id="le-c2-527"><h3>WebUI 5.2.7 – Let’s Encrypt expiry UX (C2)</h3>
+<p>Protocol comparison as a card grid, expiry calendar with level filter, filterable archive list, deep-link <code>?focus=</code> from alerts, expiry warnings into the notification center (<code>certificate.expiry</code> / <code>.critical</code>, 24h dedupe). Renew/archive/delete still require confirm + CSRF.</p></section>
+<section class="section" id="ogp-c1-526"><h3>WebUI 5.2.6 – OGP workspace depth (C1)</h3>
+<p>Detail page with status badge (running/stopped/offline/unknown), state-aware lifecycle buttons, LiteFM logs (<code>listFiles</code>/<code>getFile</code>), instance switcher and raw API link. Overview table with confirm links for start/stop/restart. Typed SDK methods only.</p></section>
 <section class="section" id="ogp-le-4711"><h3>WebUI 4.7.11 – OGP/LE follow-up (W2.11)</h3>
 <p>OGP detail keeps lifecycle start/stop/restart/update (confirm, CSRF, read-only) and instance query on every link; Raw API stays available. No log view without an SDK method.</p>
 <p>Let’s Encrypt: expiry calendar with ≤7/14/30 bands, guided renew/archive/delete, optional archive list via <code>listArchivedCertificates</code>. Home protocol compare explains <code>certbot</code> (local), <code>ssh</code> (remote Certbot) and <code>sentry</code> (HTTP API); the active protocol comes from provider config. Absolute paths; Windows drive letters noted in help.</p>

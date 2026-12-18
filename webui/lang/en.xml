@@ -91,6 +91,10 @@
   <images>Images</images>
   <volumes>Volumes</volumes>
   <networks>Networks</networks>
+  <container_cross_link_help>Both container providers are enabled — jump to the matching resource view:</container_cross_link_help>
+  <container_cross_link_docker>Docker workspace</container_cross_link_docker>
+  <container_cross_link_portainer>Portainer workspace</container_cross_link_portainer>
+  <portainer_assets_read_help>Images/volumes/networks for the selected Portainer environment (read-only). Destructive actions stay in the Docker module with confirm.</portainer_assets_read_help>
   <paused>Paused</paused>
   <pause>Pause</pause>
   <unpause>Unpause</unpause>
@@ -464,7 +468,43 @@
   <api_token_name>Name</api_token_name>
   <api_token_prefix>Prefix</api_token_prefix>
   <api_token_scopes>Scopes</api_token_scopes>
+  <api_token_scope_sync>sync — synchronise connection data from the WebUI (secrets encrypted)</api_token_scope_sync>
+  <api_token_scope_sync_help>Scope sync enables Connection Sync (CS1). Scope read never returns auth plaintext.</api_token_scope_sync_help>
   <api_token_create>Create token</api_token_create>
+  <sync_scope_required>API token requires the sync scope.</sync_scope_required>
+  <sync_device_required>Device not registered — POST connections/devices first.</sync_device_required>
+  <sync_revision_unchanged>Bundle revision unchanged.</sync_revision_unchanged>
+  <sync_plaintext_forbidden>Plaintext sync is disabled (SMF_WEBUI_SYNC_ALLOW_PLAINTEXT).</sync_plaintext_forbidden>
+  <sync_provider_disabled>Provider instance is disabled or filtered.</sync_provider_disabled>
+  <sync_device_invalid>Device id, platform or public key is invalid.</sync_device_invalid>
+  <sync_device_forbidden>Device belongs to another user.</sync_device_forbidden>
+  <sync_crypto_unavailable>libsodium sealed-box is unavailable.</sync_crypto_unavailable>
+  <idempotency_required>Idempotency-Key header is required for operate actions.</idempotency_required>
+  <idempotency_conflict>Idempotency-Key was already used for a different action.</idempotency_conflict>
+  <rate_limited>Too many operate requests — please wait briefly.</rate_limited>
+  <resource_target_invalid>Target resource is invalid or was not found.</resource_target_invalid>
+  <action_state_unavailable>Action is not available for the current resource state.</action_state_unavailable>
+  <provider_error>Provider action failed.</provider_error>
+  <device_invalid>Invalid device details (platform or push token).</device_invalid>
+  <device_not_found>Device not found.</device_not_found>
+  <device_deleted_notice>Device removed.</device_deleted_notice>
+  <device_push_enabled_notice>Push enabled for this device.</device_push_enabled_notice>
+  <device_push_disabled_notice>Push disabled for this device.</device_push_disabled_notice>
+  <push_devices_title>Mobile devices (push)</push_devices_title>
+  <push_devices_help>Registered clients for push notifications. Per-device opt-in; quiet hours from settings are respected. FCM secrets live only in server env (SMF_WEBUI_FCM_*).</push_devices_help>
+  <push_devices_quiet_hint>During quiet hours pushes are delayed, not discarded.</push_devices_quiet_hint>
+  <push_fcm_disabled_hint>FCM delivery is disabled (SMF_WEBUI_FCM_ENABLED≠1) — the outbox still collects.</push_fcm_disabled_hint>
+  <push_devices_empty>No push devices registered. Clients register via POST api/v1/devices.</push_devices_empty>
+  <push_device_label>Device</push_device_label>
+  <push_device_platform>Platform</push_device_platform>
+  <push_device_token>Token</push_device_token>
+  <push_device_optin>Push on</push_device_optin>
+  <push_device_confirm_optin>Save opt-in</push_device_confirm_optin>
+  <push_device_confirm_delete>Confirm device removal</push_device_confirm_delete>
+  <push_device_delete>Remove</push_device_delete>
+  <sse_enabled_hint>Live SSE feed is on (SMF_WEBUI_SSE=1): GET api/v1/stream.</sse_enabled_hint>
+  <sse_disabled_hint>Live SSE feed is off — clients keep polling (set SMF_WEBUI_SSE=1 to enable).</sse_disabled_hint>
+  <sse_disabled>SSE stream is disabled.</sse_disabled>
   <api_token_revoke>Revoke</api_token_revoke>
   <api_token_confirm_create>Create the token and show the plaintext once.</api_token_confirm_create>
   <api_token_confirm_revoke>Revoke this token permanently.</api_token_confirm_revoke>
@@ -1031,6 +1071,10 @@
   <dashboard_issues_pending>Connections are still being checked. Complete status is not available yet.</dashboard_issues_pending>
   <dashboard_issues_unavailable>The current check is incomplete. Open the provider for more information.</dashboard_issues_unavailable>
   <dashboard_provider_stale>Refresh failed · showing previously loaded history</dashboard_provider_stale>
+  <dashboard_provider_stale_age>Refresh failed · cache about {seconds}s old</dashboard_provider_stale_age>
+  <dashboard_cache_hit>Cache hit · {seconds}s</dashboard_cache_hit>
+  <dashboard_cache_fresh>Freshly loaded</dashboard_cache_fresh>
+  <dashboard_cache_ratio>ReadCache hit rate {ratio}% ({hits}/{misses} hits/misses)</dashboard_cache_ratio>
   <dashboard_provider_timeout>Timed out · last loaded history remains visible</dashboard_provider_timeout>
   <dashboard_provider_threshold>At least one configured threshold has been exceeded.</dashboard_provider_threshold>
   <dashboard_refresh_active>Automatic · every {seconds} s</dashboard_refresh_active>
@@ -1083,7 +1127,7 @@
   <display_name>Display name</display_name>
   <instance>Instance</instance>
   <fleet_title>Fleet</fleet_title>
-  <fleet_description>Compare all provider instances: status, last probe, tags. Bulk probe only tests connectivity (no start/stop actions).</fleet_description>
+  <fleet_description>Compare all provider instances: status, last probe, tags. Bulk probe only tests connectivity; start/stop is available only through the separate, double-confirmed bulk action.</fleet_description>
   <fleet_all_types>All types</fleet_all_types>
   <fleet_all_tags>All tags</fleet_all_tags>
   <fleet_tag>Tag</fleet_tag>
@@ -1251,6 +1295,7 @@
   <notification_analytics_kpi>Analytics KPI threshold</notification_analytics_kpi>
   <notification_webhook_test>Webhook test fired</notification_webhook_test>
   <notification_provider_health>Provider connection failed</notification_provider_health>
+  <notification_certificate_expiry>Certificate expiring soon</notification_certificate_expiry>
   <notification_not_found>Notification not found</notification_not_found>
   <auth_features_title>Sign-in &amp; identity</auth_features_title>
   <auth_features_help>TOTP and OIDC are off by default. Local users remain the air-gapped fallback.</auth_features_help>
@@ -1295,4 +1340,39 @@
   <oidc_state_invalid>OIDC state invalid or expired.</oidc_state_invalid>
   <oidc_user_unknown>No local account for this SSO user.</oidc_user_unknown>
   <oidc_user_disabled>Local account for SSO is disabled.</oidc_user_disabled>
+  <fleet_operate_title>Bulk start/stop</fleet_operate_title>
+  <fleet_operate_help>Optional: start or stop Proxmox guests and Docker containers of selected instances. A fresh connection probe and inventory read come first; only instances whose probe succeeds contribute targets. Two steps: review the draft, then confirm. Every action is written to the audit log.</fleet_operate_help>
+  <fleet_operate_instances>Instances with a successful probe</fleet_operate_instances>
+  <fleet_operate_start>Start all stopped guests/containers</fleet_operate_start>
+  <fleet_operate_stop>Stop all running guests/containers</fleet_operate_stop>
+  <fleet_operate_review_hint>The draft re-checks the selection (connection + inventory) and starts nothing.</fleet_operate_review_hint>
+  <fleet_operate_execute>Run bulk action</fleet_operate_execute>
+  <fleet_operate_done>Bulk action finished. Result per target:</fleet_operate_done>
+  <fleet_operate_accepted>Accepted by provider</fleet_operate_accepted>
+  <fleet_operate_failed>Failed – check inventory</fleet_operate_failed>
+  <fleet_operate_skipped>State no longer matches – skipped</fleet_operate_skipped>
+  <fleet_operate_skipped_instances>Skipped (probe or inventory failed): {instances}</fleet_operate_skipped_instances>
+  <fleet_operate_no_targets>No matching targets: all guests/containers are already in the target state or the probe failed.</fleet_operate_no_targets>
+  <fleet_operate_none_eligible>No Proxmox/Docker instance with a successful last probe. Run "Probe selected" first.</fleet_operate_none_eligible>
+  <fleet_operate_invalid>Invalid selection for the bulk action (enabled Proxmox/Docker instances only, max. 20).</fleet_operate_invalid>
+  <fleet_operate_limit>Too many targets (max. 50). Select fewer instances or filter by tag.</fleet_operate_limit>
+  <notifications_channels_title>Channels</notifications_channels_title>
+  <notifications_channels_help>The inbox is always on. Push applies immediately to registered devices. E-mail and webhook relay are delivered with the daily digest (enable the digest).</notifications_channels_help>
+  <notifications_channel_push>Push (devices)</notifications_channel_push>
+  <notifications_channel_email>E-mail (digest, needs a profile address and SMF_WEBUI_MAIL_*)</notifications_channel_email>
+  <notifications_channel_webhook>Webhook relay (digest event notification.digest)</notifications_channel_webhook>
+  <notifications_digest>Create a daily digest as one inbox notification</notifications_digest>
+  <notifications_digest_time>Digest time (quiet-hours time zone)</notifications_digest_time>
+  <notifications_digest_help>The event worker summarises unread, non-muted notifications since the last digest. It is deferred during quiet hours.</notifications_digest_help>
+  <notification_digest>Daily digest: unread notifications</notification_digest>
+  <notification_digest_mail_intro>There are {count} unread notifications since the last digest:</notification_digest_mail_intro>
+  <notification_digest_mail_footer>Details in the SMF WebUI under notifications. Change channels in Settings.</notification_digest_mail_footer>
+  <palette_actions>Actions</palette_actions>
+  <palette_action_badge>Action</palette_action_badge>
+  <palette_action_confirm_hint>Opens the confirmation page – nothing is executed directly.</palette_action_confirm_hint>
+  <palette_action_fleet_probe>Fleet: probe connections</palette_action_fleet_probe>
+  <palette_action_fleet_operate>Fleet: bulk start/stop</palette_action_fleet_operate>
+  <palette_action_cache_clear>Clear read cache</palette_action_cache_clear>
+  <palette_action_start>Start {name}</palette_action_start>
+  <palette_action_shutdown>Shut down {name}</palette_action_shutdown>
 </translations>

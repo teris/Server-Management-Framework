@@ -98,9 +98,25 @@ final class WorkspaceController
                     $inventory->metadata('portainer', $environment);
                     $containers = $inventory->containers($environment, $runtimeKey);
                     $stacks = $inventory->stacks($environment);
+                    if (in_array($view, ['images', 'volumes', 'networks'], true) || $view === '' || $view === 'overview') {
+                        $assets = DockerResources::portainerInventory($registry, $instanceId, $environment, ($_GET['refresh'] ?? '') === '1');
+                        $dockerImages = $assets['images'] ?? [];
+                        $dockerVolumes = $assets['volumes'] ?? [];
+                        $dockerNetworks = $assets['networks'] ?? [];
+                        $snapshot['image_count'] = (int) ($assets['image_count'] ?? 0);
+                        $snapshot['volume_count'] = (int) ($assets['volume_count'] ?? 0);
+                        $snapshot['network_count'] = (int) ($assets['network_count'] ?? 0);
+                    }
                 } catch (\Throwable $exception) {
                     $error = View::error($exception);
                 }
+            }
+        }
+        $crossLinkPeer = null;
+        if (in_array($providerId, ['docker', 'portainer'], true)) {
+            $peer = $providerId === 'docker' ? 'portainer' : 'docker';
+            if ($registry->get($peer) !== null) {
+                $crossLinkPeer = $peer;
             }
         }
         if ($view === 'detail') {

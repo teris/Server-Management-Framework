@@ -16,7 +16,7 @@
 <li><a href="../en/notifications.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10</p></header>
+<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10 · 5.3.4 – D3</p></header>
 
 <section class="section" id="model">
 <h2>Modell</h2>
@@ -41,9 +41,24 @@
 </ul>
 </section>
 
+<section class="section" id="channels-534">
+<h2>WebUI 5.3.4 – Kanäle &amp; Tages-Digest (D3)</h2>
+<p>Pro Benutzer in den UI-Einstellungen (UiState-Preferences, <strong>kein Schema-Bump</strong>, Schema bleibt 14). Mute je Typ und Ruhezeiten gelten unverändert.</p>
+<table><thead><tr><th>Kanal / Preference</th><th>Standard</th><th>Zustellung</th></tr></thead><tbody>
+<tr><td>Inbox</td><td>immer an</td><td>sofort</td></tr>
+<tr><td><code>notifications_push</code></td><td>an</td><td>sofort an registrierte Geräte (<code>PushOutbox</code>; FCM nur mit <code>SMF_WEBUI_FCM_*</code>)</td></tr>
+<tr><td><code>notifications_email</code></td><td>aus</td><td>mit dem Digest, an die Profil-Adresse; nur bei <code>SMF_WEBUI_MAIL_ENABLED=1</code> und gültigem <code>SMF_WEBUI_MAIL_FROM</code></td></tr>
+<tr><td><code>notifications_webhook</code></td><td>aus</td><td>mit dem Digest als Event <code>notification.digest</code> an aktive Webhook-Endpunkte</td></tr>
+<tr><td><code>notifications_digest</code> / <code>notifications_digest_time</code></td><td>aus / <code>08:00</code></td><td>einmal pro lokalem Tag (Zeitzone der Ruhezeiten); während Ruhezeiten verschoben</td></tr>
+</tbody></table>
+<p><strong>Digest-Tick:</strong> <code>webui/bin/event-worker.php</code> ruft <code>NotificationDigest::tick</code> auf. Für jeden Benutzer mit aktiviertem Digest werden ungelesene, nicht stummgeschaltete Meldungen seit dem letzten Digest nach Typ gezählt und als <em>eine</em> Inbox-Meldung (<code>notification.digest</code>, Audience = Benutzer) abgelegt; ohne neue Meldungen entsteht nichts. Letzter Lauf: Setting <code>notification_digest:USERNAME</code>. Optional folgen eine Mail (<code>MailDelivery</code>, PHP <code>mail()</code> mit sendmail/SMTP aus der php.ini) und das Webhook-Event.</p>
+<p><strong>Umgebung (optional, keine Secrets im Repo):</strong> <code>SMF_WEBUI_MAIL_ENABLED</code>, <code>SMF_WEBUI_MAIL_FROM</code>, <code>SMF_WEBUI_MAIL_SUBJECT_PREFIX</code> (siehe <code>config/webui.env.example</code>).</p>
+<p><strong>API:</strong> <code>GET api/v1/notifications</code> und <code>?route=notifications</code> liefern zusätzlich <code>channels</code> (<code>inbox</code>, <code>push</code>, <code>email</code>, <code>webhook</code>, <code>digest</code> mit <code>available</code>, <code>enabled</code>, <code>delivery</code>); <code>GET api/v1/capabilities</code> nennt unter <code>features.notifications</code> die Kanäle und <code>mail_enabled</code>. Keine Tokens oder Adressen in der Antwort.</p>
+</section>
+
 <section class="section" id="n10-505">
 <h2>WebUI 5.0.5</h2>
-<p>Contract: <code>webui/tests/notifications_contract.php</code>.</p>
+<p>Contract: <code>webui/tests/notifications_contract.php</code> (ab 5.3.4 inkl. Kanäle, Digest, Mail-Seam und Env-Prüfung).</p>
 </section>
 </main>
 </body>

@@ -11,7 +11,7 @@ use RuntimeException;
  */
 final class ApiTokenStore
 {
-    public const SCOPES = ['read', 'operate', 'admin'];
+    public const SCOPES = ['read', 'sync', 'operate', 'admin'];
 
     public function __construct(private readonly DatabaseManager $database) {}
 

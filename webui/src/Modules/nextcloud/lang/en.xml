@@ -116,4 +116,25 @@
   <nc_preview_notice>Preview of up to five visible entries; not a total count of all accounts or groups.</nc_preview_notice>
   <nc_user_groups_empty>No groups were returned for this user.</nc_user_groups_empty>
   <nc_user_groups_unavailable>No group information was provided for this user.</nc_user_groups_unavailable>
+  <nc_share_hints_title>Sharing and storage hints</nc_share_hints_title>
+  <nc_share_api>Sharing API</nc_share_api>
+  <nc_share_public>Public links</nc_share_public>
+  <nc_share_public_upload>Public upload</nc_share_public_upload>
+  <nc_share_resharing>Resharing</nc_share_resharing>
+  <nc_flag_on>Enabled</nc_flag_on>
+  <nc_flag_off>Disabled</nc_flag_off>
+  <nc_share_caps_unavailable>Nextcloud did not report sharing capabilities (files_sharing) or they are not readable for this access account.</nc_share_caps_unavailable>
+  <nc_share_hint_apps>Apps marked “Sharing/Storage” affect shares, trash, versions or external storage. Disabling one may make existing shares inaccessible.</nc_share_hint_apps>
+  <nc_quota_scope_hint>Storage quotas are set per user in Nextcloud; the user detail view shows usage and utilisation. No shares are created or changed here.</nc_quota_scope_hint>
+  <nc_share_app_badge>Sharing/Storage</nc_share_app_badge>
+  <nc_share_app_title>This app affects shares or storage.</nc_share_app_title>
+  <nc_app_toggle_confirm_hint>Enable and disable always open a confirmation page with CSRF protection; execution is blocked in read-only mode.</nc_app_toggle_confirm_hint>
+  <nc_quota_hint_title>Storage hint:</nc_quota_hint_title>
+  <nc_quota_hint_ok>Utilisation {percent}% – plenty of headroom.</nc_quota_hint_ok>
+  <nc_quota_hint_warning>Utilisation {percent}% – quota nearly reached; shares and uploads may fail soon.</nc_quota_hint_warning>
+  <nc_quota_hint_critical>Utilisation {percent}% – quota almost exhausted. Raise the quota in Nextcloud or clean up data.</nc_quota_hint_critical>
+  <nc_quota_hint_unlimited>No quota limit set; storage is only limited by the system.</nc_quota_hint_unlimited>
+  <nc_quota_hint_unknown>Nextcloud did not report quota or usage.</nc_quota_hint_unknown>
+  <nc_share_hint_user>Nextcloud manages this user’s shares and group shares itself; group memberships and storage are shown here. Disabling blocks sign-in, not the data.</nc_share_hint_user>
+  <nc_share_hint_group>Group members gain access to shares made to this group. Membership changes affect shared folders. Shares themselves are managed in Nextcloud.</nc_share_hint_group>
 </translations>

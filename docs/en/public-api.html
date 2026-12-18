@@ -14,7 +14,7 @@
 <li><a href="../de/public-api.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Public API v1</h1><p>WebUI 5.0.1 – JSON for clients and automation</p></header>
+<header class="header"><h1>Public API v1</h1><p>WebUI 5.2.5 – JSON for clients and automation · <a href="connection-sync.html">Connection Sync</a> · Operate · <a href="push-sse.html">Push &amp; SSE</a></p></header>
 
 <section class="section" id="overview">
 <h2>Overview</h2>
@@ -26,8 +26,9 @@
 <h2>Authentication</h2>
 <ul>
 <li><strong>Session:</strong> Cookie <code>smf_webui</code> after login; mutating calls need CSRF (<code>X-CSRF-Token</code> or form field).</li>
-<li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token plaintext is shown only once at creation; only the hash is stored. Scopes: <code>read</code>, <code>operate</code>, <code>admin</code>.</li>
-<li><strong>UI:</strong> Profile → <em>API tokens</em> (CSRF + confirm). Plaintext once; scope <code>read</code> is enough for the monitoring companion.</li>
+<li><strong>Bearer:</strong> Header <code>Authorization: Bearer smf_…</code>. Token plaintext is shown only once at creation; only the hash is stored. Scopes: <code>read</code>, <code>sync</code>, <code>operate</code>, <code>admin</code>.</li>
+<li><strong>UI:</strong> Profile → <em>API tokens</em> (CSRF + confirm). Plaintext once; scope <code>read</code> for companion metadata; scope <code>sync</code> for Connection Sync (CS1); scope <code>operate</code> for actions.</li>
+<li><strong>Operate confirm:</strong> Mutations require header <code>Idempotency-Key</code> (24h replay); session also needs CSRF. No secrets in responses. Audit + EventBus <code>api.operate.*</code>.</li>
 </ul>
 <pre><code>POST ?route=api/v1/tokens
 Content-Type: application/json
@@ -42,7 +43,16 @@ X-CSRF-Token: …
 <thead><tr><th>Method</th><th>Path</th><th>Scope</th><th>Content</th></tr></thead>
 <tbody>
 <tr><td>GET</td><td><code>v1/health</code></td><td>optional</td><td>Minimal public; full when authenticated</td></tr>
+<tr><td>GET</td><td><code>v1/capabilities</code></td><td>optional</td><td>Feature detection including <code>connections.sync: v1</code></td></tr>
 <tr><td>GET</td><td><code>v1/providers</code></td><td>read</td><td>Types/instances without secrets</td></tr>
+<tr><td>GET</td><td><code>v1/connections/bundle</code></td><td>sync</td><td>Connection Sync bundle (see <a href="connection-sync.html">CS1</a>)</td></tr>
+<tr><td>POST</td><td><code>v1/connections/devices</code></td><td>sync</td><td>Register device with X25519 public key</td></tr>
+<tr><td>POST</td><td><code>v1/connections/unwrap</code></td><td>sync</td><td>Optional unwrap (allow-flag only)</td></tr>
+<tr><td>GET/POST/DELETE</td><td><code>v1/devices</code></td><td>read</td><td>Own push devices (B2); <code>token_hint</code> only</td></tr>
+<tr><td>GET</td><td><code>v1/stream</code></td><td>read</td><td>Optional SSE (B4, flag <code>SMF_WEBUI_SSE=1</code>)</td></tr>
+<tr><td>GET</td><td><code>v1/problems</code></td><td>read</td><td>Aggregated problem list (health ≠ healthy, issues, metric alerts)</td></tr>
+<tr><td>POST</td><td><code>v1/actions/proxmox/{guest}/start|stop|reboot</code></td><td>operate</td><td>Guest lifecycle; query <code>node</code>/<code>kind</code>/<code>instance</code>; header <code>Idempotency-Key</code> required</td></tr>
+<tr><td>POST</td><td><code>v1/actions/docker/{id}/start|stop|restart|pause|unpause</code></td><td>operate</td><td>Container lifecycle; <code>Idempotency-Key</code>; rate limit 30/min</td></tr>
 <tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Summary; <code>refresh=1</code> forces snapshot</td></tr>
 <tr><td>GET</td><td><code>v1/alerts</code></td><td>read</td><td>Metric thresholds</td></tr>
 <tr><td>GET</td><td><code>v1/activity</code></td><td>read</td><td>Activity (own or global with admin)</td></tr>
@@ -56,7 +66,7 @@ X-CSRF-Token: …
 
 <section class="section" id="schema">
 <h2>Schema</h2>
-<p>Table <code>webui_api_tokens</code> from SQL schema <strong>10</strong>. Migration is idempotent via <code>DatabaseManager</code>.</p>
+<p>Table <code>webui_api_tokens</code> from SQL schema <strong>10</strong>; <code>webui_sync_devices</code> from schema <strong>13</strong>; <code>webui_devices</code> / <code>webui_push_outbox</code> from schema <strong>14</strong>. Migration is idempotent via <code>DatabaseManager</code>.</p>
 </section>
 </main>
 </body>

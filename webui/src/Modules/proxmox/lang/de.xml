@@ -258,4 +258,25 @@
   <pve_guest_more_runtime>Weitere Laufzeitwerte</pve_guest_more_runtime>
   <pve_guest_history_empty>Für diesen Gast werden derzeit keine Zeitreihen im MetricStore gespeichert. Angezeigt werden die aktuellen API-Werte; eine Verlaufskurve ist noch nicht verfügbar.</pve_guest_history_empty>
   <pve_guest_refresh_help>Intervall aus deinen UI-Einstellungen (5–300 s). An/Aus gilt für diese geöffnete Gastseite. Im Hintergrund pausiert die Aktualisierung; bei Fehlern werden Abrufe seltener. Konfiguration und Rohdaten zeigen den Stand beim Öffnen der Seite.</pve_guest_refresh_help>
+  <pve_newest>Neueste</pve_newest>
+  <pve_oldest>Älteste</pve_oldest>
+  <pve_created>Erstellt</pve_created>
+  <pve_age>Alter</pve_age>
+  <pve_parent>Eltern-Snapshot</pve_parent>
+  <pve_latest>neuester</pve_latest>
+  <pve_with_ram>mit RAM</pve_with_ram>
+  <pve_stale>alt</pve_stale>
+  <pve_protected>geschützt</pve_protected>
+  <pve_format>Format</pve_format>
+  <pve_backup_total_size>Backup-Größe (dieser Gast)</pve_backup_total_size>
+  <pve_backups_empty>Keine Backups für diesen Gast in den lesbaren Backup-Speichern.</pve_backups_empty>
+  <pve_backup_none_hint>Kein Backup für diesen Gast gefunden. Snapshots ersetzen kein Backup: Mit der Aktion Backup eines anlegen.</pve_backup_none_hint>
+  <pve_backup_stale_hint>Das neueste Backup ist mindestens {days} Tage alt. Backup-Zeitplan prüfen.</pve_backup_stale_hint>
+  <pve_backup_storage_unavailable>Mindestens ein Backup-Speicher war nicht lesbar; die Liste kann unvollständig sein.</pve_backup_storage_unavailable>
+  <pve_snapshot_stale_hint>Mindestens ein Snapshot ist {days} Tage oder älter. Alte Snapshots bremsen den Gast und belegen Speicher; löschen, wenn nicht mehr benötigt.</pve_snapshot_stale_hint>
+  <pve_snapshot_not_backup>Snapshots liegen auf demselben Speicher wie der Gast und ersetzen kein Backup.</pve_snapshot_not_backup>
+  <pve_confirm_review_hint>Erstellen, Zurücksetzen und Löschen öffnen eine Prüfseite; die Änderung läuft erst nach ausdrücklicher Bestätigung mit CSRF-Schutz und ist im Read-Only-Modus gesperrt.</pve_confirm_review_hint>
+  <pve_age_minutes>{count} Min.</pve_age_minutes>
+  <pve_age_hours>{count} Std.</pve_age_hours>
+  <pve_age_days>{count} T.</pve_age_days>
 </translations>

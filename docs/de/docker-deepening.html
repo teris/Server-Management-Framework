@@ -14,26 +14,26 @@
 <li><a href="../en/docker-deepening.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Docker Provider Deepening</h1><p>WebUI 5.1.2 – N11 · SDK unverändert 5.0.1</p></header>
+<header class="header"><h1>Docker / Portainer Deepening</h1><p>WebUI 5.2.8 – C3 · SDK 5.0.1</p></header>
 
 <section class="section">
 <h2>Scope</h2>
-<p>Bestehende typed SDK-Methoden (<code>list_images</code>/<code>pull_image</code>/<code>delete_images</code>, Volumes, Networks, <code>pause_container</code>/<code>unpause_container</code>) werden im WebUI-Modul sichtbar. Keine neuen Engine-Endpoints, kein Pseudo ohne API.</p>
+<p>Bestehende typed SDK-Methoden (<code>list_images</code>/<code>pull_image</code>/<code>delete_images</code>, Volumes, Networks, Pause/Unpause) bleiben im Docker-Modul. Portainer nutzt dieselben Ressourcen-Tabs (Containers/Images/Volumes/Networks) pro Environment über <code>listImages/Volumes/Networks($environment)</code>. Keine neuen Engine-Endpoints.</p>
 </section>
 
 <section class="section">
 <h2>UI</h2>
 <ul>
-<li>Overview-Metriken: Container, Running, Paused, Images, Volumes, Networks</li>
-<li>Tabs Images / Volumes / Networks mit Listen und Confirm-Mutationen</li>
-<li>Container-Detail: Pause / Unpause neben Start/Stop/Restart/Delete</li>
-<li>Instance-Switcher unverändert (<code>?instance=</code>)</li>
+<li>Einheitliche Tabs Containers / Images / Volumes / Networks in Docker und Portainer</li>
+<li>Cross-Link, wenn beide Provider enabled sind (Sprung Docker ↔ Portainer)</li>
+<li>Portainer Images/Volumes/Networks: Lesen; destruktive Aktionen nur im Docker-Modul mit Confirm</li>
+<li>Docker: Pull/Create/Delete weiter mit Confirm + CSRF + Read-only</li>
 </ul>
 </section>
 
 <section class="section">
 <h2>Sicherheit</h2>
-<p>Schreibaktionen: Rolle <code>operate</code>, CSRF, Confirm, Read-only-Sperre. Builtin-Netzwerke <code>bridge</code>/<code>host</code>/<code>none</code> ohne Delete-Link.</p>
+<p>Schreibaktionen: Rolle <code>operate</code>, CSRF, Confirm, Read-only-Sperre. Builtin-Netzwerke <code>bridge</code>/<code>host</code>/<code>none</code> ohne Delete-Link. Keine doppelte Destructive ohne Confirm.</p>
 </section>
 </main>
 </body>

@@ -172,14 +172,19 @@
     function key(url) {
         const parsed = new URL(url, location.origin);
         if (!parsed.searchParams.get('route')) parsed.searchParams.delete('route');
-        parsed.searchParams.sort(); return parsed.pathname + parsed.search;
+        parsed.searchParams.sort(); return parsed.pathname + parsed.search + parsed.hash;
     }
     function optionLink(item, index) {
         const link = document.createElement('a'); link.href = item.url; link.id = 'command-option-' + index; link.tabIndex = -1;
         link.setAttribute('role', 'option'); link.setAttribute('aria-selected', 'false');
         const label = document.createElement('span'); label.textContent = item.title;
         const detail = document.createElement('small'); detail.textContent = item.group;
-        if (item.provider) {
+        if (item.kind === 'action') {
+            // D4: actions only open the existing confirmation page; nothing is executed from the palette.
+            link.dataset.kind = 'action'; link.title = t('palette_action_confirm_hint');
+            const badge = document.createElement('span'); badge.className = 'command-provider command-action-badge'; badge.textContent = t('palette_action_badge');
+            link.append(label, badge, detail);
+        } else if (item.provider) {
             const badge = document.createElement('span'); badge.className = 'command-provider'; badge.textContent = item.provider;
             link.append(label, badge, detail);
         } else link.append(label, detail);
@@ -207,7 +212,9 @@
             let count = 0;
             count += appendGroup(t('favorites'), items.filter(item => item.favorite), seen);
             count += appendGroup(t('shell_recently_visited'), items.filter(item => item.recent && !item.favorite), seen);
-            count += appendGroup(t('shell_navigation_results'), items.filter(item => !item.recent && !item.favorite), seen);
+            // Actions use their own de-duplication so an action never hides a navigation entry for the same page.
+            count += appendGroup(t('palette_actions'), items.filter(item => item.kind === 'action' && !item.favorite), new Set());
+            count += appendGroup(t('shell_navigation_results'), items.filter(item => !item.recent && !item.favorite && item.kind !== 'action'), seen);
             if (!count) { const empty = document.createElement('p'); empty.textContent = t('command_no_results'); results.append(empty); }
             announcement.textContent = t('shell_command_count', { count });
         } catch (error) { if (current === sequence && dialog.open) { announcement.textContent = error.message; toast(error.message); } }

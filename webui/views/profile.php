@@ -55,9 +55,12 @@ $activeTokens = array_values(array_filter($apiTokens, static fn ($row) => empty(
 <label><?= $t('api_token_name') ?><input name="token_name" maxlength="160" required placeholder="smf-win-monitor"></label>
 <fieldset class="scope-set"><legend><?= $t('api_token_scopes') ?></legend>
 <?php foreach ($apiTokenScopes as $scope): ?>
-<label class="checkbox"><input type="checkbox" name="scopes[]" value="<?= $escape($scope) ?>" <?= $scope === 'read' ? 'checked' : '' ?>><?= $escape($scope) ?></label>
+<label class="checkbox"><input type="checkbox" name="scopes[]" value="<?= $escape($scope) ?>" <?= $scope === 'read' ? 'checked' : '' ?>><?php if ($scope === 'sync'): ?><?= $t('api_token_scope_sync') ?><?php else: ?><?= $escape($scope) ?><?php endif ?></label>
 <?php endforeach ?>
 </fieldset>
+<?php if (in_array('sync', $apiTokenScopes, true)): ?>
+<p class="muted"><?= $t('api_token_scope_sync_help') ?></p>
+<?php endif ?>
 <label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('api_token_confirm_create') ?></label>
 <button><?= $t('api_token_create') ?></button>
 </form>
@@ -86,6 +89,53 @@ $activeTokens = array_values(array_filter($apiTokens, static fn ($row) => empty(
 </tr>
 <?php endforeach ?>
 </tbody></table></div>
+<?php endif ?>
+</section>
+
+<section class="panel span-full" aria-labelledby="push-devices-heading"><h2 id="push-devices-heading"><?= $t('push_devices_title') ?></h2>
+<p class="muted"><?= $t('push_devices_help') ?></p>
+<p class="muted"><?= $t('push_devices_quiet_hint') ?></p>
+<?php if (empty($pushFcmEnabled)): ?>
+<p class="muted"><?= $t('push_fcm_disabled_hint') ?></p>
+<?php endif ?>
+<?php if (empty($pushDevices)): ?>
+<p class="empty-note"><?= $t('push_devices_empty') ?></p>
+<?php else: ?>
+<div class="table-wrap"><table><caption class="sr-only"><?= $t('push_devices_title') ?></caption>
+<thead><tr><th scope="col"><?= $t('push_device_label') ?></th><th scope="col"><?= $t('push_device_platform') ?></th><th scope="col"><?= $t('push_device_token') ?></th><th scope="col"><?= $t('push_device_optin') ?></th><th scope="col"><?= $t('actions') ?></th></tr></thead>
+<tbody>
+<?php foreach ($pushDevices as $device): ?>
+<tr>
+<td><?= $escape($device['label'] !== '' ? $device['label'] : $device['id']) ?></td>
+<td><?= $escape($device['platform']) ?></td>
+<td><code><?= $escape($device['token_hint']) ?></code></td>
+<td>
+<form method="post" class="inline-form"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="device_optin">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="device_id" value="<?= $escape($device['id']) ?>">
+<input type="hidden" name="confirm" value="1">
+<label class="checkbox"><input type="checkbox" name="push_enabled" value="1" <?= !empty($device['push_enabled']) ? 'checked' : '' ?>><?= $t('push_device_optin') ?></label>
+<button type="submit" class="secondary"><?= $t('push_device_confirm_optin') ?></button>
+</form>
+</td>
+<td>
+<form method="post"><?= Csrf::field() ?>
+<input type="hidden" name="action" value="device_delete">
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="device_id" value="<?= $escape($device['id']) ?>">
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('push_device_confirm_delete') ?></label>
+<button class="secondary"><?= $t('push_device_delete') ?></button>
+</form>
+</td>
+</tr>
+<?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
+<?php if (!empty($sseEnabled)): ?>
+<p class="muted"><?= $t('sse_enabled_hint') ?></p>
+<?php else: ?>
+<p class="muted"><?= $t('sse_disabled_hint') ?></p>
 <?php endif ?>
 </section>
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Push-Geräte &amp; SSE Live-Feed</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · API</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="push-sse.html">Push &amp; SSE</a></li>
+<li><a href="../en/push-sse.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Push-Geräte &amp; SSE Live-Feed</h1><p>WebUI 5.2.5 – B2 / B4</p></header>
+
+<section class="section" id="push">
+<h2>B2 Device-Push</h2>
+<p>Tabelle <code>webui_devices</code> / <code>webui_push_outbox</code> (Schema <strong>14</strong>). Clients registrieren sich mit Bearer <code>read</code>:</p>
+<pre><code>POST ?route=api/v1/devices
+Authorization: Bearer smf_…
+{"platform":"android","token":"&lt;fcm-token&gt;","label":"Pixel","push_enabled":true}
+
+GET  ?route=api/v1/devices
+DELETE ?route=api/v1/devices/{id}
+</code></pre>
+<p>Responses enthalten nur <code>token_hint</code>, nie den vollen Push-Token. EventBus-Alerts → Inbox → Push-Outbox. Delivery über FCM HTTP v1 wenn <code>SMF_WEBUI_FCM_ENABLED=1</code> und Credentials gesetzt (<code>SMF_WEBUI_FCM_PROJECT_ID</code>, <code>SMF_WEBUI_FCM_CLIENT_EMAIL</code>/<code>PRIVATE_KEY</code> oder <code>SMF_WEBUI_FCM_CREDENTIALS_FILE</code>). Secrets gehören nicht ins Repo.</p>
+<p>Quiet Hours und Mute aus den Profil-/UI-Einstellungen verzögern bzw. unterdrücken Pushes. Profil zeigt Geräteliste mit Opt-in und Löschen (CSRF + Confirm). Worker: <code>php webui/bin/event-worker.php</code> tickt die Push-Outbox.</p>
+</section>
+
+<section class="section" id="sse">
+<h2>B4 SSE Live-Feed</h2>
+<p>Optional, Feature-Flag <code>SMF_WEBUI_SSE=1</code>. Scope <code>read</code> (Session oder Bearer):</p>
+<pre><code>GET ?route=api/v1/stream&amp;channels=notifications,provider.health
+</code></pre>
+<p>Events: <code>ready</code>, <code>notifications</code>, <code>provider.health</code>, <code>ping</code>, <code>bye</code>. Ohne Flag bleibt Polling (<code>v1/notifications</code>, <code>v1/inventory</code>, <code>v1/problems</code>). Kein Cluster-Zwang.</p>
+</section>
+
+<section class="section" id="capabilities">
+<h2>Capabilities</h2>
+<p><code>GET api/v1/capabilities</code> meldet <code>push</code>, <code>stream</code> und Feature-Details. OpenAPI: <a href="../openapi-webui-v1.yaml">openapi-webui-v1.yaml</a>.</p>
+</section>
+</main>
+</body>
+</html>

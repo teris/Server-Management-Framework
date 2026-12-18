@@ -71,4 +71,16 @@
   <pb_public_key_supplied>Öffentlicher Schlüssel hinterlegt</pb_public_key_supplied>
   <pb_rootfs>Systemlaufwerk</pb_rootfs>
   <pb_network>Netzwerkkonfiguration</pb_network>
+  <pb_template_guest_dns_handoff>Gast-DNS-Handoff (Proxmox → OVH / ISPConfig DNS)</pb_template_guest_dns_handoff>
+  <pb_template_guest_dns_handoff_help>Vorhandene Proxmox-VM/LXC übernehmen, DNS-Namen und Zonen beim gewählten DNS-Provider (OVH oder ISPConfig) vorschlagen lassen, Gast prüfen, A-Record anlegen und optional das Zertifikatsinventar lesen.</pb_template_guest_dns_handoff_help>
+  <pb_step_handoff_verify>Proxmox-Gast prüfen (nur lesend)</pb_step_handoff_verify>
+  <pb_handoff_verify_impact>Nur lesender Schritt: Das Proxmox-Inventar wird erneut gelesen, es wird nichts verändert. DNS wird erst im nächsten bestätigten Schritt angelegt.</pb_handoff_verify_impact>
+  <pb_guest>Proxmox-Gast</pb_guest>
+  <pb_handoff_suggestions>DNS-Vorschläge für diesen Gast</pb_handoff_suggestions>
+  <pb_handoff_help>Die Vorschläge werden aus dem Gastnamen und den Zonen des gewählten DNS-Providers abgeleitet. Sie füllen nur das Formular vor; geschrieben wird erst nach Bestätigung jedes Schritts.</pb_handoff_help>
+  <pb_suggest_exact>Name liegt bereits in der Zone</pb_suggest_exact>
+  <pb_suggest_none>Keine Zone des gewählten Providers passt zum Gastnamen. DNS-Namen manuell eingeben.</pb_suggest_none>
+  <pb_ip_hint_found>IPv4 {ip} wurde aus der Gastkonfiguration gelesen und vorbelegt.</pb_ip_hint_found>
+  <pb_ip_hint_none>Keine statische IPv4 in der Gastkonfiguration gefunden (DHCP oder nicht lesbar). Adresse manuell eingeben.</pb_ip_hint_none>
+  <pb_guest_invalid>Der Proxmox-Gast existiert auf diesem Node nicht mehr, ist eine Vorlage oder ist nicht sichtbar.</pb_guest_invalid>
 </translations>
