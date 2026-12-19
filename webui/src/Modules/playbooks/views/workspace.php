@@ -5,6 +5,8 @@ use Smf\WebUi\Modules\Playbooks\PlaybookCatalog;
 $t = static fn (string $key, array $parameters = []): string => View::t($key, $parameters, 'playbooks');
 $escape = View::escape(...);
 $definition = $template !== '' ? PlaybookCatalog::definition($template) : null;
+// Templates without node, guest or DNS choice go straight to their input form.
+$direct = $definition !== null && !$definition['needs_node'] && !$definition['needs_dns'] && empty($definition['needs_guest']);
 ?>
 <div class="page-heading"><div><p class="eyebrow"><?= $t('workspace') ?></p><h1><?= $t('module_title') ?></h1><p class="muted"><?= $t('pb_description') ?></p></div><a class="button secondary" href="?route=playbooks"><?= $t('pb_new') ?></a></div>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error) ?></p><?php endif ?>
@@ -43,7 +45,7 @@ $definition = $template !== '' ? PlaybookCatalog::definition($template) : null;
     $currentLabel = $steps[(int) $run['step']]['label'] ?? ('pb_step_' . (int) $run['step']);
 ?>
 <h3><?= $t($currentLabel) ?></h3>
-<p class="alert"><?= $t(($steps[(int) $run['step']]['id'] ?? '') === 'handoff_verify' ? 'pb_handoff_verify_impact' : (($steps[(int) $run['step']]['id'] ?? '') === 'dns_a' && ($plan['dns']['provider'] ?? '') === 'ovh' ? 'pb_ovh_impact' : 'pb_step_impact')) ?></p>
+<p class="alert"><?= $t(PlaybookCatalog::impactKey($plan, (string) ($steps[(int) $run['step']]['id'] ?? ''))) ?></p>
 <form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="step"><input type="hidden" name="revision" value="<?= (int) $run['revision'] ?>">
 <label class="checkbox"><input name="confirm" type="checkbox" value="1" required><?= $t('confirmed_change') ?></label>
 <button <?= !$auth->allows('operate') || ActionPolicy::readOnly() ? 'disabled' : '' ?>><?= $t('pb_execute_step') ?></button></form>
@@ -83,6 +85,7 @@ $definition = $template !== '' ? PlaybookCatalog::definition($template) : null;
 <section class="panel">
 <h2><?= $t($definition['title']) ?></h2>
 <p><?= $t($definition['help']) ?></p>
+<?php if ($direct): ?><p class="muted"><?= $t('pb_direct_help') ?></p><?php else: ?>
 <p class="muted"><?= $t('pb_choose_help') ?></p>
 <form method="get" class="form-grid">
 <input type="hidden" name="route" value="playbooks">
@@ -104,14 +107,16 @@ $definition = $template !== '' ? PlaybookCatalog::definition($template) : null;
 <?php endif ?>
 <button class="secondary"><?= $t('continue') ?></button>
 </form>
+<?php endif ?>
 <?php if (($definition['needs_node'] && !$registry->get('proxmox')) || ($definition['needs_dns'] && !$dnsChoices)): ?>
 <p class="alert" data-playbook-blocked><?= $t('pb_missing_providers') ?></p>
 <?php endif ?>
+<?php if ($direct && !$fields && !$error): ?><p class="alert" data-playbook-no-targets><?= $t('pb_no_targets') ?></p><?php endif ?>
 </section>
 <?php if ($checks): ?><section class="panel"><h3><?= $t('pb_preflight') ?></h3><ul><?php foreach ($checks as $provider => $check): ?><li><?= $escape($provider) ?> · <?= $t($check['ok'] ? 'connected' : 'unavailable') ?></li><?php endforeach ?></ul></section><?php endif ?>
 <?php if ($dns !== '' && !$zones && !$error): ?><p class="alert"><?= $t('pb_no_zones') ?></p><?php endif ?>
 <?php
-$ready = $zones && $fields && (!$definition['needs_node'] || $node !== '') && (empty($definition['needs_guest']) || $guest !== '');
+$ready = ($direct || $zones) && $fields && (!$definition['needs_node'] || $node !== '') && (empty($definition['needs_guest']) || $guest !== '');
 if ($ready && !empty($definition['needs_guest'])):
 ?>
 <section class="panel" data-playbook-handoff-suggestions><h3><?= $t('pb_handoff_suggestions') ?></h3>
@@ -126,8 +131,10 @@ if ($ready && !empty($definition['needs_guest'])):
 ?>
 <section class="panel"><form method="post"><?= Csrf::field() ?><input type="hidden" name="action" value="prepare">
 <div class="form-grid">
+<?php if (!$direct): ?>
 <label><?= $t('pb_zone') ?><select name="zone" required><?php foreach ($zones as $zoneId => $zone): ?><option value="<?= $escape($zoneId) ?>" <?= ($suggestions[0]['zone'] ?? '') === (string) $zoneId ? 'selected' : '' ?>><?= $escape($zone['origin']) ?></option><?php endforeach ?></select></label>
 <label><?= $t('pb_domain') ?><input name="domain" required maxlength="253" value="<?= $escape($values['domain'] ?? '') ?>"></label>
+<?php endif ?>
 <?php foreach ($fields as $key => $field): if ($key === 'domain' && $template === 'website-dns') continue;
     $labelModule = str_starts_with((string) ($field['label'] ?? ''), 'hc_') ? 'ispconfig' : 'playbooks';
 ?>

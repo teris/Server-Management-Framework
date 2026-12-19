@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Smf\WebUi\Core;
 
 use PDO;
+use PDOException;
 use PDOStatement;
 use InvalidArgumentException;
 
@@ -17,7 +18,22 @@ class PortableStatement extends PDOStatement {
             if (is_object($value)) throw new InvalidArgumentException('Unsupported SQL parameter value');
             $this->bindValue(is_int($key) ? $key + 1 : $key, $value, is_int($value) ? PDO::PARAM_INT : ($value === null ? PDO::PARAM_NULL : PDO::PARAM_STR));
         }
-        return parent::execute();
+        $attempt = 0;
+        while (true) {
+            try {
+                return parent::execute();
+            } catch (PDOException $error) {
+                $attempt++;
+                $msg = $error->getMessage();
+                $busy = str_contains($msg, 'database is locked')
+                    || str_contains($msg, 'SQLITE_BUSY')
+                    || ($error->getCode() === 'HY000' && str_contains($msg, 'General error: 5'));
+                if (!$busy || $attempt >= 8) {
+                    throw $error;
+                }
+                usleep(25000 * $attempt * $attempt);
+            }
+        }
     }
 }
 

@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Timer example: deploy/debian13/smf-event-worker.timer.example
  */
 
-use Smf\WebUi\Core\{AsyncJobs, DatabaseManager, DataRetention, NotificationDigest, OutboxWorker, PushOutbox, RequestHistory};
+use Smf\WebUi\Core\{AsyncJobs, DatabaseManager, DataRetention, NotificationDigest, OutboxWorker, PushOutbox, RequestHistory, ScheduledReports};
 
 require dirname(__DIR__) . '/bootstrap.php';
 if (PHP_SAPI !== 'cli') {
@@ -63,6 +63,11 @@ try {
     } catch (Throwable) {
         $digest = ['error' => 'digest_failed'];
     }
+    try {
+        $reports = ScheduledReports::tick($database);
+    } catch (Throwable) {
+        $reports = ['error' => 'reports_failed'];
+    }
     $retention = DataRetention::tick($database);
 
     fwrite(STDOUT, json_encode([
@@ -72,6 +77,7 @@ try {
         'outbox' => $outbox,
         'push' => $push,
         'digest' => $digest,
+        'reports' => $reports,
         'retention' => $retention,
         'finished_at' => gmdate('c'),
     ], JSON_THROW_ON_ERROR) . "\n");

@@ -39,6 +39,39 @@ $canWrite = $canConfigure && !ActionPolicy::readOnly();
 <button class="secondary"><?= $tr('fleet_filter') ?></button>
 </form>
 
+<?php if (!empty($pendingApprovals)): ?>
+<section class="panel" data-fleet-approvals>
+<h2><?= $tr('fleet_approvals_title') ?></h2>
+<p class="muted"><?= $tr('fleet_approvals_help') ?></p>
+<ul class="fleet-approval-list">
+<?php foreach ($pendingApprovals as $approval): ?>
+<li>
+<code><?= $escape($approval['summary']) ?></code>
+· <?= $tr('fleet_approval_by') ?> <?= $escape($approval['requester']) ?>
+<?php if ($approval['requester'] !== $auth->username()): ?>
+<form method="post" class="inline"><?= \Smf\WebUi\Core\Csrf::field() ?>
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="action" value="fleet_approval_approve">
+<input type="hidden" name="approval_id" value="<?= $escape($approval['id']) ?>">
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $tr('confirmed_change') ?></label>
+<button><?= $tr('fleet_approval_approve') ?></button>
+</form>
+<?php endif ?>
+<form method="post" class="inline"><?= \Smf\WebUi\Core\Csrf::field() ?>
+<input type="hidden" name="revision" value="<?= $escape($revision) ?>">
+<input type="hidden" name="action" value="fleet_approval_reject">
+<input type="hidden" name="approval_id" value="<?= $escape($approval['id']) ?>">
+<label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $tr('confirmed_change') ?></label>
+<button class="secondary"><?= $tr('fleet_approval_reject') ?></button>
+</form>
+</li>
+<?php endforeach ?>
+</ul>
+</section>
+<?php elseif (!empty($dualApprovalEnabled) && $auth->role() === 'admin'): ?>
+<p class="muted"><?= $tr('fleet_approvals_empty') ?></p>
+<?php endif ?>
+
 <?php if ($notice === 'fleet_probe_done' && is_array($bulkSummary)): ?>
 <p role="status" class="alert"><?= $tr('fleet_probe_summary', [
     'ok' => (string) ($bulkSummary['ok'] ?? 0),

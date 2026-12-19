@@ -1,10 +1,10 @@
 {
     "product_line": "Framework Next",
     "workspace_folder": "Version 5.2.0",
-    "sdk": "5.0.1",
-    "webui": "5.3.6",
-    "schema": 14,
+    "sdk": "5.0.5",
+    "webui": "5.7.9",
+    "schema": 18,
     "bump_scheme": "x.y.0 \u2026 x.y.9 \u2192 x.(y+1).0",
     "changelog_format": "Version: SDK <semver> / WebUI <semver> / Client_<lang>_<OS> <semver>\\nAdd: \u2026\\nRemove: \u2026\\nBugfixes: \u2026",
-    "notes": "C4\u2013C6 through 5.3.1; D2 fleet bulk operate (5.3.3); D3 notification channels + digest (5.3.4); D4 command palette actions (5.3.5); D1 dashboard cache/stale UX + problems_only (5.3.6)."
+    "notes": "Foldable infra/ops nav groups WebUI 5.7.9."
 }

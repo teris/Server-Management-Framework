@@ -47,6 +47,12 @@ final class View
         if ($key === 'OGP bridge is not configured') {
             return t('ogp_bridge_not_configured');
         }
+        if (str_contains($key, 'MYSQL_ATTR_CONNECT_TIMEOUT') || str_contains($key, 'could not find driver')) {
+            return t('database_unavailable');
+        }
+        if (str_starts_with($key, 'SQLSTATE[') || str_contains($key, 'Access denied')) {
+            return t('database_unavailable');
+        }
         return t('validation_failed');
     }
 
@@ -65,9 +71,8 @@ final class View
         $badge = $pending ? '' : ($health === 'danger' ? 'danger' : ($limited ? 'unknown' : ($health === 'warning' ? 'warning' : 'online')));
         $cardType = $module['provider_type'] ?? \Smf\Sdk\Config\ConfigLoader::providerType($id);
         $cardInstance = $module['instance_id'] ?? \Smf\Sdk\Config\ConfigLoader::instanceId($id);
-        $cardTitle = is_string($module['display_name'] ?? null) && $module['display_name'] !== ''
-            ? $module['display_name']
-            : self::t('module_title', module: $module['language_module'] ?? $cardType);
+        $runtimeForLabel = is_string($module['runtime_key'] ?? null) ? $module['runtime_key'] : $id;
+        $cardTitle = InstanceLabel::resolve(null, $runtimeForLabel, is_string($cardInstance) ? $cardInstance : 'default');
         ob_start();
         require dirname(__DIR__, 2) . '/views/provider-card.php';
         return ob_get_clean();
@@ -104,11 +109,12 @@ final class View
         if (trim($text) === '') {
             return [];
         }
-        $value = json_decode($text, false, flags: JSON_THROW_ON_ERROR);
-        if (!is_object($value)) {
+        // Associative decode so nested maps (e.g. preferences.instance_labels) stay arrays.
+        $value = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
+        if (!is_array($value) || array_is_list($value)) {
             throw new \InvalidArgumentException("$field erwartet ein JSON-Objekt.");
         }
-        return (array) $value;
+        return $value;
     }
 
     public static function text(string $field): string

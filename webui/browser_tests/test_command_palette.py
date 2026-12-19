@@ -72,11 +72,11 @@ class CommandPaletteBrowserTests(unittest.TestCase):
             expect(action).to_have_count(1)
             expect(action.locator(".command-action-badge")).to_have_text("Aktion")
             expect(action).to_have_attribute(
-                "href", re.compile(r"route=settings#cache-settings$")
+                "href", re.compile(r"route=settings.*tab=data.*#cache-settings")
             )
             expect(dialog.locator("[role=group][aria-label=Aktionen]")).to_have_count(1)
             page.keyboard.press("Enter")
-            page.wait_for_url(re.compile(r"route=settings.*#cache-settings"))
+            page.wait_for_url(re.compile(r"route=settings.*tab=data"))
             expect(page.locator("#cache-settings")).to_be_visible()
             self.assertEqual(len(app.writes()), writes)
             self.assertEqual(errors, [])

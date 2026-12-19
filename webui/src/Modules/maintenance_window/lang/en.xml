@@ -14,4 +14,9 @@
   <mw_last_event>Last consumed event</mw_last_event>
   <mw_during_window>during window</mw_during_window>
   <mw_outside_window>outside window</mw_outside_window>
+  <mw_settings_panel_title>Maintenance window (extension)</mw_settings_panel_title>
+  <mw_settings_panel_help>Short status of the enabled extension. Remote download remains forbidden.</mw_settings_panel_help>
+  <mw_settings_panel_last_event>Last event</mw_settings_panel_last_event>
+  <mw_settings_panel_empty>No event received yet.</mw_settings_panel_empty>
+  <mw_open_module>Open module</mw_open_module>
 </translations>

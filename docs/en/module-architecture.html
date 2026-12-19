@@ -13,7 +13,7 @@
 <li><a href="../de/module-architecture.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Module architecture</h1><p>Framework Next N4 – slim Core</p></header>
+<header class="header"><h1>Module architecture</h1><p>WebUI 5.5.0 – N4 + scaffold DX + list/detail pattern</p></header>
 <section class="section">
 <h2>Goal</h2>
 <p>Provider domain logic moves stepwise from <code>webui/src/Core/*Workspace.php</code> into <code>webui/src/Modules/&lt;provider&gt;/</code>. <code>FrontController</code> stays thin (routing/pipeline). No big-bang – one provider at a time.</p>
@@ -21,6 +21,29 @@
 <section class="section" id="n4-502">
 <h2>WebUI 5.0.2 – OVH</h2>
 <p><code>OvhWorkspace</code> lives under <code>Modules/ovh/OvhWorkspace.php</code> (<code>Smf\WebUi\Modules\Ovh</code>). The Core path remains as a compatibility alias. Next slices: ProxmoxManagement, IspconfigWorkspace, HostingCloudWorkspace.</p>
+</section>
+<section class="section" id="f3-scaffold">
+<h2>Scaffold &amp; parity (5.4.3)</h2>
+<pre><code>php webui/bin/create-module.php my_module [provider_id] ["Label"]
+php webui/bin/create-module.php --check-parity
+</code></pre>
+<ul>
+<li>Template <code>_template/</code>: CSRF/confirm boilerplate, <code>lang/de.xml</code> + <code>en.xml</code></li>
+<li>DE/EN docs snippet in the same change (this page or provider docs)</li>
+<li><code>--check-parity</code>: enabled providers vs module <code>provider</code> field</li>
+<li>Optional extension hooks: <a href="extensions.html">extensions.html</a></li>
+</ul>
+</section>
+<section class="section" id="s4-list-detail">
+<h2>List &amp; detail pattern (5.5.0)</h2>
+<p>Shared CSS classes in <code>public/ui/design.css</code> — no new design system:</p>
+<ul>
+<li><code>list-toolbar</code> — filter row / actions to the right of the title</li>
+<li><code>status-badge</code> (plus <code>ok</code>/<code>warn</code>/<code>danger</code>/<code>muted</code> or existing states <code>running</code>/<code>stopped</code> …)</li>
+<li><code>detail-header</code> — title left, actions/badge right</li>
+<li><code>actions-cell</code> — right-aligned table actions</li>
+</ul>
+<p>Templates: Proxmox/Docker/Portainer (<code>Modules/workspace-view.php</code>), ISPConfig (<code>management.php</code>/<code>detail.php</code>), OGP (<code>views/provider-home.php</code>). Deviate only where the provider API forces it. Confirm modal and CSRF stay unchanged.</p>
 </section>
 </main>
 </body>

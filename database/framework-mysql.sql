@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS webui_metrics (
     sampled_at BIGINT NOT NULL,
     metric_value DOUBLE PRECISION NOT NULL,
     KEY webui_metrics_provider_time (provider, sampled_at),
+    KEY webui_metrics_provider_metric_time (provider, metric, sampled_at),
     KEY webui_metrics_time (sampled_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
@@ -251,6 +252,7 @@ CREATE TABLE IF NOT EXISTS webui_api_tokens (
     last_used_at BIGINT NULL,
     revoked_at BIGINT NULL,
     expires_at BIGINT NULL,
+    bound_ip VARCHAR(45) NULL,
     PRIMARY KEY (id),
     KEY webui_api_tokens_owner (username, created_at),
     KEY webui_api_tokens_prefix (token_prefix),
@@ -375,4 +377,104 @@ CREATE TABLE IF NOT EXISTS webui_push_outbox (
     KEY webui_push_outbox_due (state, next_attempt_at),
     KEY webui_push_outbox_user (username, created_at),
     KEY webui_push_outbox_device (device_id, state)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_status_settings (
+    setting_key VARCHAR(64) NOT NULL,
+    setting_value TEXT NOT NULL,
+    PRIMARY KEY (setting_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_status_components (
+    id VARCHAR(32) NOT NULL,
+    component_key VARCHAR(64) NOT NULL,
+    label VARCHAR(160) NOT NULL,
+    source_type VARCHAR(24) NOT NULL,
+    source_ref VARCHAR(128) NOT NULL DEFAULT '',
+    enabled TINYINT NOT NULL DEFAULT 1,
+    sort_order INT NOT NULL DEFAULT 100,
+    last_status VARCHAR(24) NOT NULL DEFAULT 'unknown',
+    last_heartbeat_at BIGINT NULL,
+    heartbeat_token_hash VARCHAR(64) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY webui_status_components_key (component_key),
+    KEY webui_status_components_enabled (enabled, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_status_incidents (
+    id VARCHAR(32) NOT NULL,
+    component_id VARCHAR(32) NULL,
+    severity VARCHAR(16) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    started_at BIGINT NOT NULL,
+    resolved_at BIGINT NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_status_incidents_started (started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_ticket_customers (
+    id VARCHAR(32) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    display_name VARCHAR(160) NOT NULL DEFAULT '',
+    external_ref VARCHAR(128) NULL,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_ticket_customers_email (email),
+    KEY webui_ticket_customers_external_ref (external_ref)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_tickets (
+    id VARCHAR(32) NOT NULL,
+    number VARCHAR(24) NOT NULL,
+    customer_id VARCHAR(32) NULL,
+    requester_user VARCHAR(128) NOT NULL DEFAULT '',
+    subject VARCHAR(200) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    priority VARCHAR(16) NOT NULL,
+    category VARCHAR(64) NOT NULL DEFAULT '',
+    assignee VARCHAR(128) NOT NULL DEFAULT '',
+    provider_runtime_key VARCHAR(128) NULL,
+    access_token_hash VARCHAR(64) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY webui_tickets_number (number),
+    KEY webui_tickets_status_updated (status, updated_at),
+    KEY webui_tickets_assignee_status (assignee, status),
+    KEY webui_tickets_customer (customer_id),
+    KEY webui_tickets_requester (requester_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+CREATE TABLE IF NOT EXISTS webui_ticket_messages (
+    id VARCHAR(32) NOT NULL,
+    ticket_id VARCHAR(32) NOT NULL,
+    author_type VARCHAR(16) NOT NULL,
+    author_id VARCHAR(128) NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    is_internal TINYINT NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_ticket_messages_ticket (ticket_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- F7 Dual approval (schema 18)
+CREATE TABLE IF NOT EXISTS webui_approvals (
+    id VARCHAR(32) NOT NULL,
+    kind VARCHAR(32) NOT NULL,
+    requester VARCHAR(128) NOT NULL,
+    approver VARCHAR(128) NULL,
+    payload_json TEXT NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    summary VARCHAR(280) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    decided_at BIGINT NULL,
+    expires_at BIGINT NOT NULL,
+    PRIMARY KEY (id),
+    KEY webui_approvals_status_kind (status, kind, created_at),
+    KEY webui_approvals_expires (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

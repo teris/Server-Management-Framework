@@ -5,7 +5,7 @@ namespace Smf\WebUi\Modules\MaintenanceWindow;
 
 use RuntimeException;
 use Smf\Sdk\Registry\ProviderRegistry;
-use Smf\WebUi\Core\{ActionPolicy, Auth, DatabaseManager, Inventory, View};
+use Smf\WebUi\Core\{ActionPolicy, Auth, DatabaseManager, Inventory, StatusMonitor, View};
 
 final class MaintenanceWindowController
 {
@@ -37,13 +37,19 @@ final class MaintenanceWindowController
                 if ($starts !== null && $ends !== null && $ends < $starts) {
                     throw new RuntimeException('validation_failed');
                 }
-                MaintenanceWindowStore::save($database, [
-                    'enabled' => View::text('window_enabled') === '1',
+                if (View::text('confirm') !== '1') {
+                    throw new RuntimeException('confirmation_required');
+                }
+                $enabled = View::text('window_enabled') === '1';
+                $saved = MaintenanceWindowStore::save($database, [
+                    'enabled' => $enabled,
                     'label' => View::text('label'),
                     'starts_at' => $starts,
                     'ends_at' => $ends,
                 ]);
                 $database->record($auth->username(), 'maintenance_window', 'window_saved', View::text('label'), true);
+                $activeNow = MaintenanceWindowStore::isActive($database);
+                StatusMonitor::applyMaintenanceWindow($database, $activeNow, (string) ($saved['label'] ?? ''));
                 $notice = 'mw_saved';
             } catch (\Throwable $exception) {
                 $error = View::error($exception);

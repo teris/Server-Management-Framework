@@ -182,7 +182,7 @@ final class FleetOverview
             }
             $start = hrtime(true);
             try {
-                $check = ProviderHealth::check(
+                $check = ProviderProbe::check(
                     $card['runtime_key'],
                     new ProviderRegistry(['providers' => [$card['type'] => [
                         'instances' => [$card['instance'] => $card['entry']],

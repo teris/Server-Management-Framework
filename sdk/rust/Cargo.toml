@@ -1,6 +1,6 @@
 [package]
 name = "smf-sdk"
-version = "5.0.1"
+version = "5.0.5"
 edition = "2021"
 license = "Apache-2.0"
 description = "Headless Server Management Framework SDK"

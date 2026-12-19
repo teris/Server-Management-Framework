@@ -15,7 +15,7 @@
 <li><a href="../de/identity.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Identity</h1><p>WebUI 5.0.8 – N2</p></header>
+<header class="header"><h1>Identity</h1><p>WebUI 5.3.8 – N2</p></header>
 
 <section class="section" id="flags">
 <h2>Feature flags</h2>
@@ -45,6 +45,26 @@
 <h2>Tests</h2>
 <p>Contract: <code>webui/tests/identity_contract.php</code> (TOTP + mock IdP via HTTP override).</p>
 </section>
+
+<section class="section" id="e2-polish">
+<h2>WebUI 5.3.8: OIDC/TOTP ops polish</h2>
+<ul>
+<li>OIDC error pages with i18n (<code>oidc_error_*</code>), retry and back-to-login.</li>
+<li>TOTP recovery codes can be regenerated in the profile (password + confirm) without disabling TOTP.</li>
+<li>2FA login has its own backoff (see security docs).</li>
+</ul>
+<h3>Admin checklist <code>SMF_WEBUI_OIDC_*</code></h3>
+<ol>
+<li><code>SMF_WEBUI_OIDC_ISSUER</code> – HTTPS only</li>
+<li><code>SMF_WEBUI_OIDC_CLIENT_ID</code> / <code>SMF_WEBUI_OIDC_CLIENT_SECRET</code></li>
+<li><code>SMF_WEBUI_OIDC_REDIRECT_URI</code> = <code>https://…/?route=oidc-callback</code></li>
+<li>Optional <code>SMF_WEBUI_OIDC_SCOPE</code>, <code>SMF_WEBUI_OIDC_ROLE_MAP</code></li>
+<li>Enable Settings flag <code>auth:oidc_enabled</code> only after env checks</li>
+<li>Local users must exist or be linked via <code>oidc_sub</code></li>
+</ol>
+<p>No identity schema regression (user JSON + settings); token IP bind uses schema 15 separately.</p>
+</section>
+
 </main>
 </body>
 </html>

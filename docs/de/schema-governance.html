@@ -54,6 +54,13 @@
 <li>Encrypt-at-Rest: Key verlieren = Webhook-HMAC-Secrets unlesbar → Endpoints neu anlegen.</li>
 </ul>
 </section>
+
+<section class="section" id="g3-retention"><h2>WebUI 5.4.6 – Retention Defaults &amp; Admin-UI</h2>
+<p>Standardfenster unverändert (Activity/Audit 90, Notifications 60, Jobs/Events 30, Outbox 14 Tage). Admins können die Tage unter Einstellungen → Datenaufbewahrung anpassen (Setting-Keys <code>data_retention_days_*</code>, Min/Max pro Fenster). Kein Schema-Bump.</p>
+<p>CLI force (JSON-Ausgabe):</p>
+<pre><code>php webui/bin/retention.php</code></pre>
+<p>Event-Worker: Job <code>retention.prune</code> bzw. stündliches <code>DataRetention::tick()</code> (Throttle 1×/Stunde). Docs: diese Seite + <a href="operations.html#backup">Betrieb</a>.</p>
+</section>
 </main>
 </body>
 </html>

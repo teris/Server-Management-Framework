@@ -47,6 +47,30 @@
         });
     }
     async function copy(text) { if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text); else { const area = document.createElement('textarea'); area.value = text; document.body.append(area); area.select(); document.execCommand('copy'); area.remove(); } toast(t('copied')); }
-    window.Smf = Object.freeze({ api, t, toast, preferences, savePreferences, times, highlight, copy });
+    const UI_STATE_KINDS = ['loading', 'stale', 'offline', 'permission', 'timeout'];
+    function uiState(target, kind, message) {
+        const el = typeof target === 'string' ? document.querySelector(target) : target;
+        if (!el) return null;
+        const next = UI_STATE_KINDS.includes(kind) ? kind : 'offline';
+        el.hidden = false;
+        el.className = 'ui-state ui-state-' + next;
+        el.dataset.uiState = next;
+        el.setAttribute('role', next === 'loading' ? 'status' : 'alert');
+        const titleKey = 'ui_state_' + next;
+        const title = t(titleKey);
+        const detail = message || t(titleKey + '_help');
+        el.innerHTML = '<span class="ui-state-icon" aria-hidden="true"></span><span class="ui-state-body"><span class="ui-state-title"></span><span class="ui-state-message"></span></span>';
+        el.querySelector('.ui-state-title').textContent = title;
+        el.querySelector('.ui-state-message').textContent = detail;
+        return el;
+    }
+    function clearUiState(target) {
+        const el = typeof target === 'string' ? document.querySelector(target) : target;
+        if (!el) return;
+        el.hidden = true;
+        el.removeAttribute('data-ui-state');
+        el.textContent = '';
+    }
+    window.Smf = Object.freeze({ api, t, toast, preferences, savePreferences, times, highlight, copy, uiState, clearUiState });
     times(); highlight();
 })();

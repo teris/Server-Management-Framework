@@ -31,9 +31,15 @@ Neue Module:
 
 ```sh
 php webui/bin/create-module.php my_module [provider_id] ["Anzeigename"]
+php webui/bin/create-module.php --check-parity
+php webui/bin/create-module.php --help
 ```
 
-Vorlage: `webui/src/Modules/_template/` (vom `ModuleLoader` ignoriert). Jedes Modul braucht `module.json`, `routes.php`, `lang/de.xml` und `lang/en.xml`. Der Einstieg ist `FrontController` (`webui/src/Core/FrontController.php`), aufgerufen aus `webui/public/index.php`.
+Vorlage: `webui/src/Modules/_template/` (vom `ModuleLoader` ignoriert). Enthält CSRF/Confirm-Boilerplate in `controller.php`/`view.php` sowie `lang/de.xml` + `lang/en.xml`-Stubs. Jedes Modul braucht `module.json`, `routes.php`, bilingual XML. Docs-Snippet DE/EN im selben Arbeitsgang (`docs/de|en/module-architecture.html`). Optional N12-Hooks: siehe [Extensions](docs/de/extensions.html) (`settings_panel`, `api_route` unter `api/v1/ext/…` — kein Remote-Download).
+
+`--check-parity` vergleicht enabled Provider aus `config/providers.example.json` (oder `--providers`) mit `Modules/*/module.json` → `provider`.
+
+Einstieg: `FrontController` (`webui/src/Core/FrontController.php`), aufgerufen aus `webui/public/index.php`.
 
 HTTP-Charaktertests: `webui/tests/test_router_characterization.py`. Manifest-Contract: `webui/tests/modules_manifest_contract.php`.
 Provider-Home-Smoke (HTTP): `webui/tests/test_provider_homes.py`. Optional Playwright-Matrix: `webui/browser_tests/test_provider_homes_browser.py`.

@@ -1,0 +1,7 @@
+{
+  "id": "fleet",
+  "label": "Fleet",
+  "permission": "view",
+  "activation_key": "module:fleet",
+  "default_enabled": true
+}

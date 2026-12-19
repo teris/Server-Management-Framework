@@ -16,13 +16,13 @@
 <li><a href="../en/operations.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Betrieb: Beobachtbarkeit &amp; Backup</h1><p>WebUI 5.1.0 – N7 / N16</p></header>
+<header class="header"><h1>Betrieb: Beobachtbarkeit &amp; Backup</h1><p>WebUI 5.6.2 – Ops + F1–F8</p></header>
 
 <section class="section" id="health-contract">
 <h2>Health-Contract (gemeinsam)</h2>
 <p>Gleiche Semantik für Debian/<code>setup.sh</code>, LXC und Docker:</p>
 <ul>
-<li><code>GET ?route=health</code> – JSON nur von <strong>localhost</strong> (<code>127.0.0.1</code>/<code>::1</code>). Felder: DB-Treiber, Schema-Version, Cache-Metadaten, Queue-Zähler (<code>async</code>/<code>host</code>), Provider-Probe-Summary aus gespeicherten Connection-Checks (keine Live-API-Aufrufe), keine Secrets/Payloads.</li>
+<li><code>GET ?route=health</code> – JSON nur von <strong>localhost</strong> (<code>127.0.0.1</code>/<code>::1</code>). Felder: DB-Treiber, Schema-Version, Cache-Metadaten, Queue-Zähler (<code>async</code>/<code>host</code>), Provider-Probe-Summary, <code>node_role</code>/<code>ha.checklist</code> (E4) (keine Live-API-Aufrufe), keine Secrets/Payloads.</li>
 <li>Docker <code>php</code>-Healthcheck: <code>php-fpm -t</code> (Prozess).</li>
 <li>Docker <code>web</code>-Healthcheck: <code>GET /index.php</code> (nginx erreichbar; Health-JSON bleibt loopback-only hinter FastCGI).</li>
 <li>Public API <code>api/v1/health</code>: minimal öffentlich, ausführlich nur authentifiziert.</li>
@@ -64,6 +64,40 @@ php webui/bin/retention.php
 <p>Notification Center ab 5.0.5 (Schema 12): <a href="notifications.html">notifications.html</a>.</p>
 <p>Schema Governance ab 5.1.0: <a href="schema-governance.html">schema-governance.html</a>.</p>
 <p>HA / Multi-Node (Design, kein MVP): <a href="ha.html">ha.html</a> – PDO-first, kein Redis-Zwang.</p>
+</section>
+
+<section class="section" id="e3-backup-ui">
+<h2>WebUI 5.3.9: Backup/Restore UI-Wizard</h2>
+<p>Admin-Route <code>?route=state-backup</code> (Menü <em>State-Backup</em>, auch über Einstellungen und Befehlspalette erreichbar) – neben den unveränderten CLI-Werkzeugen. Beide nutzen die gemeinsame Klasse <code>webui/src/Core/WebUiStateArchive.php</code>; <code>webui/bin/backup-state.php</code> und <code>restore-state.php</code> sind dünne Wrapper. Controller: <code>StateBackupController</code>.</p>
+<ul>
+<li><strong>Download</strong> (nur POST): CSRF + Bestätigungs-Checkbox. Das <code>.tar</code> enthält echte <code>providers.json</code>/<code>webui-users.json</code> und State sowie <code>providers.redacted.json</code>; verschlüsselt aufbewahren. Im Lesemodus erlaubt (lesende Aktion). Activity/Audit: <code>state_backup_download</code> (Dateiname, Dateianzahl, Bytes).</li>
+<li><strong>Restore</strong> (POST, multipart): CSRF + Bestätigungs-Checkbox + Überschreiben-Checkbox + getipptes Wort <code>RESTORE</code>. Bei aktivem <code>SMF_WEBUI_READ_ONLY</code> (Standard, außer <code>0</code>) oder HA-Standby mit Hinweis gesperrt; geblockte Versuche werden als Fehler auditiert.</li>
+<li>Upload-Prüfung: nur <code>.tar</code>, Größen- und Eintrags-Limits, nur <code>MANIFEST.json</code>, <code>config/*.json</code> und <code>state/**</code> erlaubt, keine Traversal-Pfade oder Links, JSON-Dateien werden vor dem Überschreiben validiert.</li>
+<li>Vor dem Überschreiben wird der aktuelle Stand nach <code>state/backups/smf-webui-pre-restore-*.tar</code> gesichert. Die laufende SQLite-Datei (<code>webui.sqlite3*</code>) überschreibt die UI nie; für ein vollständiges Datenbank-Restore die CLI bei gestoppter WebUI nutzen.</li>
+<li>Activity/Audit <code>state_backup_restore</code>: nur Zähler, Version und Name des Sicherheits-Backups; keine Archivinhalte oder Secrets (zusätzlich von <code>DatabaseManager::record</code> redigiert).</li>
+</ul>
+<p>Smoke-Test: <code>SMF_WEBUI_READ_ONLY=0</code> setzen, als Admin anmelden, <code>?route=state-backup</code> öffnen, Backup herunterladen, mit allen Bestätigungen wieder hochladen; Audit-Seite prüfen. Bei aktivem Lesemodus ersetzt ein Hinweis das Restore-Formular. Contract-Tests: <code>webui/tests/state_backup_contract.php</code>, <code>observability_contract.php</code>.</p>
+</section>
+
+
+<section class="section" id="g2-assets"><h2>WebUI 5.4.5 – Asset Cache-Busting &amp; Shell-Bundle</h2>
+<p>Alle <code>public/ui/*</code>- und App-Assets erhalten <code>?v=&lt;WebUiVersion&gt;</code> über <code>UiAssets</code> (kein Node-Build nötig).</p>
+<p>Optional (Standard an): kritisches Shell-CSS/JS (<code>design.css</code>, <code>ui.js</code>, <code>shell.js</code>) wird als Bundle unter <code>?route=ui-shell-css</code> und <code>?route=ui-shell-js</code> ausgeliefert. Abschalten: <code>SMF_WEBUI_SHELL_BUNDLE=0</code>.</p>
+</section>
+
+<section class="section" id="section-f">
+<h2>F1–F8 Betriebsfunktionen (5.6.2)</h2>
+<ul>
+<li><strong>F1</strong> Dashboard-Kachel Zertifikate (LE + ISPConfig-Cache, Schwellen 30/14/7, Notifications).</li>
+<li><strong>F2</strong> Globale Schreibsperre unter Einstellungen → Sicherheit (<code>webui_write_lock</code>), optional Status-Wartung.</li>
+<li><strong>F3</strong> Runbook-Hinweise an Problemen + Playbooks-Deep-Link (kein Auto-Execute).</li>
+<li><strong>F4</strong> Wöchentlicher Betriebsreport via <code>event-worker</code> + Mail/Webhook (<code>report.weekly</code>).</li>
+<li><strong>F5</strong> Inventar-Export CSV/JSON (Einstellungen → Daten; API <code>GET api/v1/inventory/export</code>).</li>
+<li><strong>F6</strong> Provider-SLA aus <code>probe_ok</code>-Metriken / History (ehrlich bei zu wenig Proben).</li>
+<li><strong>F7</strong> Vier-Augen für Fleet-Bulk-Stop (Flag, Schema 18 <code>webui_approvals</code>, Default aus).</li>
+<li><strong>F8</strong> Öffentliche Betreiber-Notiz (Plaintext) auf der Statusseite.</li>
+</ul>
+<p>Contract: <code>webui/tests/section_f_contract.php</code>.</p>
 </section>
 </main>
 </body>

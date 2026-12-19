@@ -19,6 +19,22 @@ final class NotificationCenter
         'certificate.expiry.critical' => ['severity' => 'danger', 'title_key' => 'notification_certificate_expiry', 'link' => '?route=letsencrypt'],
     ];
 
+    /** Types offered in Settings → Notifications mute list (stable order). */
+    public const MUTE_TYPES = [
+        'metric.threshold',
+        'analytics.kpi',
+        'webhook.test',
+        'provider.health',
+        'certificate.expiry',
+        'certificate.expiry.critical',
+    ];
+
+    /** i18n key for a mute checkbox label (never the raw type id). */
+    public static function muteLabelKey(string $type): string
+    {
+        return 'notifications_mute_' . str_replace('.', '_', $type);
+    }
+
     private const ACTIVITY_ACTIONS = [
         'threshold_exceeded' => 'metric.threshold',
         'analytics_kpi_threshold' => 'analytics.kpi',
@@ -233,6 +249,27 @@ final class NotificationCenter
         return $count;
     }
 
+    /** Mark unread inbox items for one provider runtime key as read (acknowledge issues). */
+    public static function markProviderRead(DatabaseManager $database, string $username, string $provider): int
+    {
+        if ($username === '' || $provider === '') {
+            return 0;
+        }
+        $statement = $database->getConnection()->prepare(
+            "SELECT id FROM webui_notifications
+             WHERE (audience = '' OR audience = ?) AND provider = ?
+             ORDER BY created_at DESC LIMIT 200"
+        );
+        $statement->execute([$username, $provider]);
+        $count = 0;
+        foreach ($statement->fetchAll() as $row) {
+            if (self::markRead($database, $username, (string) $row['id'])) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
     /** @param array<string,mixed> $preferences */
     public static function inQuietHours(array $preferences): bool
     {
@@ -302,10 +339,10 @@ final class NotificationCenter
                 'delivery' => 'immediate',
             ],
             'email' => [
-                'available' => MailDelivery::enabled(),
+                'available' => MailDelivery::enabled($database),
                 'enabled' => ($preferences['notifications_email'] ?? false) === true,
                 'delivery' => 'digest',
-                'flag' => 'SMF_WEBUI_MAIL_ENABLED',
+                'settings' => 'mail_delivery',
             ],
             'webhook' => [
                 'available' => $webhooks,

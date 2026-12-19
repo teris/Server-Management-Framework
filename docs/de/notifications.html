@@ -16,7 +16,7 @@
 <li><a href="../en/notifications.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10 · 5.3.4 – D3</p></header>
+<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10 · 5.3.4 – D3 · 5.5.7 – Mail</p></header>
 
 <section class="section" id="model">
 <h2>Modell</h2>
@@ -31,6 +31,8 @@
 <section class="section" id="prefs">
 <h2>Mute &amp; Ruhezeiten</h2>
 <p>In den UI-Einstellungen: Toast-Toggle, Mute-Typen, Quiet Hours (<code>HH:MM</code>–<code>HH:MM</code> inkl. Übernacht, Zeitzone). Gespeichert in UiState-Preferences.</p>
+<p><strong>WebUI 5.6.6:</strong> Mute-Checkboxen mit lesbaren Labels (DE/EN); Browser-<code>time</code>-Werte mit Sekunden werden auf <code>HH:MM</code> normalisiert (Speichern schlug sonst still fehl); Toasts respektieren den Toggle auch nach dem Einschalten ohne Reload.</p>
+<p><strong>WebUI 5.6.7:</strong> Ruhezeiten als eigene Sektion (Beginn/Ende nebeneinander); Zeitzone als IANA-<code>select</code> statt Freitext; Layout nicht mehr im 2-Spalten-Grid mit Checkboxen vermischt.</p>
 </section>
 
 <section class="section" id="ui-api">
@@ -47,13 +49,25 @@
 <table><thead><tr><th>Kanal / Preference</th><th>Standard</th><th>Zustellung</th></tr></thead><tbody>
 <tr><td>Inbox</td><td>immer an</td><td>sofort</td></tr>
 <tr><td><code>notifications_push</code></td><td>an</td><td>sofort an registrierte Geräte (<code>PushOutbox</code>; FCM nur mit <code>SMF_WEBUI_FCM_*</code>)</td></tr>
-<tr><td><code>notifications_email</code></td><td>aus</td><td>mit dem Digest, an die Profil-Adresse; nur bei <code>SMF_WEBUI_MAIL_ENABLED=1</code> und gültigem <code>SMF_WEBUI_MAIL_FROM</code></td></tr>
+<tr><td><code>notifications_email</code></td><td>aus</td><td>mit dem Digest an die <strong>Profil-E-Mail</strong>; nur wenn Mail-Versand aktiv (Einstellungen oder Legacy-Env)</td></tr>
 <tr><td><code>notifications_webhook</code></td><td>aus</td><td>mit dem Digest als Event <code>notification.digest</code> an aktive Webhook-Endpunkte</td></tr>
 <tr><td><code>notifications_digest</code> / <code>notifications_digest_time</code></td><td>aus / <code>08:00</code></td><td>einmal pro lokalem Tag (Zeitzone der Ruhezeiten); während Ruhezeiten verschoben</td></tr>
 </tbody></table>
-<p><strong>Digest-Tick:</strong> <code>webui/bin/event-worker.php</code> ruft <code>NotificationDigest::tick</code> auf. Für jeden Benutzer mit aktiviertem Digest werden ungelesene, nicht stummgeschaltete Meldungen seit dem letzten Digest nach Typ gezählt und als <em>eine</em> Inbox-Meldung (<code>notification.digest</code>, Audience = Benutzer) abgelegt; ohne neue Meldungen entsteht nichts. Letzter Lauf: Setting <code>notification_digest:USERNAME</code>. Optional folgen eine Mail (<code>MailDelivery</code>, PHP <code>mail()</code> mit sendmail/SMTP aus der php.ini) und das Webhook-Event.</p>
-<p><strong>Umgebung (optional, keine Secrets im Repo):</strong> <code>SMF_WEBUI_MAIL_ENABLED</code>, <code>SMF_WEBUI_MAIL_FROM</code>, <code>SMF_WEBUI_MAIL_SUBJECT_PREFIX</code> (siehe <code>config/webui.env.example</code>).</p>
-<p><strong>API:</strong> <code>GET api/v1/notifications</code> und <code>?route=notifications</code> liefern zusätzlich <code>channels</code> (<code>inbox</code>, <code>push</code>, <code>email</code>, <code>webhook</code>, <code>digest</code> mit <code>available</code>, <code>enabled</code>, <code>delivery</code>); <code>GET api/v1/capabilities</code> nennt unter <code>features.notifications</code> die Kanäle und <code>mail_enabled</code>. Keine Tokens oder Adressen in der Antwort.</p>
+<p><strong>Digest-Tick:</strong> <code>webui/bin/event-worker.php</code> ruft <code>NotificationDigest::tick</code> auf. Für jeden Benutzer mit aktiviertem Digest werden ungelesene, nicht stummgeschaltete Meldungen seit dem letzten Digest nach Typ gezählt und als <em>eine</em> Inbox-Meldung (<code>notification.digest</code>, Audience = Benutzer) abgelegt; ohne neue Meldungen entsteht nichts. Letzter Lauf: Setting <code>notification_digest:USERNAME</code>. Optional folgen eine Mail (<code>MailDelivery</code>) und das Webhook-Event.</p>
+<p><strong>API:</strong> <code>GET api/v1/notifications</code> und <code>?route=notifications</code> liefern zusätzlich <code>channels</code> (<code>inbox</code>, <code>push</code>, <code>email</code>, <code>webhook</code>, <code>digest</code> mit <code>available</code>, <code>enabled</code>, <code>delivery</code>); <code>GET api/v1/capabilities</code> nennt unter <code>features.notifications</code> die Kanäle, <code>mail_enabled</code> und <code>mail_modes</code>. Keine Tokens oder Adressen in der Antwort.</p>
+</section>
+
+<section class="section" id="mail-557">
+<h2>WebUI 5.5.7 – E-Mail-Versand (Grundinstallation)</h2>
+<p>Admin unter <strong>Einstellungen → E-Mail-Versand</strong> (<code>webui_settings.mail_delivery</code>, kein Schema-Bump):</p>
+<ul>
+<li><strong>disabled</strong> – kein Versand</li>
+<li><strong>local</strong> – PHP <code>mail()</code> / Sendmail (php.ini)</li>
+<li><strong>smtp</strong> – externer Server (Host, Port, TLS/SSL/none, User; Passwort mit <code>SecretAtRest</code> wenn <code>SMF_WEBUI_DATA_KEY</code> gesetzt)</li>
+</ul>
+<p>Absender (<code>from</code> / optional <code>from_name</code>, <code>reply_to</code>) ist systemweit. Empfänger sind die individuellen Profil-Adressen. Vor dem Speichern: <strong>Testnachricht</strong> mit den Formularwerten (ohne Persistenz). Legacy-Env <code>SMF_WEBUI_MAIL_*</code> bleibt Bootstrap-Fallback, wenn noch kein Settings-Eintrag existiert. Contract: <code>webui/tests/mail_delivery_contract.php</code>.</p>
+<p><strong>WebUI 5.6.4:</strong> SMTP-Fehler (Verbindung, Auth, TLS, Empfänger) erscheinen als Alert auf der Einstellungsseite statt einer leeren Seite.</p>
+<p><strong>WebUI 5.6.5:</strong> Funktionsprüfung <strong>SMTP prüfen (EHLO)</strong> – Verbindung, Begrüßung, EHLO, STARTTLS/SSL und AUTH LOGIN mit den Formularwerten, ohne Speichern und ohne Mail. Testnachricht setzt die Prüfung voraus. Speichern ist getrennt (nur dort Bestätigung). Gewählte Verschlüsselung wird nicht still überschrieben; bei Port/Enc-Mismatch nur Hinweis im Prüfergebnis.</p>
 </section>
 
 <section class="section" id="n10-505">

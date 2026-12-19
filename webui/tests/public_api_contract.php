@@ -45,6 +45,10 @@ apiCheck(isset($created['token']) && str_starts_with($created['token'], 'smf_'),
 $authed = $store->authenticate($created['token']);
 apiCheck(is_array($authed) && $authed['username'] === 'apitest', 'authenticate authenticate');
 apiCheck(in_array('read', $authed['scopes'], true), 'scopes retained');
+$bound = $store->create('apitest', 'bound-token', ['read'], null, '203.0.113.9');
+apiCheck(($bound['bound_ip'] ?? null) === '203.0.113.9', 'create stores bound_ip');
+apiCheck($store->authenticate($bound['token'], '203.0.113.9') !== null, 'bound token accepts matching IP');
+apiCheck($store->authenticate($bound['token'], '198.51.100.1') === null, 'bound token rejects other IP');
 apiCheck($store->revoke('apitest', $created['id']), 'revoke');
 apiCheck($store->authenticate($created['token']) === null, 'revoked token rejected');
 
@@ -64,12 +68,23 @@ apiCheck($viewerScopes === ['read'], 'viewer scopes read-only (no sync)');
 $adminScopes = \Smf\WebUi\Core\AccountController::allowedTokenScopes($auth);
 apiCheck(in_array('sync', $adminScopes, true), 'admin may grant sync');
 apiCheck(in_array('sync', ApiTokenStore::SCOPES, true), 'SCOPES includes sync');
-apiCheck(str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Core/PublicApi.php'), 'capabilities'), 'capabilities route');
+$publicApiSrc = (string) file_get_contents(dirname(__DIR__) . '/src/Core/PublicApi.php');
+apiCheck(str_contains($publicApiSrc, 'capabilities'), 'capabilities route');
+apiCheck(str_contains($publicApiSrc, 'InventoryDetail') && str_contains($publicApiSrc, "'metrics'"), 'inventory detail + metrics routes');
+apiCheck(str_contains($publicApiSrc, 'mark_provider_read'), 'notifications mark_provider_read');
+apiCheck(is_file(dirname(__DIR__) . '/src/Core/InventoryDetail.php'), 'InventoryDetail class file');
 $viewerTok = $store->create('viewer', 'companion', $viewerScopes);
 apiCheck(str_starts_with($viewerTok['token'], 'smf_'), 'viewer token minted');
 @unlink($viewerFile);
 
-apiCheck(str_contains((string) file_get_contents(dirname(__DIR__) . '/views/profile.php'), 'api_token_create'), 'profile token UI');
+$profileView = (string) file_get_contents(dirname(__DIR__) . '/views/profile.php');
+apiCheck(str_contains($profileView, 'api_token_create'), 'profile token UI');
+apiCheck(str_contains($profileView, 'data-token-toggle') && str_contains($profileView, 'token-pairing-qr'), 'profile token once + pairing QR');
+apiCheck(!str_contains($profileView, 'data-prefix-toggle'), 'prefix eye removed (no false full-token reveal)');
+apiCheck(str_contains($profileView, 'sync-programs') && str_contains($profileView, 'push-devices-heading'), 'profile sync programs under mobile devices');
+$pairing = \Smf\WebUi\Core\ClientPairing::uri('http://10.77.0.200', 'smf_deadbeefcafebabe0123456789abcdef01234567');
+apiCheck(str_starts_with($pairing, 'smfmonitor://sync?'), 'pairing URI scheme');
+apiCheck(str_contains($pairing, 'url=http') && str_contains($pairing, 'token=smf_'), 'pairing URI fields');
 
 @unlink($usersFile);
 echo "public_api_contract: ok\n";

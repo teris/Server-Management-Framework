@@ -37,6 +37,12 @@ $ovh=ShellNavigation::context('ovh',['route'=>'ovh','view'=>'vps','service'=>'vp
 checkShell(count($ovh['breadcrumbs'])>=3&&$ovh['recent']!==null&&str_contains($ovh['recent'],'service=vps-1'),'ovh service breadcrumb');
 $analytics=ShellNavigation::context('opensearch',['route'=>'opensearch','view'=>'analytics'],$providers,$auth);
 checkShell(count($analytics['breadcrumbs'])>=3&&str_contains($analytics['title'],'Analytics'),'analytics breadcrumb');
+$multi=ShellNavigation::context('letsencrypt',['route'=>'letsencrypt','instance'=>'default-2'],['letsencrypt'=>[]],$auth);
+checkShell(count($multi['breadcrumbs'])>=3&&in_array('default-2',array_column($multi['breadcrumbs'],'label'),true),'instance crumb for non-default');
+$fc=(string)file_get_contents(dirname(__DIR__).'/src/Core/FrontController.php');
+checkShell(str_contains($fc,'topbar-trail')&&str_contains($fc,"t('workspace')")||str_contains($fc,'$tr(\'workspace\')'),'topbar trail uses workspace root');
+$css=(string)file_get_contents(dirname(__DIR__).'/public/ui/design.css');
+checkShell(str_contains($css,'position:sticky')&&str_contains($css,'.topbar-trail'),'sticky topbar trail styles');
 // D4 palette actions: confirm-page links only, gated by operate + write mode, built from existing caches.
 $stateDir=sys_get_temp_dir().'/smf-d4-'.bin2hex(random_bytes(4));mkdir($stateDir,0700);
 \Smf\WebUi\Core\ReadCache::configure($stateDir,'d4-revision');

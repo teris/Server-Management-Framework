@@ -16,7 +16,7 @@
 <li><a href="../en/ha.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>HA / Multi-Node WebUI</h1><p>WebUI 5.1.8 – N17 Design · kein Produktiv-Cluster in diesem Release</p></header>
+<header class="header"><h1>HA / Multi-Node WebUI</h1><p>WebUI 5.4.0 – N17 Phase 1 + Design</p></header>
 
 <section class="section" id="gates">
 <h2>Voraussetzungen</h2>
@@ -75,6 +75,18 @@
 <li>Backup/Restore unter Shared DB: nur State-Dateien + DB-Dump-Koordination</li>
 </ul>
 </section>
+
+<section class="section" id="e4-phase1">
+<h2>Phase 1 implementiert (WebUI 5.4.0)</h2>
+<ul>
+<li>Env <code>SMF_WEBUI_HA_ROLE=active|standby</code> (Default <code>active</code>).</li>
+<li>Local Health liefert <code>node_role</code> und <code>ha.checklist</code> (Shared SQL, Rolle, Single-Writer, kein Redis-Zwang).</li>
+<li>Standby: Schreibaktionen über <code>ActionPolicy</code> gesperrt (kein Multi-Writer).</li>
+<li>Shared DB: MySQL/MariaDB oder PostgreSQL empfohlen; SQLite bleibt Single-Node.</li>
+</ul>
+<p><strong>Noch Design (nicht implementiert):</strong> automatisches Failover, Leader-Election, Active-Active-Reads, Redis-Pflicht.</p>
+</section>
+
 </main>
 </body>
 </html>

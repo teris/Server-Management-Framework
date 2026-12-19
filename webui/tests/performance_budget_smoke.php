@@ -60,6 +60,12 @@ budgetCheck(
     'dashboard inventory uses Promise.all + timeout'
 );
 budgetCheck(
+    str_contains($dashboardJs, 'metricsLoading')
+    && str_contains($dashboardJs, 'chart-spinner')
+    && str_contains($dashboardJs, 'metricsPromise'),
+    'dashboard shows spinner while metrics load in parallel'
+);
+budgetCheck(
     str_contains($dashboardJs, 'problems_only')
     && str_contains($dashboardJs, 'dashboard_cache_hit')
     && str_contains($dashboardJs, 'data-provider-cache'),

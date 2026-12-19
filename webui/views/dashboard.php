@@ -16,7 +16,7 @@ $variables=get_defined_vars();
 $renderWidget=static function(string $widgetId) use($variables):void {
     extract($variables,EXTR_SKIP);
     if(in_array($widgetId,['cpu','memory','storage','io','network','latency'],true)) { ?>
-        <div class="chart-wrap"><canvas data-metric-chart="<?= $widgetId ?>" aria-label="<?= $t('widget_'.$widgetId) ?>"></canvas><p class="chart-empty" data-chart-empty="<?= $widgetId ?>"><?= $t('metrics_empty') ?></p></div><p class="metric-coverage muted" data-metric-coverage></p>
+        <div class="chart-wrap" data-chart-state="loading"><canvas data-metric-chart="<?= $widgetId ?>" aria-label="<?= $t('widget_'.$widgetId) ?>"></canvas><div class="chart-empty" data-chart-empty="<?= $widgetId ?>" role="status" aria-live="polite"><span class="chart-spinner" aria-hidden="true"></span><span class="chart-empty-text sr-only"><?= $t('metrics_loading') ?></span></div></div><p class="metric-coverage muted" data-metric-coverage></p>
     <?php } else {
         $file = __DIR__.'/widgets/'.$widgetId.'.php';
         if (is_file($file) && preg_match('/^[a-z][a-z0-9_]*$/D', $widgetId)) {

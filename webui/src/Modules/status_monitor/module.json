@@ -1,0 +1,7 @@
+{
+  "id": "status_monitor",
+  "label": "Status Monitor",
+  "permission": "configure",
+  "activation_key": "module:status_monitor",
+  "default_enabled": true
+}

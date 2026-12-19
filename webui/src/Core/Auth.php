@@ -93,6 +93,8 @@ final class Auth
 
     public const LOGIN_WINDOW_SECONDS = 300;
     public const LOGIN_MAX_ATTEMPTS = 10;
+    public const TOTP_WINDOW_SECONDS = 300;
+    public const TOTP_MAX_ATTEMPTS = 10;
     public const PENDING_2FA_SECONDS = 300;
 
     /** @return 'ok'|'pending_2fa'|'invalid'|'throttled' */
@@ -157,12 +159,20 @@ final class Auth
         return $user;
     }
 
-    /** @return 'ok'|'invalid'|'expired' */
-    public function completeTotpLogin(string $code, UserStore $store): string
+    /** @return 'ok'|'invalid'|'expired'|'throttled' */
+    public function completeTotpLogin(string $code, UserStore $store, string $address = ''): string
     {
         $username = $this->pending2faUsername();
         if ($username === null) {
             return 'expired';
+        }
+        $throttleKey = 'totp-' . hash('sha256', $address . "\0" . $username);
+        $throttle = $this->consumeThrottle($throttleKey, self::TOTP_WINDOW_SECONDS, self::TOTP_MAX_ATTEMPTS);
+        if ($throttle === 'throttled') {
+            return 'throttled';
+        }
+        if ($throttle === 'invalid') {
+            return 'invalid';
         }
         $record = $this->users[$username] ?? [];
         if (!Totp::userEnabled($record)) {
@@ -182,6 +192,38 @@ final class Auth
         $fresh = $store->rawRecord($username);
         $this->establishSession($username, $fresh, 'password+recovery');
         return 'ok';
+    }
+
+    /** File-backed attempt window; returns ok|throttled|invalid. */
+    private function consumeThrottle(string $fileKey, int $windowSeconds, int $maxAttempts): string
+    {
+        if (!is_dir($this->stateDirectory) && !@mkdir($this->stateDirectory, 0700, true) && !is_dir($this->stateDirectory)) {
+            return 'invalid';
+        }
+        $file = @fopen($this->stateDirectory . '/' . $fileKey, 'c+');
+        if ($file === false) {
+            return 'invalid';
+        }
+        try {
+            if (!flock($file, LOCK_EX)) {
+                return 'invalid';
+            }
+            $window = json_decode((string) stream_get_contents($file), true) ?? [];
+            if (time() - ($window['start'] ?? 0) >= $windowSeconds) {
+                $window = ['start' => time(), 'count' => 0];
+            }
+            if (($window['count'] ?? 0) >= $maxAttempts) {
+                return 'throttled';
+            }
+            $window['count'] = (int) ($window['count'] ?? 0) + 1;
+            rewind($file);
+            if (!ftruncate($file, 0) || fwrite($file, json_encode($window, JSON_THROW_ON_ERROR)) === false || !fflush($file)) {
+                return 'invalid';
+            }
+            return 'ok';
+        } finally {
+            fclose($file);
+        }
     }
 
     /** Establish a session for an already validated local user (password/OIDC). */

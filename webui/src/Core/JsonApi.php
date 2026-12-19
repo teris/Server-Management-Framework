@@ -43,7 +43,7 @@ final class JsonApi
             'login_required', 'authentication_required' => 401,
             'csrf_failed', 'action_forbidden', 'sync_scope_required', 'sync_plaintext_forbidden', 'sync_device_forbidden', 'read_only_notice' => 403,
             'sync_device_required', 'sync_device_invalid', 'sync_crypto_unavailable', 'idempotency_required', 'resource_target_invalid', 'action_state_unavailable', 'device_invalid' => 400,
-            'sync_provider_disabled', 'device_not_found', 'sse_disabled' => 404,
+            'sync_provider_disabled', 'device_not_found', 'sync_device_not_found', 'sse_disabled', 'api_token_not_found' => 404,
             'method_unavailable' => 405,
             'rate_limited' => 429,
             'layout_revision_conflict', 'confirmation_required', 'layout_template_missing', 'layout_template_limit', 'idempotency_conflict' => 409,
@@ -55,7 +55,7 @@ final class JsonApi
         if ($code === 'confirmation_required') {
             $status = 400;
         }
-        $known = in_array($code, ['login_required', 'csrf_failed', 'action_forbidden', 'method_unavailable', 'read_only_notice', 'provider_not_found', 'ui_state_invalid', 'request_failed', 'layout_revision_conflict', 'confirmation_required', 'layout_template_missing', 'layout_template_limit', 'api_not_found', 'api_token_invalid', 'api_token_scopes_required', 'api_token_not_found', 'database_unavailable', 'sync_scope_required', 'sync_device_required', 'sync_revision_unchanged', 'sync_plaintext_forbidden', 'sync_provider_disabled', 'sync_device_invalid', 'sync_device_forbidden', 'sync_crypto_unavailable', 'idempotency_required', 'idempotency_conflict', 'rate_limited', 'resource_target_invalid', 'action_state_unavailable', 'provider_error', 'device_invalid', 'device_not_found', 'sse_disabled'], true);
+        $known = in_array($code, ['login_required', 'csrf_failed', 'action_forbidden', 'method_unavailable', 'read_only_notice', 'provider_not_found', 'ui_state_invalid', 'request_failed', 'layout_revision_conflict', 'confirmation_required', 'layout_template_missing', 'layout_template_limit', 'api_not_found', 'api_token_invalid', 'api_token_scopes_required', 'api_token_not_found', 'database_unavailable', 'sync_scope_required', 'sync_device_required', 'sync_revision_unchanged', 'sync_plaintext_forbidden', 'sync_provider_disabled', 'sync_device_invalid', 'sync_device_forbidden', 'sync_device_not_found', 'sync_crypto_unavailable', 'idempotency_required', 'idempotency_conflict', 'rate_limited', 'resource_target_invalid', 'action_state_unavailable', 'provider_error', 'device_invalid', 'device_not_found', 'sse_disabled'], true);
         self::fail($known ? $code : 'request_failed', $status, $known ? t($code) : View::error($error));
     }
 }

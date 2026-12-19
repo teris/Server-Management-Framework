@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Tickets</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="operations.html">Betrieb</a></li>
+<li><a href="tickets.html">Tickets</a></li>
+<li><a href="tickets-shop-prep.html">Tickets Shop-Prep</a></li>
+<li><a href="notifications.html">Notifications</a></li>
+<li><a href="public-api.html">Public API</a></li>
+<li><a href="../en/tickets.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Tickets</h1><p>WebUI 5.5.8 · Schema 17</p></header>
+
+<section class="section">
+<h2>Übersicht</h2>
+<p>Support-Tickets als WebUI-Modul (<code>webui/src/Modules/tickets/</code>). Retention: geschlossene/gelöste Tickets über DataRetention-Fenster <code>tickets</code> (Standard 180 Tage); Anhänge bewusst später (Meta only, Dateien unter <code>state/</code>).</p>
+</section>
+
+<section class="section">
+<h2>Datenmodell</h2>
+<ul>
+<li><code>webui_ticket_customers</code> – e-mail, display_name, optional <code>external_ref</code> (Shop-Kunden-ID später)</li>
+<li><code>webui_tickets</code> – number, status, priority, assignee, optional <code>provider_runtime_key</code>, access_token_hash</li>
+<li><code>webui_ticket_messages</code> – staff|customer|system, is_internal</li>
+</ul>
+</section>
+
+<section class="section">
+<h2>UI</h2>
+<ul>
+<li>Staff: <code>?route=tickets</code> (Permission view), Sidebar Betrieb, Badge offene Tickets</li>
+<li>Öffentlich: <code>?route=ticket-public</code> (Honeypot + Rate-Limit), Zugriff <code>?route=ticket-access&amp;number=&amp;token=</code></li>
+<li>Aus Problemliste: Link „Ticket erstellen“ mit vorausgefülltem Betreff/runtime_key</li>
+</ul>
+</section>
+
+<section class="section">
+<h2>API</h2>
+<p><code>api/v1/tickets</code> – list/get/create/reply/PATCH update. Scopes read/operate/admin. Kunden-E-Mails nur mit admin. Capabilities: <code>features.tickets.v1</code>. Contract: <code>webui/tests/tickets_contract.php</code>.</p>
+</section>
+</main>
+</body>
+</html>

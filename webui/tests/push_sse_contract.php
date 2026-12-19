@@ -27,7 +27,7 @@ $project = dirname(__DIR__, 2);
 pushCheck(version_compare(WebUiVersion::VERSION, '5.2.5', '>='), 'webui >= 5.2.5');
 
 $schema = json_decode((string) file_get_contents($project . '/database/schema.json'), true, flags: JSON_THROW_ON_ERROR);
-pushCheck((int) ($schema['version'] ?? 0) === 14, 'schema 14');
+pushCheck((int) ($schema['version'] ?? 0) === 16, 'schema 16');
 pushCheck(isset($schema['tables']['webui_devices'], $schema['tables']['webui_push_outbox']), 'push tables in schema');
 
 foreach (['framework-sqlite.sql', 'framework-mysql.sql', 'framework-postgresql.sql'] as $sqlFile) {

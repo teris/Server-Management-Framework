@@ -83,4 +83,30 @@
   <pb_ip_hint_found>IPv4 {ip} was read from the guest configuration and prefilled.</pb_ip_hint_found>
   <pb_ip_hint_none>No static IPv4 found in the guest configuration (DHCP or unreadable). Enter the address manually.</pb_ip_hint_none>
   <pb_guest_invalid>The Proxmox guest no longer exists on this node, is a template or is not visible.</pb_guest_invalid>
+  <pb_direct_help>No node, guest or DNS choice needed. Pick the target below; the review (dry run) changes nothing, every write step is confirmed separately.</pb_direct_help>
+  <pb_no_targets>No selectable target found. Check that the provider is connected, has read permission and lists at least one eligible entry.</pb_no_targets>
+  <pb_template_container_redeploy>Docker container redeploy (stop → start)</pb_template_container_redeploy>
+  <pb_template_container_redeploy_help>Verify a Docker container (read-only), stop it and start it again from the local image. Nothing is downloaded, the container is not deleted or recreated, and no image is pulled.</pb_template_container_redeploy_help>
+  <pb_container>Docker container</pb_container>
+  <pb_stop_timeout>Stop timeout (seconds)</pb_stop_timeout>
+  <pb_step_container_verify>Verify container (read-only)</pb_step_container_verify>
+  <pb_step_container_stop>Stop container</pb_step_container_stop>
+  <pb_step_container_start>Start container</pb_step_container_start>
+  <pb_container_verify_impact>Read-only step: the Docker container list is read again and nothing is changed. A renamed, removed or paused container aborts the run.</pb_container_verify_impact>
+  <pb_container_stop_impact>Stops the container (graceful stop, then kill after the timeout). The service is unavailable until the next confirmed step. Already stopped containers are not touched.</pb_container_stop_impact>
+  <pb_container_start_impact>Starts the container from its existing configuration and local image. Already running containers are not touched. Application health is not verified.</pb_container_start_impact>
+  <pb_container_invalid>The Docker container no longer exists, was renamed, is paused or is not visible.</pb_container_invalid>
+  <pb_template_le_renew_reload>Let’s Encrypt renewal with reload hint</pb_template_le_renew_reload>
+  <pb_template_le_renew_reload_help>Read the certificate inventory, request renewal of one certificate (provider dry run by default) and optionally show a reload hint. SMF never reloads services itself.</pb_template_le_renew_reload_help>
+  <pb_certificate_name>Certificate</pb_certificate_name>
+  <pb_le_dry_run>Provider dry run (no certificate change)</pb_le_dry_run>
+  <pb_le_reload_hint>Show a reload hint afterwards</pb_le_reload_hint>
+  <pb_step_le_inventory>Check certificate inventory (read-only)</pb_step_le_inventory>
+  <pb_step_le_renew>Request certificate renewal</pb_step_le_renew>
+  <pb_step_reload_hint>Reload hint (informational)</pb_step_reload_hint>
+  <pb_le_inventory_impact>Read-only step: the Let’s Encrypt inventory is read again and checked for the selected certificate. Nothing is changed.</pb_le_inventory_impact>
+  <pb_le_renew_dry_impact>Sends a renewal request with dry run enabled. The provider only simulates the renewal; the certificate is not replaced.</pb_le_renew_dry_impact>
+  <pb_le_renew_impact>Sends a real renewal request. The certificate may be replaced at the provider. Services that use it must be reloaded separately.</pb_le_renew_impact>
+  <pb_reload_hint_impact>Informational step, no provider call: SMF does not reload services. After a real renewal, reload the web server or proxy that serves this certificate yourself (for example reload nginx/Apache or restart the proxy container).</pb_reload_hint_impact>
+  <pb_cert_invalid>The certificate is not listed in the Let’s Encrypt inventory (anymore).</pb_cert_invalid>
 </translations>

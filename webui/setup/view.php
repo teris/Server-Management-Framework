@@ -27,8 +27,16 @@ $probedFingerprint = is_string($entry['auth']['fingerprint'] ?? null) ? $entry['
 <h2><?= $t('connection_review') ?></h2>
 <p class="success"><?= $t('connection_checked') ?></p>
 <dl class="review-list"><dt><?= $t('provider') ?></dt><dd><?= $escape(ConnectionWizard::label($id)) ?></dd>
-<dt><?= $t('display_name') ?></dt><dd><?= $escape($draft['entry']['display_name'] ?? '') ?></dd>
-<dt><?= $t('instance_id') ?></dt><dd><code><?= $escape($draft['instance'] ?? ($instanceId ?? 'default')) ?></code></dd>
+<?php
+$reviewInstance = (string) ($draft['instance'] ?? ($instanceId ?? 'default'));
+$reviewCreating = !empty($draft['create']) || !empty($creating);
+?>
+<?php if ($reviewCreating): ?>
+<dt><?= $t('display_name') ?></dt><dd class="muted"><?= $t('instance_label_is_id_help') ?></dd>
+<?php else: ?>
+<dt><?= $t('display_name') ?></dt><dd><code><?= $escape($reviewInstance) ?></code></dd>
+<dt><?= $t('instance_id') ?></dt><dd><code><?= $escape($reviewInstance) ?></code></dd>
+<?php endif ?>
 <?php if (($draft['entry']['protocol'] ?? '') === 'ssh'): ?>
 <dt><?= $t('protocol') ?></dt><dd>ssh</dd>
 <dt><?= $t('auth_host') ?></dt><dd><?= $escape($draft['entry']['auth']['host'] ?? '') ?></dd>
@@ -45,6 +53,10 @@ $probedFingerprint = is_string($entry['auth']['fingerprint'] ?? null) ? $entry['
 <p class="muted"><?= $t('secrets_hidden') ?></p>
 <form method="post">
 <?= Csrf::field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="draft_token" value="<?= $escape($draft['token']) ?>">
+<?php if ($reviewCreating): ?>
+<label><?= $t('display_name') ?> / <?= $t('instance_id') ?><input name="instance_id" type="text" pattern="[a-z][a-z0-9-]{0,31}" maxlength="32" required value="<?= $escape($reviewInstance) ?>" autocomplete="off" aria-describedby="review-instance-help"></label>
+<p id="review-instance-help" class="muted"><?= $t('instance_label_is_id_help') ?></p>
+<?php endif ?>
 <label class="checkbox"><input type="checkbox" name="enabled" value="1" checked><?= $t('activate_connection') ?></label>
 <label class="checkbox"><input type="checkbox" name="confirm" value="1" required><?= $t('confirmed_change') ?></label>
 <div class="form-actions"><a class="button secondary" href="<?= $escape(View::url('setup', ['provider' => $id, 'instance' => $draft['instance'] ?? ($instanceId ?? 'default')] + ((!empty($draft['create']) || !empty($creating)) ? ['create' => '1'] : []))) ?>"><?= $t('back') ?></a><button><?= $t('save_connection') ?></button></div>
@@ -58,31 +70,41 @@ if (!empty($creating)) { $wizardQuery['create'] = '1'; }
 ?>
 <form method="post" id="connection-wizard-form">
 <?= Csrf::field() ?><input type="hidden" name="action" id="connection-wizard-action" value="test"><input type="hidden" name="revision" value="<?= $escape($revision) ?>">
-<label><?= $t('display_name') ?><input name="display_name" type="text" maxlength="64" required value="<?= $escape($publicEntry['display_name'] ?? ($entry['display_name'] ?? '')) ?>" placeholder="<?= $escape(ConnectionWizard::label($id)) ?>"></label>
 <?php if (!empty($creating)): ?>
-<label><?= $t('instance_id') ?><input name="instance_id" type="text" pattern="[a-z][a-z0-9-]{0,31}" maxlength="32" required value="<?= $escape($instanceId ?? '') ?>" autocomplete="off" aria-describedby="instance-id-help"></label>
-<p id="instance-id-help" class="muted"><?= $t('instance_id_help') ?></p>
+<label><?= $t('display_name') ?> / <?= $t('instance_id') ?><input name="instance_id" type="text" pattern="[a-z][a-z0-9-]{0,31}" maxlength="32" required value="<?= $escape($instanceId ?? '') ?>" autocomplete="off" aria-describedby="instance-id-help"></label>
+<p id="instance-id-help" class="muted"><?= $t('instance_label_is_id_help') ?></p>
 <?php else: ?>
-<p class="muted"><?= $t('instance_id') ?>: <code><?= $escape($instanceId ?? 'default') ?></code></p>
+<p class="muted"><?= $t('display_name') ?> / <?= $t('instance_id') ?>: <code><?= $escape($instanceId ?? 'default') ?></code> · <?= $t('instance_label_personal_hint') ?></p>
 <?php endif ?>
-<?php if (in_array($id, ['ispconfig', 'letsencrypt'], true)): ?>
-<?php $protocolOptions = $id === 'ispconfig' ? ['json', 'soap'] : ['certbot', 'ssh', 'sentry']; ?>
+<?php
+$dockerProtocol = $id === 'docker' ? (string) ($entry['protocol'] ?? 'socket') : '';
+if (in_array($id, ['ispconfig', 'letsencrypt', 'docker'], true)):
+    $protocolOptions = match ($id) {
+        'ispconfig' => ['json', 'soap'],
+        'letsencrypt' => ['certbot', 'ssh', 'sentry'],
+        'docker' => ['socket', 'tcp', 'ssh'],
+        default => [],
+    };
+    $protocolSelected = (string) ($entry['protocol'] ?? ($id === 'letsencrypt' ? 'certbot' : ($id === 'docker' ? 'socket' : '')));
+?>
 <label><?= $t('protocol') ?><select name="protocol" id="connection-protocol">
 <?php foreach ($protocolOptions as $protocolOption): ?>
-<option value="<?= $escape($protocolOption) ?>" <?= ($entry['protocol'] ?? ($id === 'letsencrypt' ? 'certbot' : '')) === $protocolOption ? 'selected' : '' ?>><?= $escape($protocolOption) ?></option>
+<option value="<?= $escape($protocolOption) ?>" <?= $protocolSelected === $protocolOption ? 'selected' : '' ?>><?= $escape($id === 'docker' ? $t('wizard_docker_protocol_' . $protocolOption) : $protocolOption) ?></option>
 <?php endforeach ?>
 </select></label>
 <p class="muted protocol-switch-fallback"><?= $t('wizard_protocol_switch_hint') ?>
 <?php foreach ($protocolOptions as $protocolOption): ?>
- <a href="<?= $escape(View::url('setup', $wizardQuery + ['protocol' => $protocolOption])) ?>"><?= $escape($protocolOption) ?></a><?= $protocolOption === $protocolOptions[array_key_last($protocolOptions)] ? '' : ' ·' ?>
+ <a href="<?= $escape(View::url('setup', $wizardQuery + ['protocol' => $protocolOption])) ?>"><?= $escape($id === 'docker' ? $t('wizard_docker_protocol_' . $protocolOption) : $protocolOption) ?></a><?= $protocolOption === $protocolOptions[array_key_last($protocolOptions)] ? '' : ' ·' ?>
 <?php endforeach ?>
 </p>
 <?php if ($id === 'letsencrypt'): ?><p class="muted"><?= $t('wizard_letsencrypt_protocol_help') ?></p><?php endif ?>
+<?php if ($id === 'docker'): ?><p class="muted"><?= $t('wizard_docker_protocol_help') ?></p><?php endif ?>
 <?php endif ?>
-<?php if ($id !== 'letsencrypt' || $leProtocol === 'sentry'): ?>
-<label><?= $t('api_url') ?><input name="endpoint" type="text" <?= $id === 'letsencrypt' && $leProtocol !== 'sentry' ? '' : 'required' ?> value="<?= $escape($publicEntry['endpoint'] ?? '') ?>" placeholder="<?= $escape($defaults['endpoint'] ?? '') ?>"></label>
+<?php if (($id !== 'letsencrypt' || $leProtocol === 'sentry') && ($id !== 'docker' || $dockerProtocol === 'tcp')): ?>
+<label><?= $t('api_url') ?><input name="endpoint" type="text" required value="<?= $escape($publicEntry['endpoint'] ?? '') ?>" placeholder="<?= $escape($id === 'docker' ? 'https://docker.example:2376' : ($defaults['endpoint'] ?? '')) ?>" aria-describedby="<?= $id === 'docker' ? 'docker-tcp-help' : '' ?>"></label>
+<?php if ($id === 'docker'): ?><p id="docker-tcp-help" class="muted"><?= $t('wizard_docker_tcp_help') ?></p><?php endif ?>
 <?php else: ?>
-<input type="hidden" name="endpoint" value="<?= $escape($publicEntry['endpoint'] ?? ($defaults['endpoint'] ?? 'https://unused.invalid')) ?>">
+<input type="hidden" name="endpoint" value="<?= $escape($publicEntry['endpoint'] ?? ($id === 'docker' && $dockerProtocol === 'socket' ? 'http://localhost' : ($defaults['endpoint'] ?? 'https://unused.invalid'))) ?>">
 <?php endif ?>
 <label><?= $t('connection_timeout') ?><input name="timeout" type="number" min="1" max="300" required value="<?= $escape($publicEntry['timeout'] ?? 30) ?>"></label>
 <?php if ($id === 'opengamepanel'): ?>
@@ -91,9 +113,9 @@ if (!empty($creating)) { $wizardQuery['create'] = '1'; }
 <p class="muted"><?= $t('wizard_ogp_bridge_optional_help') ?></p>
 <?php endif ?>
 <?php if ($id === 'ispconfig'): ?><label><?= $t('connection_soap_uri') ?><input name="soap_uri" value="<?= $escape($publicEntry['soap_uri'] ?? 'urn:ISPConfig') ?>"></label><?php endif ?>
-<?php if ($id === 'docker'): ?>
-<label><?= $t('socket') ?><input name="socket" value="<?= $escape($publicEntry['socket'] ?? '') ?>" placeholder="/var/run/docker.sock" aria-describedby="docker-socket-help"></label>
-<p id="docker-socket-help" class="muted"><?= $t('wizard_docker_socket_help') ?></p>
+<?php if ($id === 'docker' && in_array($dockerProtocol, ['socket', 'ssh'], true)): ?>
+<label><?= $t($dockerProtocol === 'ssh' ? 'wizard_docker_remote_socket' : 'socket') ?><input name="socket" value="<?= $escape($publicEntry['socket'] ?? '/var/run/docker.sock') ?>" placeholder="/var/run/docker.sock" <?= $dockerProtocol === 'socket' ? 'required' : '' ?> aria-describedby="docker-socket-help"></label>
+<p id="docker-socket-help" class="muted"><?= $t($dockerProtocol === 'ssh' ? 'wizard_docker_ssh_socket_help' : 'wizard_docker_socket_help') ?></p>
 <?php endif ?>
 <?php if ($id === 'letsencrypt' && in_array($leProtocol, ['certbot', 'ssh'], true)): ?>
 <div class="columns"><?php foreach (['config_dir','archive_dir'] as $field): ?><label><?= $t($field) ?><input name="<?= $field ?>" required value="<?= $escape($publicEntry[$field] ?? ($defaults[$field] ?? '')) ?>" aria-describedby="letsencrypt-path-help"></label><?php endforeach ?></div>
@@ -106,8 +128,8 @@ if (!empty($creating)) { $wizardQuery['create'] = '1'; }
 <p class="muted"><?= $t('wizard_letsencrypt_certbot_check_help') ?></p>
 <?php elseif ($fields): ?>
 <fieldset><legend><?= $t('credentials') ?></legend>
-<?php if ($id === 'letsencrypt' && $leProtocol === 'ssh'): ?>
-<p class="muted"><?= $t('wizard_letsencrypt_ssh_help') ?></p>
+<?php if (($id === 'letsencrypt' && $leProtocol === 'ssh') || ($id === 'docker' && $dockerProtocol === 'ssh')): ?>
+<p class="muted"><?= $t($id === 'docker' ? 'wizard_docker_ssh_help' : 'wizard_letsencrypt_ssh_help') ?></p>
 <label><?= $t('wizard_letsencrypt_ssh_auth_method') ?><select name="ssh_auth_method" id="ssh-auth-method">
 <option value="password" <?= $sshAuthMethod === 'password' ? 'selected' : '' ?>><?= $t('wizard_letsencrypt_ssh_auth_password') ?></option>
 <option value="key" <?= $sshAuthMethod === 'key' ? 'selected' : '' ?>><?= $t('wizard_letsencrypt_ssh_auth_key') ?></option>
@@ -117,10 +139,11 @@ if (!empty($creating)) { $wizardQuery['create'] = '1'; }
 <?php endif ?>
 <?php
 $visibleAuth = ['fingerprint', 'host', 'port', 'username', 'token_id'];
+$sshForm = ($id === 'letsencrypt' && $leProtocol === 'ssh') || ($id === 'docker' && $dockerProtocol === 'ssh');
 foreach ($fields as $field):
     $current = $entry['auth'][$field] ?? '';
     $showValue = in_array($field, $visibleAuth, true);
-    $fieldLabel = ($id === 'letsencrypt' && $leProtocol === 'ssh' && in_array($field, ['username', 'password'], true))
+    $fieldLabel = ($sshForm && in_array($field, ['username', 'password'], true))
         ? 'wizard_letsencrypt_ssh_' . $field
         : 'auth_' . $field;
 ?>
@@ -133,7 +156,7 @@ foreach ($fields as $field):
 <?php endif ?>
 <?php if ($current !== '' && !$showValue): ?><label class="checkbox small"><input type="checkbox" name="clear_<?= $escape($field) ?>"><?= $t('remove_stored') ?></label><?php endif ?>
 <?php endforeach ?>
-<?php if ($id === 'letsencrypt' && $leProtocol === 'ssh'): ?>
+<?php if ($sshForm): ?>
 <div class="form-actions" style="justify-content:flex-start">
 <button type="submit" class="secondary" id="probe-ssh-button" formnovalidate><?= $t('wizard_letsencrypt_probe_ssh') ?></button>
 </div>
@@ -141,13 +164,16 @@ foreach ($fields as $field):
 <p role="status" class="alert"><?= $t('wizard_letsencrypt_fingerprint_result', ['fingerprint' => $sshFingerprint ?: $probedFingerprint]) ?></p>
 <?php endif ?>
 <label class="checkbox"><input type="checkbox" name="fingerprint_confirmed" value="1" required><?= $t('wizard_letsencrypt_fingerprint_confirm') ?></label>
-<p class="muted"><?= $t('wizard_letsencrypt_ssh_certbot_check_help') ?></p>
+<p class="muted"><?= $t($id === 'docker' ? 'wizard_docker_ssh_check_help' : 'wizard_letsencrypt_ssh_certbot_check_help') ?></p>
 <?php endif ?>
 </fieldset><?php endif ?>
-<details class="advanced-fields"><summary><?= $t('tls') ?></summary><div class="field-stack">
+<?php if ($id !== 'docker' || $dockerProtocol === 'tcp'): ?>
+<details class="advanced-fields" <?= $id === 'docker' && $dockerProtocol === 'tcp' ? 'open' : '' ?>><summary><?= $t('tls') ?></summary><div class="field-stack">
 <label class="checkbox"><input type="checkbox" name="verify_ssl" <?= ($entry['tls']['verify_ssl'] ?? true) ? 'checked' : '' ?>><?= $t('verify_certificate') ?></label>
 <?php foreach (['ca_bundle','client_cert','client_key'] as $field): ?><label><?= $t($field) ?><input name="<?= $field ?>" value="<?= $escape($publicEntry['tls'][$field] ?? '') ?>"></label><?php endforeach ?>
+<?php if ($id === 'docker'): ?><p class="muted"><?= $t('wizard_docker_tls_help') ?></p><?php endif ?>
 </div></details>
+<?php endif ?>
 <div class="form-actions"><a class="button secondary" href="?route=setup"><?= $t('back') ?></a><button type="submit"><?= $t('test_connection') ?> →</button></div>
 </form></section>
 <?php endif ?>

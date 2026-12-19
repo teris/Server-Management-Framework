@@ -82,21 +82,33 @@ securityCheck(str_contains($sessionSource, "session.cookie_lifetime"), 'session 
 securityCheck(str_contains($sessionSource, 'use_strict_mode'), 'session strict mode');
 
 $fc = (string) file_get_contents(dirname(__DIR__) . '/src/Core/FrontController.php');
-securityCheck(str_contains($fc, 'Permissions-Policy'), 'permissions-policy header');
-securityCheck(str_contains($fc, 'Content-Security-Policy'), 'csp header');
+securityCheck(str_contains($fc, 'SecurityHeaders::apply'), 'SecurityHeaders applied');
+$authFlow = (string) file_get_contents(dirname(__DIR__) . '/src/Core/AuthHttpFlow.php');
+securityCheck(str_contains($fc, 'AuthHttpFlow::handle'), 'auth flow wired');
+securityCheck(str_contains($authFlow, "'login_throttled'"), 'login throttle audited');
+securityCheck(str_contains($authFlow, 'totp_throttled'), '2fa throttle audited');
+
+$headers = (string) file_get_contents(dirname(__DIR__) . '/src/Core/SecurityHeaders.php');
+securityCheck(str_contains($headers, 'Permissions-Policy'), 'permissions-policy header');
+securityCheck(str_contains($headers, 'Content-Security-Policy'), 'csp header');
+securityCheck(str_contains($headers, 'interest-cohort=()'), 'permissions-policy interest-cohort');
 
 securityCheck(is_file(dirname(__DIR__) . '/src/Core/JsonApi.php'), 'JsonApi helper');
 securityCheck(is_file(dirname(__DIR__) . '/src/Core/Session.php'), 'Session hardening module');
+securityCheck(str_contains((string) file_get_contents(dirname(__DIR__) . '/src/Core/ApiTokenStore.php'), 'bound_ip'), 'token IP bind');
+securityCheck(Auth::TOTP_MAX_ATTEMPTS === 10, '2fa max attempts');
+
 $project = dirname(__DIR__, 2);
 securityCheck(is_file($project . '/docs/de/security.html') && is_file($project . '/docs/en/security.html'), 'security docs');
+securityCheck(str_contains((string) file_get_contents($project . '/docs/de/security.html'), 'bound_ip'), 'security docs DE bound_ip');
 securityCheck(str_contains((string) file_get_contents($project . '/.github/workflows/security.yml'), 'security_pass'), 'ci security_pass job');
 
 foreach (['de', 'en'] as $language) {
     \Smf\WebUi\Core\LanguageManager::getInstance()->setLanguage($language);
-    foreach (['login_throttled', 'read_only_banner_title', 'read_only_why', 'read_only_why_body', 'read_only_still_allowed', 'csrf_failed', 'login_required'] as $key) {
+    foreach (['login_throttled', 'totp_throttled', 'api_token_last_used', 'api_token_bound_ip', 'read_only_banner_title', 'read_only_why', 'read_only_why_body', 'read_only_still_allowed', 'csrf_failed', 'login_required'] as $key) {
         $text = \Smf\WebUi\Core\t($key);
         securityCheck(trim($text) !== '' && $text !== $key, $language . ':' . $key);
     }
 }
 
-echo "Security CSRF, read-only, login throttle and DE/EN contracts passed.\n";
+echo "Security CSRF, read-only, login/2FA throttle and DE/EN contracts passed.\n";

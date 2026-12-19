@@ -134,4 +134,17 @@ idCheck(str_starts_with($qr, '<svg'), 'totp qr svg');
 idCheck(preg_match('/viewBox="0 0 (\d+) (\d+)"/', $qr, $qm) === 1 && (int) $qm[1] >= 53, 'totp qr quiet zone');
 idCheck(is_file($project . '/webui/src/Core/Vendor/SplitbrainQrCode.php'), 'vendored qr encoder');
 idCheck(is_file($project . '/docs/de/identity.html') && is_file($project . '/docs/en/identity.html'), 'identity docs');
+$idDe = (string) file_get_contents($project . '/docs/de/identity.html');
+$idEn = (string) file_get_contents($project . '/docs/en/identity.html');
+idCheck(str_contains($idDe, 'SMF_WEBUI_OIDC_ISSUER') && str_contains($idEn, 'SMF_WEBUI_OIDC_ISSUER'), 'oidc env checklist');
+idCheck(str_contains((string) file_get_contents($project . '/webui/src/Core/FrontController.php'), 'oidc_error_title')
+    || str_contains((string) file_get_contents($project . '/webui/src/Core/FrontController.php'), 'oidcErrorPage'), 'oidc error page');
+idCheck(str_contains((string) file_get_contents($project . '/webui/src/Core/UserStore.php'), 'regenerateTotpRecovery'), 'totp recovery regenerate');
+foreach (['de', 'en'] as $language) {
+    \Smf\WebUi\Core\LanguageManager::getInstance()->setLanguage($language);
+    foreach (['oidc_error_title', 'oidc_back_to_login', 'totp_recovery_regenerate', 'totp_throttled'] as $key) {
+        $text = \Smf\WebUi\Core\t($key);
+        idCheck(trim($text) !== '' && $text !== $key, $language . ':' . $key);
+    }
+}
 echo "Identity contracts passed.\n";

@@ -14,4 +14,9 @@
   <mw_last_event>Letztes konsumiertes Event</mw_last_event>
   <mw_during_window>während Fenster</mw_during_window>
   <mw_outside_window>außerhalb Fenster</mw_outside_window>
+  <mw_settings_panel_title>Wartungsfenster (Extension)</mw_settings_panel_title>
+  <mw_settings_panel_help>Kurzstatus der aktivierten Extension. Remote-Download bleibt verboten.</mw_settings_panel_help>
+  <mw_settings_panel_last_event>Letztes Event</mw_settings_panel_last_event>
+  <mw_settings_panel_empty>Noch kein Event empfangen.</mw_settings_panel_empty>
+  <mw_open_module>Modul öffnen</mw_open_module>
 </translations>

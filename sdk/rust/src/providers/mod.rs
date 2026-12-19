@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 
 mod certbot;
+mod docker_ssh;
 mod soap;
 
 pub mod docker;
@@ -30,7 +31,10 @@ pub struct Provider {
 
 impl Provider {
     pub(crate) fn new(id: String, config: ProviderConfig) -> Result<Self, ConfigError> {
-        let transport = if matches!(config.protocol.as_deref(), Some("certbot" | "ssh")) {
+        let transport = if (id == "letsencrypt"
+            && matches!(config.protocol.as_deref(), Some("certbot" | "ssh")))
+            || (id == "docker" && config.protocol.as_deref() == Some("ssh"))
+        {
             None
         } else {
             Some(UnifiedRestClient::new(&config)?)
@@ -120,7 +124,9 @@ impl Provider {
         }
         let Some(transport) = &self.transport else {
             let path = endpoint.split('?').next().unwrap_or("");
-            return if self.config.protocol.as_deref() == Some("ssh") {
+            return if self.id == "docker" && self.config.protocol.as_deref() == Some("ssh") {
+                docker_ssh::run(&self.config, method, path, payload, query, headers).await
+            } else if self.config.protocol.as_deref() == Some("ssh") {
                 certbot::run_ssh(&self.config, method, path, payload).await
             } else {
                 certbot::run(&self.config, method, path, payload).await

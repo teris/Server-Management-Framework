@@ -9,7 +9,7 @@ final class HostExecution
 {
     public static function request(string $action,array $options): Response
     {
-        if(!in_array($action,['probe','certbot','start','status','input','cancel'],true))return Response::failure('ssh_invalid');
+        if(!in_array($action,['probe','certbot','docker','start','status','input','cancel'],true))return Response::failure('ssh_invalid');
         $process=null;
         try{
             $input=json_encode(['action'=>$action,'options'=>$options],JSON_THROW_ON_ERROR);
@@ -19,7 +19,7 @@ final class HostExecution
             if(!is_resource($process))return Response::failure('ssh_runtime_missing');
             $offset=0;while($offset<strlen($input)){$written=fwrite($pipes[0],substr($input,$offset));if(!$written)throw new \RuntimeException();$offset+=$written;}fclose($pipes[0]);
             stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);$output='';
-            $wait=$action==='certbot'?min(300,max(45,(int)($options['timeout']??120))):45;
+            $wait=in_array($action,['certbot','docker'],true)?min(300,max(45,(int)($options['timeout']??120))):45;
             $deadline=microtime(true)+$wait;
             $stderr='';
             do{

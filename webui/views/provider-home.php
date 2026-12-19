@@ -9,12 +9,12 @@ $canOperate = $auth->allows('operate');
 $instanceContext = $instanceContext ?? ['instance' => 'default', 'display_name' => '', 'options' => []];
 $instanceQuery = ['instance' => $instanceId ?? ($instanceContext['instance'] ?? 'default')];
 ?>
-<div class="page-heading">
+<div class="page-heading detail-header">
 <div><p class="eyebrow"><?= $core('workspace') ?> / <?= $t('module_title') ?></p><h1><?= $t('module_title') ?></h1>
 <p class="muted"><?= $t('workspace_description') ?></p>
 <?= InstanceContext::switcherHtml($module, $instanceContext) ?>
 </div>
-<div class="heading-actions"><a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery + ['refresh' => '1'])) ?>">↻ <?= $core('refresh') ?></a>
+<div class="heading-actions list-toolbar"><a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery + ['refresh' => '1'])) ?>">↻ <?= $core('refresh') ?></a>
 <?php if ($auth->allows('configure')): ?><a class="button secondary" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'api'])) ?>"><?= $core('api_tools') ?></a><?php endif ?>
 </div></div>
 <?php if ($error): ?><p role="alert" class="alert error"><?= $escape($error === 'provider_error' ? $core('provider_error') : $error) ?></p><?php endif ?>
@@ -26,20 +26,20 @@ $instanceQuery = ['instance' => $instanceId ?? ($instanceContext['instance'] ?? 
 <?php endforeach ?>
 </div>
 <?php if ($module === 'opengamepanel'): ?>
-<section class="panel"><div class="section-heading"><h2><?= $t('home_agents_title') ?></h2></div>
+<section class="panel"><div class="section-heading detail-header"><h2><?= $t('home_agents_title') ?></h2></div>
 <p class="muted"><?= $t('home_ogp_help') ?></p>
 <?php if ($snapshot['agents']): ?>
 <table class="data-table"><thead><tr><th><?= $t('home_agent_name') ?></th><th><?= $t('home_server_id') ?></th><th></th></tr></thead><tbody>
 <?php foreach ($snapshot['agents'] as $agent): ?>
 <tr><td><?= $escape($agent['name']) ?></td><td><code><?= $escape($agent['id']) ?></code></td>
-<td><?php if ($canWrite && $agent['id'] !== ''): ?>
+<td class="actions-cell"><?php if ($canWrite && $agent['id'] !== ''): ?>
 <a class="button secondary small" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'action', 'action' => 'restart_agent', 'remote_server_id' => $agent['id']])) ?>"><?= $t('home_action_restart_agent') ?></a>
 <?php endif ?></td></tr>
 <?php endforeach ?>
 </tbody></table>
 <?php else: ?><p class="empty-note"><?= $core('empty_resources') ?></p><?php endif ?>
 </section>
-<section class="panel"><div class="section-heading"><h2><?= $t('home_game_servers') ?></h2>
+<section class="panel"><div class="section-heading detail-header list-toolbar"><h2><?= $t('home_game_servers') ?></h2>
 <?php if ($canWrite): ?><a class="button" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'create'])) ?>"><?= $t('home_create_title') ?></a><?php endif ?>
 </div>
 <p class="muted"><?= $t('home_servers_help') ?></p>
@@ -62,14 +62,14 @@ $addrOk = ($server['ip'] ?? '') !== '' && ($server['port'] ?? '') !== '';
 <td><code><?= $escape($server['home_id']) ?></code></td>
 <td><?= $escape($server['game']) ?></td>
 <td><?= $escape(trim($server['ip'] . ($server['port'] !== '' ? ':' . $server['port'] : ''))) ?></td>
-<td class="actions">
+<td class="actions actions-cell">
 <?php if ($canWrite && $addrOk): ?>
 <a class="button secondary small" href="<?= $escape(View::url($module, ['view' => 'action', 'action' => 'start_game_server'] + $serverPayload)) ?>"><?= $t('home_action_start_game_server') ?></a>
 <a class="button danger small" href="<?= $escape(View::url($module, ['view' => 'action', 'action' => 'stop_game_server'] + $serverPayload)) ?>"><?= $t('home_action_stop_game_server') ?></a>
 <a class="button secondary small" href="<?= $escape(View::url($module, ['view' => 'action', 'action' => 'restart_game_server'] + $serverPayload)) ?>"><?= $t('home_action_restart_game_server') ?></a>
 <?php else: ?>—<?php endif ?>
 </td>
-<td><a class="text-link" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'detail', 'home_id' => $server['home_id']])) ?>"><?= $t('home_open_detail') ?> →</a></td>
+<td class="actions-cell"><a class="text-link" href="<?= $escape(View::url($module, $instanceQuery + ['view' => 'detail', 'home_id' => $server['home_id']])) ?>"><?= $t('home_open_detail') ?> →</a></td>
 </tr>
 <?php endforeach ?>
 </tbody></table>
@@ -85,8 +85,8 @@ if (!in_array($leLevelFilter, ['critical', 'warning', 'soon', 'ok', 'unknown', '
     $leLevelFilter = '';
 }
 ?>
-<section class="panel le-protocol-panel"><div class="section-heading"><h2><?= $t('home_protocol_title') ?></h2>
-<span class="badge online"><?= $escape($activeProtocol) ?> · <?= $t('home_protocol_active') ?></span></div>
+<section class="panel le-protocol-panel"><div class="section-heading detail-header"><h2><?= $t('home_protocol_title') ?></h2>
+<span class="badge status-badge ok online"><?= $escape($activeProtocol) ?> · <?= $t('home_protocol_active') ?></span></div>
 <p class="muted"><?= $t('home_protocol_compare_help') ?></p>
 <div class="protocol-compare-grid" role="list">
 <?php foreach (['certbot', 'ssh', 'sentry'] as $proto): ?>

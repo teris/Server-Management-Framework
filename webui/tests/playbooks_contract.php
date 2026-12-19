@@ -4,12 +4,13 @@ use Smf\Sdk\Contracts\TransportInterface;
 use Smf\Sdk\Http\Response;
 use Smf\Sdk\Registry\ProviderRegistry;
 use Smf\WebUi\Core\{Auth,DatabaseManager,Inventory,ModuleLoader,ProxmoxBulk,ProxmoxTasks};
-use Smf\WebUi\Modules\Playbooks\PlaybookEngine;
+use Smf\WebUi\Modules\Playbooks\{PlaybookCatalog,PlaybookEngine};
 require dirname(__DIR__).'/bootstrap.php';
 function pbCheck(bool $ok,string $why):void {if(!$ok)throw new RuntimeException($why);}
 function pbReject(callable $call,string $key):void {try{$call();throw new LogicException('Expected rejection: '.$key);}catch(RuntimeException $e){pbCheck($e->getMessage()===$key,$key.' got '.$e->getMessage());}}
 $spy=new class implements TransportInterface {
  public int $writes=0;public bool $failed=false;
+ public int $dockerStops=0;public int $dockerStarts=0;public int $renewals=0;public string $dockerState='running';public array $renewBodies=[];
  public function send(string $method,string $url,?string $body,array $headers):Response {
   $path=parse_url($url,PHP_URL_PATH);$op=parse_url($url,PHP_URL_QUERY);
   if($path==='/isp'){
@@ -21,6 +22,16 @@ $spy=new class implements TransportInterface {
   elseif($path==='/pve/nodes')$data=['data'=>[['node'=>'node-a']]];
   elseif($path==='/pve/cluster/resources')$data=['data'=>[['type'=>'lxc','vmid'=>100,'name'=>'web01','node'=>'node-a','status'=>'running'],['type'=>'qemu','vmid'=>101,'name'=>'tpl','node'=>'node-a','status'=>'stopped','template'=>1]]];
   elseif(str_contains($path,'/tasks/'))$data=['data'=>['id'=>'9033','status'=>'stopped','exitstatus'=>'OK']];
+  elseif($path==='/dock/version')$data=['Version'=>'fixture'];
+  elseif($path==='/dock/containers/json')$data=[
+   ['Id'=>str_repeat('a',64),'Names'=>['/web'],'Image'=>'nginx:stable','State'=>$this->dockerState],
+   ['Id'=>str_repeat('b',64),'Names'=>['/frozen'],'Image'=>'redis:7','State'=>'paused'],
+   ['Id'=>str_repeat('c',64),'Names'=>['/batch'],'Image'=>'busybox:1','State'=>'exited'],
+  ];
+  elseif($method==='POST'&&preg_match('~^/dock/containers/[a-f0-9]{64}/stop$~D',$path)){$this->dockerStops++;$this->dockerState='exited';$data=[];}
+  elseif($method==='POST'&&preg_match('~^/dock/containers/[a-f0-9]{64}/start$~D',$path)){$this->dockerStarts++;$this->dockerState='running';$data=[];}
+  elseif($path==='/cert/api/public/sentry/inventory')$data=['certificates'=>[['name'=>'example.test'],'*.wild.test']];
+  elseif($method==='POST'&&$path==='/cert/api/public/sentry/renewal'){$this->renewals++;$this->renewBodies[]=json_decode((string)$body,true);$data=['accepted'=>true];}
   elseif(str_starts_with($path,'/cert/'))$data=['certificates'=>[]];
   else throw new RuntimeException('Unexpected fixture path');
   return new Response(true,200,$data,raw:json_encode($data,JSON_THROW_ON_ERROR));
@@ -29,7 +40,8 @@ $spy=new class implements TransportInterface {
 $config=['providers'=>[
  'proxmox'=>['enabled'=>true,'endpoint'=>'https://fixture.test/pve','auth'=>['token_id'=>'fixture','token_secret'=>'provider-secret']],
  'ispconfig'=>['enabled'=>true,'endpoint'=>'https://fixture.test/isp','auth'=>['username'=>'fixture','password'=>'provider-secret']],
- 'letsencrypt'=>['enabled'=>true,'endpoint'=>'https://fixture.test/cert','auth'=>['inventory_token'=>'fixture-secret']],
+ 'letsencrypt'=>['enabled'=>true,'endpoint'=>'https://fixture.test/cert','auth'=>['inventory_token'=>'fixture-secret','control_token'=>'fixture-control']],
+ 'docker'=>['enabled'=>true,'endpoint'=>'https://fixture.test/dock','auth'=>[]],
  'ovh'=>['enabled'=>false,'endpoint'=>'https://never-load.test'],
 ]];
 $registry=new ProviderRegistry($config,static fn()=>$spy);$inventory=new Inventory($registry,'revision-a');
@@ -48,7 +60,9 @@ foreach($databases as $database){
  pbCheck(isset($loader->routes(new ProviderRegistry(['providers'=>[]]),$auth,$database)['playbooks']),'enabled module can explain missing providers');
  $engine=new PlaybookEngine($registry,$inventory,$database);
  $catalog=$engine->catalog();
- pbCheck(count($catalog)===4,'four declarative templates');
+ pbCheck(count($catalog)===6,'six declarative templates');
+ pbCheck(($catalog[4]['id']??'')==='container-redeploy'&&$catalog[4]['available']&&!$catalog[4]['needs_dns']&&!$catalog[4]['needs_node'],'container-redeploy available with docker');
+ pbCheck(($catalog[5]['id']??'')==='le-renew-reload'&&$catalog[5]['available']&&!$catalog[5]['needs_dns'],'le-renew-reload available with letsencrypt');
  pbCheck(($catalog[0]['id']??'')==='lxc-dns'&&$catalog[0]['available'],'lxc-dns available with providers');
  pbCheck(($catalog[1]['id']??'')==='website-dns'&&$catalog[1]['available'],'website-dns available with ispconfig');
  pbCheck(($catalog[2]['id']??'')==='dns-cert'&&$catalog[2]['available'],'dns-cert available with letsencrypt');
@@ -99,6 +113,72 @@ foreach($databases as $database){
  $sug=PlaybookEngine::dnsSuggestions(['1'=>['origin'=>'example.test'],'2'=>['origin'=>'other.test']],'app.example.test');
  pbCheck($sug[0]['zone']==='1'&&$sug[0]['exact']&&$sug[0]['domain']==='app.example.test'&&PlaybookEngine::dnsSuggestions(['1'=>['origin'=>'example.test']],'bad name!')===[],'dns suggestions exact + invalid');
  pbCheck(PlaybookEngine::guestIp(['net0'=>'name=eth0,bridge=vmbr0,ip=192.0.2.10/24,gw=192.0.2.1'],'lxc')==='192.0.2.10'&&PlaybookEngine::guestIp(['net0'=>'name=eth0,ip=dhcp'],'lxc')===null&&PlaybookEngine::guestIp(['ipconfig0'=>'ip=198.51.100.7/24,gw=198.51.100.1'],'qemu')==='198.51.100.7','guest ip hint parsing');
+ // F2: container-redeploy (Docker verify -> stop -> start) and le-renew-reload (inventory -> renew -> hint)
+ $spy->dockerState='running';
+ $web=str_repeat('a',64);
+ pbCheck(array_column($engine->containerChoices(),'name')===['batch','web'],'container choices exclude paused, sorted by name');
+ pbCheck($engine->certificateChoices()===['example.test','*.wild.test']||$engine->certificateChoices()===['*.wild.test','example.test'],'certificate choices from inventory');
+ pbReject(fn()=>$engine->prepare('container-redeploy','','','','',false,['container'=>'not-hex','stop_timeout'=>'10']),'pb_invalid');
+ pbReject(fn()=>$engine->prepare('container-redeploy','','','','',false,['container'=>str_repeat('d',64),'stop_timeout'=>'10']),'pb_container_invalid');
+ pbReject(fn()=>$engine->prepare('container-redeploy','','','','',false,['container'=>str_repeat('b',64),'stop_timeout'=>'10']),'pb_container_invalid');
+ pbReject(fn()=>$engine->prepare('container-redeploy','','','','',false,['container'=>$web,'stop_timeout'=>'0']),'pb_invalid');
+ pbReject(fn()=>$engine->prepare('container-redeploy','','','','',false,['container'=>$web,'stop_timeout'=>'301']),'pb_invalid');
+ $writesBefore=[$spy->dockerStops,$spy->dockerStarts];
+ $cplan=$engine->prepare('container-redeploy','','','','',false,['container'=>$web,'stop_timeout'=>'15']);
+ pbCheck($cplan['template']==='container-redeploy'&&$cplan['container']['name']==='web'&&$cplan['stop_timeout']===15&&!isset($cplan['dns']),'container plan');
+ pbCheck([$spy->dockerStops,$spy->dockerStarts]===$writesBefore,'container prepare (dry run) writes nothing');
+ $cid=$engine->start($auth,$cplan);$crun=$engine->get($auth,$cid);
+ $cline=$engine->stepTimeline($crun);pbCheck(array_column($cline,'id')===['container_verify','container_stop','container_start'],'container timeline');
+ $_POST=[];pbReject(fn()=>$engine->execute($auth,$cid,(int)$crun['revision']),'confirmation_required');$_POST=['confirm'=>'1'];
+ $engine->execute($auth,$cid,(int)$crun['revision']);$crun=$engine->get($auth,$cid);
+ pbCheck($crun['state']==='ready'&&(int)$crun['step']===1&&[$spy->dockerStops,$spy->dockerStarts]===$writesBefore,'container verify is read-only');
+ $engine->execute($auth,$cid,(int)$crun['revision']);$crun=$engine->get($auth,$cid);
+ pbCheck($spy->dockerStops===$writesBefore[0]+1&&$spy->dockerStarts===$writesBefore[1]&&(int)$crun['step']===2,'container stop exactly once');
+ pbReject(fn()=>$engine->execute($auth,$cid,(int)$crun['revision']-1),'pb_conflict');
+ $engine->execute($auth,$cid,(int)$crun['revision']);$crun=$engine->get($auth,$cid);
+ pbCheck($crun['state']==='completed'&&$spy->dockerStarts===$writesBefore[1]+1&&$crun['results']['container_start']==='accepted','container start completes run');
+ pbReject(fn()=>$engine->execute($auth,$cid,(int)$crun['revision']),'pb_conflict');
+ pbCheck(!str_contains(json_encode($crun['results']),'secret'),'container results carry no secrets');
+ // A container that vanished/renamed between review and step aborts without a write.
+ $gone=$cplan;$gone['container']['name']='renamed';
+ $gid=$engine->start($auth,$gone);$grun=$engine->get($auth,$gid);
+ $before=[$spy->dockerStops,$spy->dockerStarts];
+ pbReject(fn()=>$engine->execute($auth,$gid,(int)$grun['revision']),'pb_step_failed');
+ $grun=$engine->get($auth,$gid);
+ pbCheck($grun['state']==='failed'&&$grun['results']['error_key']==='pb_container_invalid'&&[$spy->dockerStops,$spy->dockerStarts]===$before,'renamed container aborts before writes');
+ // Stopped container: stop step is skipped without an API call, start still runs.
+ $spy->dockerState='exited';
+ $splan=$engine->prepare('container-redeploy','','','','',false,['container'=>$web,'stop_timeout'=>'10']);
+ $sid=$engine->start($auth,$splan);$before=[$spy->dockerStops,$spy->dockerStarts];
+ for($i=0;$i<3;$i++){$srun=$engine->get($auth,$sid);$engine->execute($auth,$sid,(int)$srun['revision']);}
+ $srun=$engine->get($auth,$sid);
+ pbCheck($srun['state']==='completed'&&$spy->dockerStops===$before[0]&&$spy->dockerStarts===$before[1]+1&&$srun['results']['container_stop']==='already_stopped','stopped container skips stop call');
+ $spy->dockerState='running';
+ $docker_off=new PlaybookEngine(new ProviderRegistry(['providers'=>[]]),$inventory,$database);
+ pbCheck(!$docker_off->catalog()[4]['available']&&in_array('docker',$docker_off->catalog()[4]['missing'],true),'container-redeploy blocked without docker');
+ // Let's Encrypt renewal
+ pbReject(fn()=>$engine->prepare('le-renew-reload','','','','',false,['certificate'=>'missing.test']),'pb_cert_invalid');
+ pbReject(fn()=>$engine->prepare('le-renew-reload','','','','',false,['certificate'=>'bad name!']),'pb_invalid');
+ $lplan=$engine->prepare('le-renew-reload','','','','',false,['certificate'=>'example.test','dry_run'=>'1','reload_hint'=>'1']);
+ pbCheck($lplan['dry_run']===true&&$lplan['reload_hint']===true&&$lplan['certificate']['name']==='example.test','le plan');
+ $defaults=$engine->prepare('le-renew-reload','','','','',false,['certificate'=>'*.wild.test']);
+ pbCheck($defaults['dry_run']===true&&$defaults['reload_hint']===false,'le defaults to dry run without hint');
+ pbCheck(count(PlaybookCatalog::stepsForPlan($defaults))===2&&count(PlaybookCatalog::stepsForPlan($lplan))===3,'reload hint step is optional');
+ pbCheck(PlaybookCatalog::impactKey($lplan,'le_renew')==='pb_le_renew_dry_impact'&&PlaybookCatalog::impactKey(['dry_run'=>false],'le_renew')==='pb_le_renew_impact'&&PlaybookCatalog::impactKey([],'container_verify')==='pb_container_verify_impact','impact keys per step');
+ $renewalsBefore=$spy->renewals;$lid=$engine->start($auth,$lplan);$lrun=$engine->get($auth,$lid);
+ $engine->execute($auth,$lid,(int)$lrun['revision']);$lrun=$engine->get($auth,$lid);
+ pbCheck($spy->renewals===$renewalsBefore&&(int)$lrun['step']===1,'le inventory step is read-only');
+ $engine->execute($auth,$lid,(int)$lrun['revision']);$lrun=$engine->get($auth,$lid);
+ pbCheck($spy->renewals===$renewalsBefore+1&&($spy->renewBodies[0]['certificateId']??'')==='example.test'&&($spy->renewBodies[0]['dryRun']??null)===true&&$lrun['state']==='ready'&&(int)$lrun['step']===2,'le renew sends one dry-run request');
+ $engine->execute($auth,$lid,(int)$lrun['revision']);$lrun=$engine->get($auth,$lid);
+ pbCheck($spy->renewals===$renewalsBefore+1&&$lrun['state']==='completed'&&$lrun['results']['reload_hint']==='not_needed_dry_run','reload hint step makes no provider call');
+ $real=$engine->prepare('le-renew-reload','','','','',false,['certificate'=>'example.test','dry_run'=>'0']);
+ $rid=$engine->start($auth,$real);
+ for($i=0;$i<2;$i++){$rrun=$engine->get($auth,$rid);$engine->execute($auth,$rid,(int)$rrun['revision']);}
+ $rrun=$engine->get($auth,$rid);
+ pbCheck($rrun['state']==='completed'&&($spy->renewBodies[1]['dryRun']??null)===false&&$rrun['results']['renewal']==='accepted','real renewal without hint completes after two steps');
+ $leOff=new PlaybookEngine(new ProviderRegistry(['providers'=>[]]),$inventory,$database);
+ pbCheck(!$leOff->catalog()[5]['available']&&in_array('letsencrypt',$leOff->catalog()[5]['missing'],true),'le-renew-reload blocked without letsencrypt');
  echo 'Playbook gates, ownership, replay and portable state passed: '.$database->getDriverType()."\n";
 }
 pbCheck(ProxmoxTasks::valid('node-a','UPID:node-a:0001:0002:0003:qmstart:9010:root@pam!api:'),'token UPID');

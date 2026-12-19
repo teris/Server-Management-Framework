@@ -17,4 +17,15 @@
 <tr><td>Lese-Cache leeren</td><td><code>?route=settings#cache-settings</code></td><td>nur Admin</td></tr>
 <tr><td>Gast/Container starten bzw. herunterfahren</td><td><code>?route=proxmox|docker&amp;view=action&amp;action=start|shutdown&amp;…</code> (mit <code>instance</code> bei Mehrfach-Instanzen)</td><td><code>operate</code>, Schreibmodus, ab zwei Zeichen, nur aus vorhandenem Cache (<code>InventorySearch::actions</code>, kein Provider-Aufruf), keine Templates, nie Delete</td></tr>
 </tbody></table>
-<p>Neue Schlüssel <code>palette_*</code> (DE/EN, per <code>tMultiple</code> an <code>shell.js</code>). Aktionen werden getrennt von der Navigation dedupliziert; der Schlüssel enthält den URL-Hash. Kein Schema-Bump, keine SDK-Änderung. Tests: <code>webui/tests/shell_contract.php</code>, <code>webui/browser_tests/test_command_palette.py</code>.</p></section></main></body></html>
+<p>Neue Schlüssel <code>palette_*</code> (DE/EN, per <code>tMultiple</code> an <code>shell.js</code>). Aktionen werden getrennt von der Navigation dedupliziert; der Schlüssel enthält den URL-Hash. Kein Schema-Bump, keine SDK-Änderung. Tests: <code>webui/tests/shell_contract.php</code>, <code>webui/browser_tests/test_command_palette.py</code>.</p></section>
+<section class="section" id="simplification-s1-s2"><h2>WebUI 5.4.7–5.4.8: Sidebar-Gruppen &amp; Status-Startseite</h2>
+<p>Die Sidebar gruppiert Navigation in <strong>Übersicht</strong>, <strong>Infrastruktur</strong> (Provider), <strong>Betrieb</strong> (Fleet, Playbooks), einklappbare <strong>Verwaltung</strong> („Mehr“), <strong>Konto</strong> und <strong>Entwickler</strong> (Raw/Docs nur bei <code>raw</code>). Primärroute für Provider-Setup ist <code>?route=connections</code>; der Wizard bleibt unter <code>?route=setup</code> / Verbindungen. Favoriten und Command-Palette bleiben unverändert; Routen brechen nicht.</p>
+<p>Nach Login sehen view/operate ein schlankes Status-Dashboard (<code>views/status-dashboard.php</code>): Probleme zuerst, 3–6 Kacheln, Link „Alle Provider“. Analytics leitet weiter nach OpenSearch. Admins sehen optional einen „Heute“-Streifen (Health, Tickets-Platzhalter, fehlgeschlagene Jobs). Preference <code>classic_dashboard</code> bzw. <code>?classic=1</code> öffnet das bisherige GridStack-Dashboard. Admin-Nav-Zustand: <code>admin_nav_open</code>.</p>
+</section>
+<section class="section" id="simplification-s3"><h2>WebUI 5.4.9: Guided Empty States</h2>
+<p>Ohne aktive Provider: 3-Schritt-Karte (Verbindung anlegen → testen → fertig). Mit Providern ohne Probleme: ruhiger Empty-State mit Links zu Fleet und klassischem Dashboard. Texte über Core-<code>de.xml</code>/<code>en.xml</code> (<code>guided_setup_*</code>, <code>status_calm_*</code>).</p>
+</section>
+<section class="section" id="d3-ui-state"><h2>WebUI 5.5.1: Einheitliche Lade-/Fehlerzustände</h2>
+<p>Gemeinsame Klassen <code>ui-state</code> / <code>ui-state-loading|stale|offline|permission|timeout</code> in <code>design.css</code>. JS-API <code>Smf.uiState</code> / <code>Smf.clearUiState</code> mit Texten über <code>tMultiple</code> (<code>ui_state_*</code>). PHP-Fragment <code>views/ui-state.php</code>. Dashboard nutzt die States für Timeout/Stale an Provider-Karten.</p>
+</section>
+</main></body></html>

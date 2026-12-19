@@ -1,0 +1,7 @@
+{
+  "id": "tickets",
+  "label": "Tickets",
+  "permission": "view",
+  "activation_key": "module:tickets",
+  "default_enabled": true
+}

@@ -8,7 +8,7 @@ use RuntimeException;
 /** Validate path-based extension/module manifests (N12). No remote install. */
 final class ExtensionManifest
 {
-    public const CAPABILITIES = ['nav', 'dashboard_widget', 'webhook_consumer'];
+    public const CAPABILITIES = ['nav', 'dashboard_widget', 'webhook_consumer', 'settings_panel', 'api_route'];
     public const API_VERSION = 1;
 
     /**
@@ -107,6 +107,52 @@ final class ExtensionManifest
                         throw new RuntimeException('extension_event_invalid');
                     }
                 }
+            }
+            if (isset($hooks['settings_panel'])) {
+                $panel = $hooks['settings_panel'];
+                if (!is_array($panel) || !is_string($panel['view'] ?? null)
+                    || !preg_match('/^[a-z][a-z0-9_-]{0,47}\\.php$/D', (string) $panel['view'])) {
+                    throw new RuntimeException('extension_settings_panel_invalid');
+                }
+                $panelPath = $moduleDirectory . '/' . $panel['view'];
+                if (!is_file($panelPath) || !self::contained($moduleDirectory, $panelPath)) {
+                    throw new RuntimeException('extension_settings_panel_missing');
+                }
+            }
+            if (isset($hooks['api_route'])) {
+                $api = $hooks['api_route'];
+                if (!is_array($api) || !is_array($api['paths'] ?? null) || $api['paths'] === []) {
+                    throw new RuntimeException('extension_api_route_invalid');
+                }
+                $paths = [];
+                foreach ($api['paths'] as $segment) {
+                    if (!is_string($segment) || !preg_match('/^[a-z][a-z0-9_-]{0,31}$/D', $segment)) {
+                        throw new RuntimeException('extension_api_route_invalid');
+                    }
+                    $paths[$segment] = $segment;
+                }
+                $hooks['api_route']['paths'] = array_values($paths);
+                $methods = $api['methods'] ?? ['GET'];
+                if (!is_array($methods) || $methods === []) {
+                    throw new RuntimeException('extension_api_route_invalid');
+                }
+                $normalizedMethods = [];
+                foreach ($methods as $method) {
+                    if (!is_string($method) || !in_array(strtoupper($method), ['GET', 'POST'], true)) {
+                        throw new RuntimeException('extension_api_route_invalid');
+                    }
+                    $normalizedMethods[strtoupper($method)] = strtoupper($method);
+                }
+                $hooks['api_route']['methods'] = array_values($normalizedMethods);
+                $handler = $api['handler'] ?? 'api.php';
+                if (!is_string($handler) || !preg_match('/^[a-z][a-z0-9_-]{0,31}\\.php$/D', $handler)) {
+                    throw new RuntimeException('extension_api_route_invalid');
+                }
+                $handlerPath = $moduleDirectory . '/' . $handler;
+                if (!is_file($handlerPath) || !self::contained($moduleDirectory, $handlerPath)) {
+                    throw new RuntimeException('extension_api_route_missing');
+                }
+                $hooks['api_route']['handler'] = $handler;
             }
         }
         $manifest['hooks'] = is_array($hooks) ? $hooks : [];

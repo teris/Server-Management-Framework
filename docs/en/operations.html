@@ -16,13 +16,13 @@
 <li><a href="../de/operations.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Operations: observability &amp; backup</h1><p>WebUI 5.1.0 – N7 / N16</p></header>
+<header class="header"><h1>Operations: observability &amp; backup</h1><p>WebUI 5.6.2 – Ops + F1–F8</p></header>
 
 <section class="section" id="health-contract">
 <h2>Shared health contract</h2>
 <p>Same semantics for Debian/<code>setup.sh</code>, LXC and Docker:</p>
 <ul>
-<li><code>GET ?route=health</code> – JSON from <strong>localhost only</strong> (<code>127.0.0.1</code>/<code>::1</code>). Fields: DB driver, schema version, cache metadata, queue counters (<code>async</code>/<code>host</code>), provider probe summary from stored connection checks (no live API calls), no secrets/payloads.</li>
+<li><code>GET ?route=health</code> – JSON from <strong>localhost only</strong> (<code>127.0.0.1</code>/<code>::1</code>). Fields: DB driver, schema version, cache metadata, queue counters (<code>async</code>/<code>host</code>), provider probe summary, <code>node_role</code>/<code>ha.checklist</code> (E4) (no live API calls), no secrets/payloads.</li>
 <li>Docker <code>php</code> healthcheck: <code>php-fpm -t</code> (process).</li>
 <li>Docker <code>web</code> healthcheck: <code>GET /index.php</code> (nginx reachable; health JSON stays loopback-only behind FastCGI).</li>
 <li>Public API <code>api/v1/health</code>: minimal when public, detailed when authenticated.</li>
@@ -64,6 +64,40 @@ php webui/bin/retention.php
 <p>Notification Center from 5.0.5 (schema 12): <a href="notifications.html">notifications.html</a>.</p>
 <p>Schema governance from 5.1.0: <a href="schema-governance.html">schema-governance.html</a>.</p>
 <p>HA / multi-node (design, no MVP): <a href="ha.html">ha.html</a> — PDO-first, no Redis mandate.</p>
+</section>
+
+<section class="section" id="e3-backup-ui">
+<h2>WebUI 5.3.9: Backup/restore UI wizard</h2>
+<p>Admin route <code>?route=state-backup</code> (menu <em>State backup</em>, also reachable from Settings and the command palette) – next to the unchanged CLI tools. Both use the shared class <code>webui/src/Core/WebUiStateArchive.php</code>; <code>webui/bin/backup-state.php</code> and <code>restore-state.php</code> are thin wrappers. Controller: <code>StateBackupController</code>.</p>
+<ul>
+<li><strong>Download</strong> (POST only): CSRF + confirmation checkbox. The <code>.tar</code> holds real <code>providers.json</code>/<code>webui-users.json</code> and state plus <code>providers.redacted.json</code>; store it encrypted. Allowed in read-only mode (read operation). Activity/audit: <code>state_backup_download</code> (file name, file count, bytes).</li>
+<li><strong>Restore</strong> (POST, multipart): CSRF + confirmation checkbox + overwrite checkbox + typed word <code>RESTORE</code>. Blocked with a notice when <code>SMF_WEBUI_READ_ONLY</code> is active (default unless <code>0</code>) or the node is HA standby; blocked attempts are audited as errors.</li>
+<li>Upload checks: <code>.tar</code> only, size and entry-count limits, only <code>MANIFEST.json</code>, <code>config/*.json</code> and <code>state/**</code> accepted, no traversal or links, JSON files validated before anything is overwritten.</li>
+<li>Before overwriting, the current state is saved to <code>state/backups/smf-webui-pre-restore-*.tar</code>. The live SQLite file (<code>webui.sqlite3*</code>) is never overwritten by the UI; use the CLI with the WebUI stopped for a full database restore.</li>
+<li>Activity/audit <code>state_backup_restore</code>: counts, version and safety-backup name only; no archive content or secrets (additionally redacted by <code>DatabaseManager::record</code>).</li>
+</ul>
+<p>Smoke test: set <code>SMF_WEBUI_READ_ONLY=0</code>, sign in as admin, open <code>?route=state-backup</code>, download a backup, upload it again with all confirmations; check the Audit page. With read-only enabled the restore form is replaced by a notice. Contract tests: <code>webui/tests/state_backup_contract.php</code>, <code>observability_contract.php</code>.</p>
+</section>
+
+
+<section class="section" id="g2-assets"><h2>WebUI 5.4.5 – Asset cache busting &amp; shell bundle</h2>
+<p>All <code>public/ui/*</code> and app assets get <code>?v=&lt;WebUiVersion&gt;</code> via <code>UiAssets</code> (no Node toolchain).</p>
+<p>Optional (default on): critical shell CSS/JS (<code>design.css</code>, <code>ui.js</code>, <code>shell.js</code>) is served as a bundle at <code>?route=ui-shell-css</code> and <code>?route=ui-shell-js</code>. Disable with <code>SMF_WEBUI_SHELL_BUNDLE=0</code>.</p>
+</section>
+
+<section class="section" id="section-f">
+<h2>F1–F8 operations features (5.6.2)</h2>
+<ul>
+<li><strong>F1</strong> Certificates dashboard tile (LE + ISPConfig cache, 30/14/7 thresholds, notifications).</li>
+<li><strong>F2</strong> Global write lock under Settings → Security (<code>webui_write_lock</code>), optional status maintenance.</li>
+<li><strong>F3</strong> Runbook hints on issues + Playbooks deep-link (no auto-execute).</li>
+<li><strong>F4</strong> Weekly ops report via <code>event-worker</code> + mail/webhook (<code>report.weekly</code>).</li>
+<li><strong>F5</strong> Inventory export CSV/JSON (Settings → Data; API <code>GET api/v1/inventory/export</code>).</li>
+<li><strong>F6</strong> Provider SLA from <code>probe_ok</code> metrics / history (honest when samples are insufficient).</li>
+<li><strong>F7</strong> Four-eyes for fleet bulk stop (flag, schema 18 <code>webui_approvals</code>, default off).</li>
+<li><strong>F8</strong> Public operator note (plaintext) on the status page.</li>
+</ul>
+<p>Contract: <code>webui/tests/section_f_contract.php</code>.</p>
 </section>
 </main>
 </body>

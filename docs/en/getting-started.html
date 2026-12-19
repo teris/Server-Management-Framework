@@ -21,7 +21,7 @@
 <li><a href="../de/getting-started.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Getting started in 15 minutes</h1><p>WebUI 5.1.5 – N14 · SDK 5.0.1</p></header>
+<header class="header"><h1>Getting started in 15 minutes</h1><p>WebUI 5.5.0 · SDK 5.0.1</p></header>
 
 <section class="section" id="choose">
 <h2>1. Pick a path (≈ 1 min)</h2>
@@ -54,7 +54,8 @@ docker compose -f deploy/php-webui/docker/docker-compose.yml up -d
 <h2>3. Sign in &amp; providers (≈ 4 min)</h2>
 <ol>
 <li>Open the WebUI and sign in as admin</li>
-<li>Enable a provider under Connections / Setup (<a href="setup-guide.html">service setup</a>)</li>
+<li>With no active services the home page shows a <strong>three-step card</strong>: create connection → test → done. Primary path: <em>Administration → Connections</em> (<code>?route=connections</code>); the wizard opens via “New connection” (<code>?route=setup</code>). Details: <a href="setup-guide.html">service setup</a></li>
+<li>After the first successful check the slim status dashboard appears (problems first). Power users enable “Classic dashboard” under Settings.</li>
 <li>Optional: create a Public API token (<a href="public-api.html">public-api.html</a>)</li>
 </ol>
 </section>
@@ -62,6 +63,7 @@ docker compose -f deploy/php-webui/docker/docker-compose.yml up -d
 <section class="section" id="module">
 <h2>4. Custom module (optional)</h2>
 <pre><code>php webui/bin/create-module.php my_module [provider_id] ["Display name"]
+php webui/bin/create-module.php --check-parity
 php webui/bin/create-module.php --help
 </code></pre>
 <p>Template: <code>webui/src/Modules/_template/</code>. See <a href="module-architecture.html">module architecture</a> and <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>

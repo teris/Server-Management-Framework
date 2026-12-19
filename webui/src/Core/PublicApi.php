@@ -65,20 +65,24 @@ final class PublicApi
         try {
             match ($resource) {
                 'health' => self::health($method, $auth, $database, $project),
-                'capabilities' => self::capabilities($method),
+                'status' => self::status($method, $auth, $apiToken, $database, $parts),
+                'capabilities' => self::capabilities($method, $database),
                 'providers' => self::providers($method, $auth, $apiToken, $config),
                 'connections' => self::connections($method, $auth, $apiToken, $config, $database, $id, $sessionCsrfOk),
                 'actions' => self::actions($method, $auth, $apiToken, $config, $database, $state, $parts, $sessionCsrfOk),
                 'problems' => self::problems($method, $auth, $apiToken, $config, $database, $state),
                 'devices' => self::devices($method, $auth, $apiToken, $database, $id, $sessionCsrfOk),
                 'stream' => self::stream($method, $auth, $apiToken, $database),
-                'inventory' => self::inventory($method, $auth, $apiToken, $config, $state),
+                'inventory' => self::inventory($method, $auth, $apiToken, $config, $state, $database, $parts),
+                'metrics' => self::metrics($method, $auth, $apiToken, $config, $database, $state),
                 'alerts' => self::alerts($method, $auth, $apiToken, $config, $database, $state),
                 'activity' => self::activity($method, $auth, $apiToken, $database),
                 'events' => self::events($method, $auth, $apiToken, $database),
                 'jobs' => self::jobs($method, $auth, $apiToken, $database),
                 'notifications' => self::notifications($method, $auth, $apiToken, $database, $sessionCsrfOk),
                 'tokens' => self::tokens($method, $auth, $apiToken, $database, $id, $sessionCsrfOk),
+                'tickets' => self::tickets($method, $auth, $apiToken, $database, $parts, $sessionCsrfOk),
+                'ext' => self::extensionRoutes($method, $auth, $apiToken, $database, $project, $parts, $sessionCsrfOk),
                 default => JsonApi::fail('api_not_found', 404, 'Unknown API resource.'),
             };
         } catch (Throwable $error) {
@@ -117,7 +121,7 @@ final class PublicApi
         }
     }
 
-    private static function capabilities(string $method): never
+    private static function capabilities(string $method, DatabaseManager $database): never
     {
         if ($method !== 'GET') {
             JsonApi::fail('method_unavailable', 405);
@@ -141,15 +145,76 @@ final class PublicApi
                 'notifications' => [
                     'channels' => ['inbox', 'push', 'email', 'webhook'],
                     'digest' => true,
-                    'mail_enabled' => MailDelivery::enabled(),
-                    'mail_flag' => 'SMF_WEBUI_MAIL_ENABLED',
+                    'mail_enabled' => MailDelivery::enabled($database),
+                    'mail_modes' => MailDelivery::MODES,
+                ],
+                'tickets' => [
+                    'v1' => true,
+                    'statuses' => ['open', 'pending', 'waiting_customer', 'resolved', 'closed'],
+                    'priorities' => ['low', 'normal', 'high', 'urgent'],
                 ],
                 'stream' => [
                     'sse' => LiveStream::enabled(),
                     'channels' => ['notifications', 'provider.health'],
                     'flag' => 'SMF_WEBUI_SSE',
                 ],
+                'extensions' => [
+                    'api_route' => true,
+                    'prefix' => 'v1/ext/',
+                    'remote_download' => false,
+                ],
+                'status' => [
+                    'public' => true,
+                    'embed' => true,
+                    'heartbeat' => true,
+                    'events' => ['status.changed', 'status.incident.opened', 'status.incident.resolved'],
+                ],
             ],
+        ]);
+    }
+
+    /**
+     * Extension API: only paths registered in enabled manifests under api/v1/ext/<id>/<segment>.
+     * @param list<string> $parts
+     * @param array<string,mixed>|null $apiToken
+     */
+    private static function extensionRoutes(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        DatabaseManager $database,
+        string $project,
+        array $parts,
+        bool $sessionCsrfOk
+    ): never {
+        self::requireAuth($auth);
+        if ($apiToken !== null) {
+            self::requireScope($auth, $apiToken, 'read');
+        }
+        $extensionId = $parts[1] ?? '';
+        $segment = $parts[2] ?? '';
+        if (!is_string($extensionId) || $extensionId === '' || !is_string($segment) || $segment === '' || isset($parts[3])) {
+            JsonApi::fail('api_not_found', 404, 'Unknown extension API path.');
+        }
+        if ($method === 'POST' && $apiToken === null && !$sessionCsrfOk) {
+            JsonApi::fail('csrf_failed', 403);
+        }
+        $modulesDir = $project . '/webui/src/Modules';
+        $resolved = ExtensionRegistry::resolveApiRoute($modulesDir, $database, $auth, $extensionId, $segment, $method);
+        if ($resolved === null) {
+            JsonApi::fail('api_not_found', 404, 'Extension route not registered or disabled.');
+        }
+        $handler = require $resolved['handler'];
+        if (!is_callable($handler)) {
+            JsonApi::fail('extension_api_invalid', 500, 'Extension API handler invalid.');
+        }
+        $result = $handler($method, $resolved['segment'], $auth, $database, $resolved['manifest']);
+        if (!is_array($result)) {
+            JsonApi::fail('extension_api_invalid', 500, 'Extension API must return an array.');
+        }
+        JsonApi::ok($result + [
+            'extension' => $extensionId,
+            'path' => $segment,
         ]);
     }
 
@@ -410,6 +475,66 @@ final class PublicApi
         JsonApi::ok($data);
     }
 
+    /** @param list<string> $parts */
+    private static function status(string $method, Auth $auth, ?array $apiToken, DatabaseManager $database, array $parts): never
+    {
+        $action = $parts[1] ?? '';
+        if ($action === 'public') {
+            if ($method !== 'GET') {
+                JsonApi::fail('method_unavailable', 405);
+            }
+            try {
+                StatusMonitor::rateLimit(
+                    $database,
+                    StatusMonitor::RATE_PREFIX,
+                    (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                    StatusMonitor::PUBLIC_RATE_PER_MINUTE
+                );
+            } catch (\RuntimeException) {
+                JsonApi::fail('rate_limited', 429);
+            }
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Methods: GET, OPTIONS');
+            header('Cache-Control: public, max-age=15');
+            $payload = StatusMonitor::publicSnapshot($database);
+            StatusMonitor::assertPublicSafe($payload);
+            JsonApi::ok($payload);
+        }
+        if ($action === 'heartbeat') {
+            if ($method !== 'POST') {
+                JsonApi::fail('method_unavailable', 405);
+            }
+            try {
+                StatusMonitor::rateLimit(
+                    $database,
+                    StatusMonitor::HEARTBEAT_RATE_PREFIX,
+                    (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                    StatusMonitor::HEARTBEAT_RATE_PER_MINUTE
+                );
+            } catch (\RuntimeException) {
+                JsonApi::fail('rate_limited', 429);
+            }
+            $input = self::jsonBody();
+            $token = '';
+            if (is_string($input['token'] ?? null)) {
+                $token = $input['token'];
+            } elseif (is_string($_SERVER['HTTP_X_SMF_STATUS_TOKEN'] ?? null)) {
+                $token = (string) $_SERVER['HTTP_X_SMF_STATUS_TOKEN'];
+            } elseif ($apiToken !== null && in_array('status', $apiToken['scopes'] ?? [], true)) {
+                // Bearer with status scope still needs dedicated heartbeat token in body.
+                $token = is_string($input['status_token'] ?? null) ? $input['status_token'] : '';
+            }
+            $status = is_string($input['status'] ?? null) ? $input['status'] : null;
+            try {
+                JsonApi::ok(StatusMonitor::heartbeat($database, $token, $status));
+            } catch (\RuntimeException $error) {
+                $code = $error->getMessage();
+                JsonApi::fail($code === 'login_required' ? 'login_required' : 'validation_failed', $code === 'login_required' ? 401 : 400);
+            }
+        }
+        JsonApi::fail('api_not_found', 404, 'Unknown status action.');
+    }
+
     /** @param array<string,mixed>|null $apiToken */
     private static function providers(string $method, Auth $auth, ?array $apiToken, ConfigManager $config): never
     {
@@ -452,7 +577,9 @@ final class PublicApi
         Auth $auth,
         ?array $apiToken,
         ConfigManager $config,
-        string $state
+        string $state,
+        DatabaseManager $database,
+        array $parts
     ): never {
         if ($method !== 'GET') {
             JsonApi::fail('method_unavailable', 405);
@@ -465,27 +592,130 @@ final class PublicApi
         $overview = new DashboardOverview($registry, $inventory);
         $modules = [];
         foreach ($registry->all() as $id => $_) {
-            $modules[$id] = ['provider' => explode(':', (string) $id, 2)[0]];
+            $modules[$id] = [
+                'provider' => explode(':', (string) $id, 2)[0],
+                'runtime_key' => (string) $id,
+                'display_name' => ConfigLoader::providerType((string) $id),
+            ];
+        }
+        if (($parts[1] ?? '') === 'export') {
+            $format = isset($_GET['format']) && $_GET['format'] === 'csv' ? 'csv' : 'json';
+            $snapshots = [];
+            foreach (array_keys($modules) as $id) {
+                $snapshots[$id] = $overview->cached((string) $id);
+            }
+            $rows = InventoryExport::rows($modules, $snapshots, $database);
+            if ($format === 'csv') {
+                header('Content-Type: text/csv; charset=utf-8');
+                header('Content-Disposition: attachment; filename="smf-inventory.csv"');
+                echo InventoryExport::toCsv($rows);
+                exit;
+            }
+            JsonApi::ok(['exported_at' => gmdate('c'), 'rows' => $rows]);
         }
         $refresh = isset($_GET['refresh']) && $_GET['refresh'] !== '0' && $_GET['refresh'] !== '';
+        // Detail: GET inventory/{runtimeKey} or inventory/detail?id=runtimeKey
+        $detailKey = null;
+        if (($parts[1] ?? '') === 'detail') {
+            $detailKey = is_string($_GET['id'] ?? null) ? (string) $_GET['id'] : '';
+        } elseif (($parts[1] ?? '') !== '' && ($parts[1] ?? '') !== 'export') {
+            $detailKey = rawurldecode((string) $parts[1]);
+        }
+        if ($detailKey !== null) {
+            if ($detailKey === '' || !isset($modules[$detailKey])) {
+                JsonApi::fail('api_not_found', 404, 'Unknown inventory provider.');
+            }
+            try {
+                JsonApi::ok((new InventoryDetail($registry, $inventory))->build($detailKey, $refresh));
+            } catch (Throwable $error) {
+                $code = $error->getMessage() === 'provider_not_found' ? 'api_not_found' : 'request_failed';
+                JsonApi::fail($code, $code === 'api_not_found' ? 404 : 502, 'Inventory detail unavailable.');
+            }
+        }
         $cards = [];
         foreach (array_keys($modules) as $id) {
             try {
                 $snap = $overview->snapshot((string) $id, $refresh);
+                $capacities = is_array($snap['capacities'] ?? null) ? $snap['capacities'] : [];
+                $utilization = InventoryDetail::utilizationFromCapacities($capacities);
+                $totals = is_array($snap['totals'] ?? null) ? $snap['totals'] : [];
+                foreach (['cpu_pct', 'ram_pct', 'disk_pct'] as $metricKey) {
+                    if ($utilization[$metricKey] !== null) {
+                        $totals[$metricKey] = (string) $utilization[$metricKey];
+                    }
+                }
+                $issues = [];
+                foreach ($snap['issues'] ?? [] as $issue) {
+                    if (!is_array($issue)) {
+                        continue;
+                    }
+                    $issues[] = [
+                        'key' => (string) ($issue['key'] ?? 'issue'),
+                        'severity' => (string) ($issue['severity'] ?? 'warning'),
+                    ];
+                }
                 $cards[$id] = [
                     'health' => $snap['health'] ?? 'pending',
                     'ok' => (bool) ($snap['ok'] ?? false),
                     'provider_type' => $snap['provider_type'] ?? ConfigLoader::providerType($id),
                     'instance_id' => $snap['instance_id'] ?? null,
                     'permission_limited' => (bool) ($snap['permission_limited'] ?? false),
-                    'totals' => $snap['totals'] ?? [],
-                    'issues_count' => count($snap['issues'] ?? []),
+                    'totals' => $totals,
+                    'utilization' => $utilization,
+                    'issues' => $issues,
+                    'issues_count' => count($issues),
+                    'capacities' => array_map(static function (array $row): array {
+                        return [
+                            'name' => (string) ($row['name'] ?? ''),
+                            'state' => (string) ($row['state'] ?? ''),
+                            'cpu' => $row['cpu'] ?? null,
+                            'memory_used' => $row['memory_used'] ?? null,
+                            'memory_total' => $row['memory_total'] ?? null,
+                            'disk_used' => $row['disk_used'] ?? null,
+                            'disk_total' => $row['disk_total'] ?? null,
+                        ];
+                    }, array_values(array_filter($capacities, 'is_array'))),
                 ];
             } catch (Throwable) {
                 $cards[$id] = ['health' => 'offline', 'ok' => false, 'error' => 'unavailable'];
             }
         }
         JsonApi::ok(['revision' => $revision, 'providers' => $cards]);
+    }
+
+    /** @param array<string,mixed>|null $apiToken */
+    private static function metrics(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        ConfigManager $config,
+        DatabaseManager $database,
+        string $state
+    ): never {
+        if ($method !== 'GET') {
+            JsonApi::fail('method_unavailable', 405);
+        }
+        self::requireScope($auth, $apiToken, 'read');
+        $timeframe = is_string($_GET['timeframe'] ?? null) ? (string) $_GET['timeframe'] : '1h';
+        if (!isset(MetricStore::WINDOWS[$timeframe])) {
+            JsonApi::fail('ui_state_invalid', 400, 'Unknown metrics timeframe.');
+        }
+        [$registry] = $config->registry();
+        $revision = hash('sha256', $config->contents());
+        ReadCache::configure($state, $revision);
+        $providerFilter = is_string($_GET['provider'] ?? null) ? (string) $_GET['provider'] : '';
+        $providerIds = array_map('strval', array_keys($registry->all()));
+        if ($providerFilter !== '') {
+            if (!in_array($providerFilter, $providerIds, true)) {
+                JsonApi::fail('api_not_found', 404, 'Unknown metrics provider.');
+            }
+            $providerIds = [$providerFilter];
+        }
+        $compare = in_array((string) ($_GET['compare_previous'] ?? ''), ['1', 'true'], true);
+        JsonApi::ok(MetricStore::series($database, $providerIds, $timeframe, $compare) + [
+            'provider' => $providerFilter !== '' ? $providerFilter : null,
+            'timeframe' => $timeframe,
+        ]);
     }
 
     /** @param array<string,mixed>|null $apiToken */
@@ -577,10 +807,155 @@ final class PublicApi
                 }
             } elseif ($action === 'mark_all_read') {
                 NotificationCenter::markAllRead($database, $auth->username());
+            } elseif ($action === 'mark_provider_read') {
+                $provider = is_string($input['provider'] ?? null) ? trim((string) $input['provider']) : '';
+                if ($provider === '' || strlen($provider) > 120) {
+                    JsonApi::fail('request_failed', 400, 'provider is required.');
+                }
+                NotificationCenter::markProviderRead($database, $auth->username(), $provider);
             } else {
                 JsonApi::fail('request_failed', 400, 'Unknown notifications action.');
             }
             JsonApi::ok(NotificationCenter::feed($database, $auth, $preferences, 30));
+        }
+        JsonApi::fail('method_unavailable', 405);
+    }
+
+    /**
+     * Tickets API v1 — scopes: read (list own / staff list), operate (reply/update), admin (all + customer e-mails).
+     * @param array<string,mixed>|null $apiToken
+     * @param list<string> $parts
+     */
+    private static function tickets(
+        string $method,
+        Auth $auth,
+        ?array $apiToken,
+        DatabaseManager $database,
+        array $parts,
+        bool $sessionCsrfOk
+    ): never {
+        require_once dirname(__DIR__) . '/Modules/tickets/TicketsStore.php';
+        self::requireAuth($auth);
+        $id = $parts[1] ?? null;
+        $action = $parts[2] ?? null;
+        $scopes = is_array($apiToken['scopes'] ?? null) ? $apiToken['scopes'] : [];
+        $isAdmin = $apiToken === null
+            ? ($auth->allows('configure') || $auth->allows('users'))
+            : (in_array('admin', $scopes, true));
+        $isOperate = $isAdmin || ($apiToken === null
+            ? $auth->allows('operate')
+            : (in_array('operate', $scopes, true) || in_array('admin', $scopes, true)));
+        $canRead = $isOperate || $isAdmin || ($apiToken === null
+            ? ($auth->allows('view') || $auth->allows('analytics'))
+            : (in_array('read', $scopes, true) || in_array('operate', $scopes, true) || in_array('admin', $scopes, true)));
+        if (!$canRead) {
+            JsonApi::fail('action_forbidden', 403);
+        }
+        $username = (string) $auth->username();
+        $redactCustomer = static function (array $ticket) use ($isAdmin): array {
+            if (!$isAdmin) {
+                unset($ticket['customer_email'], $ticket['customer_name'], $ticket['customer_external_ref']);
+            }
+            return $ticket;
+        };
+
+        if ($method === 'GET' && $id === null) {
+            $filters = [
+                'status' => is_string($_GET['status'] ?? null) ? $_GET['status'] : '',
+                'priority' => is_string($_GET['priority'] ?? null) ? $_GET['priority'] : '',
+                'assignee' => is_string($_GET['assignee'] ?? null) ? $_GET['assignee'] : '',
+                'q' => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
+            ];
+            $rows = \Smf\WebUi\Modules\Tickets\TicketsStore::list($database, $filters);
+            if (!$isOperate) {
+                $rows = array_values(array_filter(
+                    $rows,
+                    static fn (array $row): bool => ($row['requester_user'] ?? '') === $username || ($row['assignee'] ?? '') === $username
+                ));
+            }
+            JsonApi::ok(['tickets' => array_map($redactCustomer, $rows)]);
+        }
+        if ($method === 'GET' && is_string($id) && $id !== '' && $action === null) {
+            $ticket = \Smf\WebUi\Modules\Tickets\TicketsStore::get($database, $id, $isOperate);
+            if ($ticket === null) {
+                JsonApi::fail('ticket_missing', 404, 'Ticket not found.');
+            }
+            if (!$isOperate
+                && ($ticket['requester_user'] ?? '') !== $username
+                && ($ticket['assignee'] ?? '') !== $username) {
+                JsonApi::fail('action_forbidden', 403);
+            }
+            JsonApi::ok(['ticket' => $redactCustomer($ticket)]);
+        }
+        if ($method === 'POST' && $id === null) {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            $input = self::jsonBody();
+            $created = \Smf\WebUi\Modules\Tickets\TicketsStore::create($database, [
+                'subject' => is_string($input['subject'] ?? null) ? $input['subject'] : '',
+                'body' => is_string($input['body'] ?? null) ? $input['body'] : '',
+                'priority' => is_string($input['priority'] ?? null) ? $input['priority'] : 'normal',
+                'category' => is_string($input['category'] ?? null) ? $input['category'] : '',
+                'assignee' => is_string($input['assignee'] ?? null) ? $input['assignee'] : '',
+                'provider_runtime_key' => isset($input['provider_runtime_key']) && is_string($input['provider_runtime_key'])
+                    ? $input['provider_runtime_key'] : null,
+                'email' => ($isAdmin && is_string($input['email'] ?? null)) ? $input['email'] : '',
+                'display_name' => ($isAdmin && is_string($input['display_name'] ?? null)) ? $input['display_name'] : '',
+                'external_ref' => ($isAdmin && is_string($input['external_ref'] ?? null)) ? $input['external_ref'] : null,
+                'requester_user' => $username,
+                'author_type' => 'staff',
+                'author_id' => $username,
+            ], $username);
+            unset($created['access_token']);
+            JsonApi::ok(['ticket' => $redactCustomer($created['ticket'])]);
+        }
+        if ($method === 'POST' && is_string($id) && $action === 'reply') {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            if (!$isOperate) {
+                JsonApi::fail('action_forbidden', 403);
+            }
+            $input = self::jsonBody();
+            $internal = ($input['internal'] ?? false) === true || ($input['internal'] ?? '') === '1';
+            $ticket = \Smf\WebUi\Modules\Tickets\TicketsStore::reply(
+                $database,
+                $id,
+                'staff',
+                $username,
+                is_string($input['body'] ?? null) ? $input['body'] : '',
+                $internal,
+                $username
+            );
+            JsonApi::ok(['ticket' => $redactCustomer($ticket)]);
+        }
+        if ($method === 'PATCH' && is_string($id) && $id !== '' && $action === null) {
+            if ($apiToken === null && !$sessionCsrfOk) {
+                JsonApi::fail('csrf_failed', 403);
+            }
+            if (!$isOperate) {
+                JsonApi::fail('action_forbidden', 403);
+            }
+            $input = self::jsonBody();
+            $patch = [];
+            if (is_string($input['status'] ?? null)) {
+                $patch['status'] = $input['status'];
+            }
+            if (is_string($input['priority'] ?? null)) {
+                $patch['priority'] = $input['priority'];
+            }
+            if (array_key_exists('assignee', $input)) {
+                $patch['assignee'] = (string) $input['assignee'];
+            }
+            if (array_key_exists('category', $input)) {
+                $patch['category'] = (string) $input['category'];
+            }
+            if (array_key_exists('provider_runtime_key', $input)) {
+                $patch['provider_runtime_key'] = is_string($input['provider_runtime_key']) ? $input['provider_runtime_key'] : null;
+            }
+            $ticket = \Smf\WebUi\Modules\Tickets\TicketsStore::update($database, $id, $patch, $username);
+            JsonApi::ok(['ticket' => $redactCustomer($ticket)]);
         }
         JsonApi::fail('method_unavailable', 405);
     }
@@ -621,7 +996,8 @@ final class PublicApi
                 JsonApi::fail('api_token_scopes_required', 400, 'No permitted scopes selected.');
             }
             $expires = isset($input['expires_at']) && is_numeric($input['expires_at']) ? (int) $input['expires_at'] : null;
-            $created = $store->create($auth->username(), $name, $scopes, $expires);
+            $boundIp = isset($input['bound_ip']) && is_string($input['bound_ip']) ? $input['bound_ip'] : null;
+            $created = $store->create($auth->username(), $name, $scopes, $expires, $boundIp);
             $database->record($auth->username(), 'webui', 'api_token_create', $created['id'], true, ['name' => $name]);
             JsonApi::ok($created);
         }

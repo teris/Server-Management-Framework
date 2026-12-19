@@ -5,14 +5,14 @@ use std::process::Stdio;
 use tokio::io::AsyncWriteExt;
 
 pub(crate) async fn request(action: &str, options: &Value) -> Response {
-    if !["probe", "certbot", "start", "status", "input", "cancel"].contains(&action) {
+    if !["probe", "certbot", "docker", "start", "status", "input", "cancel"].contains(&action) {
         return Response::failure("ssh_invalid");
     }
     let payload = serde_json::json!({"action": action, "options": options}).to_string();
     if payload.len() > 2_097_152 {
         return Response::failure("ssh_invalid");
     }
-    let wait = if action == "certbot" {
+    let wait = if matches!(action, "certbot" | "docker") {
         options
             .get("timeout")
             .and_then(Value::as_u64)
@@ -25,9 +25,14 @@ pub(crate) async fn request(action: &str, options: &Value) -> Response {
         let mut helper = tempfile::Builder::new().suffix(".py").tempfile()?;
         helper.write_all(include_bytes!("host_runner.py"))?;
         helper.flush()?;
-        let mut child = tokio::process::Command::new(
-            std::env::var("SMF_SSH_PYTHON").unwrap_or_else(|_| "python3".to_string()),
-        )
+        let python = std::env::var("SMF_SSH_PYTHON").unwrap_or_else(|_| {
+            if cfg!(windows) {
+                "python".into()
+            } else {
+                "python3".into()
+            }
+        });
+        let mut child = tokio::process::Command::new(python)
         .arg(helper.path())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

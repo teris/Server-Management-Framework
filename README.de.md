@@ -1,8 +1,16 @@
 # Server Management Framework
 
-Produktlinie **Framework Next**: **SDK 5.0.1**, **WebUI 5.2.0** (Quelle [`VERSIONS.json`](VERSIONS.json)). Release-Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html). Changelog ab 5.0: `[SDK - x.y.z]` / `[WebUI - x.y.z]`.
+Produktlinie **Framework Next**: **SDK 5.0.1**, **WebUI 5.5.6** (Quelle [`VERSIONS.json`](VERSIONS.json)). Release-Policy: [DE](docs/de/release-policy.html) · [EN](docs/en/release-policy.html). Changelog ab 5.0: `[SDK - x.y.z]` / `[WebUI - x.y.z]`.
 
 ![SMF WebUI Overview](Overview.webp)
+
+## Live-Demo
+
+Öffentliche Demo-Instanz (fiktive Provider-Daten, setzt sich regelmäßig zurück):
+
+- **URL:** [https://demo.orga-consult.eu](https://demo.orga-consult.eu)
+- **Benutzername:** `Demo`
+- **Passwort:** `Demo`
 
 HTML-Dokumentation und CI-Details: [Deutsch](docs/de/index.html) · [English](docs/en/index.html). Der [Workflow](.github/workflows/security.yml) prüft die drei SDKs, WebUI-Assistenten, Browser und Datenbankadapter und baut native SDK-Pakete. Die [gemeinsame Verwaltungsoberfläche](docs/de/workspace.html) verbindet Proxmox, Portainer, ISPConfig, Nextcloud und OVH mit geführten Abläufen, DE/EN-XML-Sprache und portabler lokaler Datenhaltung.
 

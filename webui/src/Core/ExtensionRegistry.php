@@ -47,6 +47,19 @@ final class ExtensionRegistry
         return $stored === true;
     }
 
+    /**
+     * Whether a toggleable module id is enabled. Unknown ids stay on (core fallback).
+     */
+    public static function isIdEnabled(DatabaseManager $database, string $modulesDirectory, string $id): bool
+    {
+        foreach (self::discover($modulesDirectory) as $manifest) {
+            if ((string) ($manifest['id'] ?? '') === $id) {
+                return self::isEnabled($database, $manifest);
+            }
+        }
+        return true;
+    }
+
     /** @return list<string> */
     public static function toggleableIds(string $modulesDirectory): array
     {
@@ -104,6 +117,97 @@ final class ExtensionRegistry
             ];
         }
         return $items;
+    }
+
+    /**
+     * Enabled settings_panel hooks for Settings UI (local view files only).
+     * @return list<array{id:string,label:string,title_key:string,view:string,directory:string,manifest:array<string,mixed>}>
+     */
+    public static function enabledSettingsPanels(string $modulesDirectory, DatabaseManager $database, Auth $auth): array
+    {
+        $panels = [];
+        foreach (self::discover($modulesDirectory) as $manifest) {
+            if (!self::isEnabled($database, $manifest)) {
+                continue;
+            }
+            if (!in_array('settings_panel', $manifest['capabilities'] ?? [], true)) {
+                continue;
+            }
+            if (!$auth->allows((string) $manifest['permission'])) {
+                continue;
+            }
+            $panel = $manifest['hooks']['settings_panel'] ?? null;
+            if (!is_array($panel) || !is_string($panel['view'] ?? null)) {
+                continue;
+            }
+            $dir = (string) ($manifest['directory'] ?? '');
+            $viewPath = $dir . '/' . $panel['view'];
+            if ($dir === '' || !is_file($viewPath) || !ExtensionManifest::contained($dir, $viewPath)) {
+                continue;
+            }
+            $titleKey = is_string($panel['title_key'] ?? null) ? (string) $panel['title_key'] : 'module_title';
+            $panels[] = [
+                'id' => (string) $manifest['id'],
+                'label' => (string) $manifest['label'],
+                'title_key' => $titleKey,
+                'view' => $viewPath,
+                'directory' => $dir,
+                'manifest' => $manifest,
+            ];
+        }
+        return $panels;
+    }
+
+    /**
+     * Resolve a registered extension API path under api/v1/ext/<id>/<segment>.
+     * @return array{manifest:array<string,mixed>,handler:string,segment:string}|null
+     */
+    public static function resolveApiRoute(
+        string $modulesDirectory,
+        DatabaseManager $database,
+        Auth $auth,
+        string $extensionId,
+        string $segment,
+        string $method
+    ): ?array {
+        if (!preg_match('/^[a-z][a-z0-9_]{1,31}$/D', $extensionId)
+            || !preg_match('/^[a-z][a-z0-9_-]{0,31}$/D', $segment)) {
+            return null;
+        }
+        foreach (self::discover($modulesDirectory) as $manifest) {
+            if ((string) $manifest['id'] !== $extensionId) {
+                continue;
+            }
+            if (!self::isEnabled($database, $manifest)) {
+                return null;
+            }
+            if (!in_array('api_route', $manifest['capabilities'] ?? [], true)) {
+                return null;
+            }
+            if (!$auth->allows((string) $manifest['permission'])) {
+                return null;
+            }
+            $api = $manifest['hooks']['api_route'] ?? null;
+            if (!is_array($api) || !in_array($segment, $api['paths'] ?? [], true)) {
+                return null;
+            }
+            $methods = $api['methods'] ?? ['GET'];
+            if (!in_array(strtoupper($method), $methods, true)) {
+                return null;
+            }
+            $handler = is_string($api['handler'] ?? null) ? (string) $api['handler'] : 'api.php';
+            $dir = (string) ($manifest['directory'] ?? '');
+            $path = $dir . '/' . $handler;
+            if ($dir === '' || !is_file($path) || !ExtensionManifest::contained($dir, $path)) {
+                return null;
+            }
+            return [
+                'manifest' => $manifest,
+                'handler' => $path,
+                'segment' => $segment,
+            ];
+        }
+        return null;
     }
 
     /**

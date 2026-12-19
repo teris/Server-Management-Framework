@@ -84,4 +84,12 @@ if (($manifest['provider'] ?? '') !== 'proxmox' || ($manifest['id'] ?? '') !== $
     exit(1);
 }
 $delete($probeRoot);
+$helpCmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/bin/create-module.php') . ' --help';
+ob_start();
+passthru($helpCmd, $helpStatus);
+$helpOut = (string) ob_get_clean();
+if ($helpStatus !== 0 || !str_contains($helpOut, '--check-parity')) {
+    fwrite(STDERR, "create-module --help missing --check-parity\n");
+    exit(1);
+}
 echo "Module manifest contracts passed: {$checked} modules + _template scaffold.\n";

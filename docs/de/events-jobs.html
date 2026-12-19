@@ -54,6 +54,10 @@
 <h2>WebUI 5.0.4</h2>
 <p>Contract: <code>webui/tests/events_jobs_contract.php</code>. Health enthält Outbox-Summary unter <code>queues.outbox</code>.</p>
 </section>
+<section class="section" id="status-events">
+<h2>Statusmonitor-Events (5.5.4)</h2>
+<p>Zusätzliche Typen für Outbound-Webhooks: <code>status.changed</code>, <code>status.incident.opened</code>, <code>status.incident.resolved</code>. Filter z.&nbsp;B. <code>status.*</code>. Payloads bleiben redacted. Inbound-Heartbeat: <code>POST api/v1/status/heartbeat</code>. Docs: <a href="status-monitor.html">status-monitor.html</a>.</p>
+</section>
 </main>
 </body>
 </html>

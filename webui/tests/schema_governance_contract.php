@@ -23,8 +23,10 @@ $schema = json_decode((string) file_get_contents($schemaPath), true, flags: JSON
 $versions = json_decode((string) file_get_contents($project . '/VERSIONS.json'), true, flags: JSON_THROW_ON_ERROR);
 
 sgCheck(version_compare(WebUiVersion::VERSION, '5.1.0', '>='), 'webui >= 5.1.0');
-sgCheck((int) $schema['version'] === 14, 'schema.json version 14');
-sgCheck((int) ($versions['schema'] ?? 0) === 14, 'VERSIONS.json schema 14');
+sgCheck((int) $schema['version'] === 18, 'schema.json version 18');
+sgCheck((int) ($versions['schema'] ?? 0) === 18, 'VERSIONS.json schema 18');
+sgCheck(isset($schema['tables']['webui_tickets'], $schema['tables']['webui_ticket_messages'], $schema['tables']['webui_ticket_customers']), 'ticket tables');
+sgCheck(isset($schema['tables']['webui_approvals']), 'webui_approvals in schema');
 sgCheck(isset($schema['tables']['webui_sync_devices']), 'webui_sync_devices in schema');
 sgCheck(isset($schema['tables']['webui_devices'], $schema['tables']['webui_push_outbox']), 'push tables in schema');
 sgCheck(version_compare((string) ($versions['webui'] ?? '0'), '5.1.0', '>='), 'VERSIONS.json webui >= 5.1.0');
@@ -105,6 +107,11 @@ sgCheck(($skipped['skipped'] ?? false) === true, 'retention throttled');
 
 $status = DataRetention::status($database);
 sgCheck(($status['windows_days']['activity'] ?? 0) === 90, 'status windows');
+sgCheck(($status['default_days']['activity'] ?? 0) === 90 && str_contains((string) ($status['cli'] ?? ''), 'retention.php'), 'status defaults + cli');
+$saved = DataRetention::saveDays($database, ['activity' => 120, 'outbox' => 7, 'async_jobs' => 1]);
+sgCheck(($saved['activity'] ?? 0) === 120 && ($saved['outbox'] ?? 0) === 7 && ($saved['async_jobs'] ?? 0) === 30, 'saveDays clamps invalid async_jobs');
+sgCheck(DataRetention::seconds($database, 'activity') === 120 * 86400, 'seconds from settings');
+DataRetention::saveDays($database, ['activity' => 90, 'outbox' => 14]);
 
 $key = bin2hex(random_bytes(32));
 putenv('SMF_WEBUI_DATA_KEY=' . $key);

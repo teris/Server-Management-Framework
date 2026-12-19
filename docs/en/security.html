@@ -16,7 +16,7 @@
 <li><a href="../de/security.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Security</h1><p>WebUI 5.1.0 – N9 defense in depth</p></header>
+<header class="header"><h1>Security</h1><p>WebUI 5.3.7 – N9 defense in depth</p></header>
 
 <section class="section" id="threat-model">
 <h2>Threat model (short)</h2>
@@ -70,6 +70,21 @@
 <h2>CI</h2>
 <p>Job <code>security_pass</code> in <code>.github/workflows/security.yml</code>: gitleaks, <code>composer audit</code>, pip-audit, <code>cargo audit</code>. Reporting: <a href="../../SECURITY.md">SECURITY.md</a>.</p>
 </section>
+
+<section class="section" id="write-lock">
+<h2>Global write lock (F2, 5.6.2)</h2>
+<p>Admin toggle under Settings → Security stores <code>webui_write_lock</code>. Stacks with <code>SMF_WEBUI_READ_ONLY</code> (env, locked by default unless <code>0</code>). Shell banner via <code>ActionPolicy</code>; optional public status maintenance. CSRF + confirm + audit.</p>
+</section>
+
+<section class="section" id="e1-hardening">
+<h2>WebUI 5.3.7+: Session/API hardening</h2>
+<ul>
+<li>API tokens: <code>last_used_at</code> on the profile; optional IP bind (<code>bound_ip</code>, schema 15).</li>
+<li>Login and 2FA backoff (10/5 min each) are visible as audit failures (<code>login_failed</code>/<code>login_throttled</code>/<code>totp_failed</code>/<code>totp_throttled</code>), without password/code.</li>
+<li>Headers via <code>SecurityHeaders</code>: CSP (nonce), Permissions-Policy including <code>interest-cohort=()</code>. Static <code>/docs/</code> stays nginx-served and is not broken by the WebUI CSP.</li>
+</ul>
+</section>
+
 </main>
 </body>
 </html>

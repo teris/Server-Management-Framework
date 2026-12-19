@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 18,
   "scope": "WebUI settings and activity; SDKs have no database dependency",
   "tables": {
     "webui_settings": {
@@ -131,7 +131,12 @@
         "metric_value": {
           "type": "number"
         }
-      }
+      },
+      "indexes": [
+        ["provider", "sampled_at"],
+        ["provider", "metric", "sampled_at"],
+        ["sampled_at"]
+      ]
     },
     "webui_analytics_tenants": {
       "columns": {
@@ -817,6 +822,11 @@
           "type": "integer",
           "storage": "bigint",
           "nullable": true
+        },
+        "bound_ip": {
+          "type": "string",
+          "length": 45,
+          "nullable": true
         }
       },
       "primary_key": [
@@ -1243,6 +1253,105 @@
           "state"
         ]
       ]
+    },
+    "webui_status_settings": {
+      "columns": {
+        "setting_key": { "type": "string", "length": 64, "primary": true },
+        "setting_value": { "type": "text" }
+      },
+      "primary_key": ["setting_key"]
+    },
+    "webui_status_components": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "component_key": { "type": "string", "length": 64 },
+        "label": { "type": "string", "length": 160 },
+        "source_type": { "type": "string", "length": 24 },
+        "source_ref": { "type": "string", "length": 128 },
+        "enabled": { "type": "integer" },
+        "sort_order": { "type": "integer" },
+        "last_status": { "type": "string", "length": 24 },
+        "last_heartbeat_at": { "type": "integer", "storage": "bigint", "nullable": true },
+        "heartbeat_token_hash": { "type": "string", "length": 64, "nullable": true },
+        "created_at": { "type": "integer", "storage": "bigint" },
+        "updated_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["enabled", "sort_order"], ["component_key"]]
+    },
+    "webui_status_incidents": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "component_id": { "type": "string", "length": 32, "nullable": true },
+        "severity": { "type": "string", "length": 16 },
+        "title": { "type": "string", "length": 200 },
+        "message": { "type": "text" },
+        "state": { "type": "string", "length": 16 },
+        "started_at": { "type": "integer", "storage": "bigint" },
+        "resolved_at": { "type": "integer", "storage": "bigint", "nullable": true },
+        "created_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["started_at"]]
+    },
+    "webui_ticket_customers": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "email": { "type": "string", "length": 254 },
+        "display_name": { "type": "string", "length": 160 },
+        "external_ref": { "type": "string", "length": 128, "nullable": true },
+        "created_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["email"], ["external_ref"]]
+    },
+    "webui_tickets": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "number": { "type": "string", "length": 24 },
+        "customer_id": { "type": "string", "length": 32, "nullable": true },
+        "requester_user": { "type": "string", "length": 128 },
+        "subject": { "type": "string", "length": 200 },
+        "status": { "type": "string", "length": 24 },
+        "priority": { "type": "string", "length": 16 },
+        "category": { "type": "string", "length": 64 },
+        "assignee": { "type": "string", "length": 128 },
+        "provider_runtime_key": { "type": "string", "length": 128, "nullable": true },
+        "access_token_hash": { "type": "string", "length": 64, "nullable": true },
+        "created_at": { "type": "integer", "storage": "bigint" },
+        "updated_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["number"], ["status", "updated_at"], ["assignee", "status"], ["customer_id"], ["requester_user"]]
+    },
+    "webui_ticket_messages": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "ticket_id": { "type": "string", "length": 32 },
+        "author_type": { "type": "string", "length": 16 },
+        "author_id": { "type": "string", "length": 128 },
+        "body": { "type": "text" },
+        "is_internal": { "type": "integer" },
+        "created_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["ticket_id", "created_at"]]
+    },
+    "webui_approvals": {
+      "columns": {
+        "id": { "type": "string", "length": 32, "primary": true },
+        "kind": { "type": "string", "length": 32 },
+        "requester": { "type": "string", "length": 128 },
+        "approver": { "type": "string", "length": 128, "nullable": true },
+        "payload_json": { "type": "text" },
+        "status": { "type": "string", "length": 24 },
+        "summary": { "type": "string", "length": 280 },
+        "created_at": { "type": "integer", "storage": "bigint" },
+        "decided_at": { "type": "integer", "storage": "bigint", "nullable": true },
+        "expires_at": { "type": "integer", "storage": "bigint" }
+      },
+      "primary_key": ["id"],
+      "indexes": [["status", "kind", "created_at"], ["expires_at"]]
     }
   },
   "settings_keys": {
@@ -1260,7 +1369,16 @@
     "connection-check:PROVIDER": "Last explicit SDK check: configuration revision, status, duration, timestamp and translated error key only",
     "module:playbooks": "Boolean opt-in flag; default false. Only admin may change with CSRF and confirmation.",
     "auth:totp_enabled": "Boolean opt-in; default false. Unlocks per-user TOTP enrollment (N2).",
-    "auth:oidc_enabled": "Boolean opt-in; default false. Requires SMF_WEBUI_OIDC_* env (N2)."
+    "auth:oidc_enabled": "Boolean opt-in; default false. Requires SMF_WEBUI_OIDC_* env (N2).",
+    "status_monitor": "Public status page settings (banner, maintenance, cache TTL, incident limit)",
+    "status_monitor:public_cache": "Cached public status payload (no secrets)",
+    "mail_delivery": "WebUI mail transport (mode disabled|local|smtp, from, SMTP sealed password)",
+    "ticket_seq": "Monotonic counter for ticket numbers (T-YYYYMMDD-NNNN)",
+    "data_retention_days_tickets": "Retention days for closed/resolved tickets (DataRetention window tickets)",
+    "webui_write_lock": "Admin global write lock (1/0); stacks with SMF_WEBUI_READ_ONLY env",
+    "fleet_dual_approval": "Four-eyes for fleet bulk stop (1/0, default off)",
+    "scheduled_reports": "Weekly ops report config (enabled, weekday, hour, mail/webhook channels)",
+    "connection-history:PROVIDER": "Last N connection probe samples for SLA fallback"
   },
   "mysql_collation": "utf8mb4_bin"
 }

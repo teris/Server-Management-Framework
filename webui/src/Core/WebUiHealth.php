@@ -45,6 +45,13 @@ final class WebUiHealth
                     'request_id' => class_exists(RequestContext::class) ? RequestContext::id() : null,
                     // Explicit policy for operators and reverse proxies.
                     'access' => 'local-only',
+                    // E4 Phase 1: active|standby config flag (no multi-writer).
+                    'node_role' => HaRole::current(),
+                    'ha' => [
+                        'role' => HaRole::current(),
+                        'standby_writes' => false,
+                        'checklist' => HaRole::sharedDbChecklist($database),
+                    ],
                 ],
             ];
         } catch (\Throwable) {

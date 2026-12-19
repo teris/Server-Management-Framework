@@ -8,6 +8,7 @@ use RuntimeException;
 /**
  * Personal/device API tokens. Plaintext is returned only once at creation.
  * Stored value is SHA-256 hex of the secret (same digest style as sessions).
+ * Optional bound_ip restricts Bearer use to that client address.
  */
 final class ApiTokenStore
 {
@@ -16,7 +17,7 @@ final class ApiTokenStore
     public function __construct(private readonly DatabaseManager $database) {}
 
     /** @param list<string> $scopes */
-    public function create(string $username, string $name, array $scopes, ?int $expiresAt = null): array
+    public function create(string $username, string $name, array $scopes, ?int $expiresAt = null, ?string $boundIp = null): array
     {
         $name = trim($name);
         if ($username === '' || $name === '' || strlen($name) > 160) {
@@ -26,14 +27,15 @@ final class ApiTokenStore
         if ($scopes === []) {
             throw new RuntimeException('api_token_scopes_required');
         }
+        $boundIp = self::normalizeIp($boundIp);
         $secret = 'smf_' . bin2hex(random_bytes(24));
         $id = bin2hex(random_bytes(16));
         $prefix = substr($secret, 0, 12);
         $hash = hash('sha256', $secret);
         $now = time();
         $this->database->getConnection()->prepare(
-            'INSERT INTO webui_api_tokens (id, username, name, token_prefix, token_hash, scopes_json, created_at, last_used_at, revoked_at, expires_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)'
+            'INSERT INTO webui_api_tokens (id, username, name, token_prefix, token_hash, scopes_json, created_at, last_used_at, revoked_at, expires_at, bound_ip)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)'
         )->execute([
             $id,
             $username,
@@ -43,6 +45,7 @@ final class ApiTokenStore
             json_encode($scopes, JSON_THROW_ON_ERROR),
             $now,
             $expiresAt,
+            $boundIp,
         ]);
         return [
             'id' => $id,
@@ -52,6 +55,8 @@ final class ApiTokenStore
             'scopes' => $scopes,
             'created_at' => $now,
             'expires_at' => $expiresAt,
+            'bound_ip' => $boundIp,
+            'last_used_at' => null,
         ];
     }
 
@@ -59,7 +64,7 @@ final class ApiTokenStore
     public function listForUser(string $username): array
     {
         $statement = $this->database->getConnection()->prepare(
-            'SELECT id, name, token_prefix, scopes_json, created_at, last_used_at, revoked_at, expires_at
+            'SELECT id, name, token_prefix, scopes_json, created_at, last_used_at, revoked_at, expires_at, bound_ip
              FROM webui_api_tokens WHERE username = ? ORDER BY created_at DESC'
         );
         $statement->execute([$username]);
@@ -78,7 +83,7 @@ final class ApiTokenStore
     /**
      * @return array{username:string,scopes:list<string>,id:string}|null
      */
-    public function authenticate(string $bearer): ?array
+    public function authenticate(string $bearer, ?string $clientIp = null): ?array
     {
         $bearer = trim($bearer);
         if ($bearer === '' || !str_starts_with($bearer, 'smf_') || strlen($bearer) > 128) {
@@ -86,7 +91,7 @@ final class ApiTokenStore
         }
         $hash = hash('sha256', $bearer);
         $statement = $this->database->getConnection()->prepare(
-            'SELECT id, username, scopes_json, revoked_at, expires_at FROM webui_api_tokens WHERE token_hash = ? LIMIT 1'
+            'SELECT id, username, scopes_json, revoked_at, expires_at, bound_ip FROM webui_api_tokens WHERE token_hash = ? LIMIT 1'
         );
         $statement->execute([$hash]);
         $row = $statement->fetch();
@@ -95,6 +100,15 @@ final class ApiTokenStore
         }
         if ($row['expires_at'] !== null && (int) $row['expires_at'] < time()) {
             return null;
+        }
+        $bound = isset($row['bound_ip']) && is_string($row['bound_ip']) && $row['bound_ip'] !== ''
+            ? $row['bound_ip']
+            : null;
+        if ($bound !== null) {
+            $client = self::normalizeIp($clientIp);
+            if ($client === null || !hash_equals($bound, $client)) {
+                return null;
+            }
         }
         $scopes = json_decode((string) $row['scopes_json'], true);
         if (!is_array($scopes)) {
@@ -110,10 +124,26 @@ final class ApiTokenStore
         ];
     }
 
+    public static function normalizeIp(?string $ip): ?string
+    {
+        if ($ip === null) {
+            return null;
+        }
+        $ip = trim($ip);
+        if ($ip === '' || strlen($ip) > 45) {
+            return null;
+        }
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+        return $ip;
+    }
+
     /** @param array<string,mixed> $row */
     private function mapRow(array $row): array
     {
         $scopes = json_decode((string) ($row['scopes_json'] ?? '[]'), true);
+        $bound = $row['bound_ip'] ?? null;
         return [
             'id' => (string) $row['id'],
             'name' => (string) $row['name'],
@@ -123,6 +153,7 @@ final class ApiTokenStore
             'last_used_at' => $row['last_used_at'] !== null ? (int) $row['last_used_at'] : null,
             'revoked_at' => $row['revoked_at'] !== null ? (int) $row['revoked_at'] : null,
             'expires_at' => $row['expires_at'] !== null ? (int) $row['expires_at'] : null,
+            'bound_ip' => is_string($bound) && $bound !== '' ? $bound : null,
         ];
     }
 }

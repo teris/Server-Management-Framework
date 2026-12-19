@@ -43,8 +43,8 @@ docker compose up -d --build
 </code></pre>
 <p>HTTP port: <code>SMF_WEBUI_HTTP_PORT</code> (default 8080) → container port 8080. Healthchecks run <code>php-fpm -t</code> and <code>GET /index.php</code> inside the nginx container.</p>
 <p>Images without Compose:</p>
-<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.3.6 .
-docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.3.6 .
+<pre><code>docker build -f deploy/php-webui/docker/Dockerfile --target php -t smf-php-webui-php:5.7.0 .
+docker build -f deploy/php-webui/docker/Dockerfile --target web -t smf-php-webui-nginx:5.7.0 .
 </code></pre>
 </section>
 
@@ -107,10 +107,11 @@ printf '%s' 'your-secure-password' | docker compose exec -T php \
 </section>
 
 <section class="section" id="postgres">
-<h2>Optional Postgres</h2>
+<h2>Optional databases</h2>
 <pre><code>docker compose --profile postgres up -d --build
+docker compose --profile mysql up -d --build
 </code></pre>
-<p>In <code>.env</code>: <code>SMF_WEBUI_DB_DSN=pgsql:host=postgres;port=5432;dbname=smf</code> plus user/password matching <code>SMF_WEBUI_DB_*</code> / <code>SMF_POSTGRES_DB</code>. Default remains SQLite in the state volume.</p>
+<p>In <code>.env</code> set DSN/user/password (<code>pgsql:host=postgres;…</code> or <code>mysql:host=mysql;…charset=utf8mb4</code>). Alternatively save <code>database.json</code> under Settings → Database in the WebUI (overrides ENV): the form adapts to the type; migrate data in chunks with a progress bar (switch only after success) or fresh setup; missing DB/tables are created. Default remains SQLite in the state volume.</p>
 </section>
 
 <section class="section" id="health">

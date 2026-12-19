@@ -133,7 +133,7 @@ impl ConfigLoader {
                 .ok_or_else(|| ConfigError(format!("Invalid provider entry: {id}")))?
                 .insert(
                     "display_name".into(),
-                    Value::String(Self::default_display_name(id).into()),
+                    Value::String("default".into()),
                 );
         }
         Ok(BTreeMap::from([("default".into(), instance)]))
@@ -167,12 +167,13 @@ impl ConfigLoader {
                 let display = entry
                     .get("display_name")
                     .and_then(Value::as_str)
-                    .filter(|name| !name.is_empty() && name.chars().count() <= 64)
-                    .ok_or_else(|| {
-                        ConfigError(format!(
-                            "{id}:{instance_id}: display_name is required (max 64 characters)"
-                        ))
-                    })?;
+                    .filter(|name| !name.is_empty())
+                    .unwrap_or(instance_id.as_str());
+                if display.chars().count() > 64 {
+                    return Err(ConfigError(format!(
+                        "{id}:{instance_id}: display_name is required (max 64 characters)"
+                    )));
+                }
                 let mut validated = Self::validate(id, entry.clone())
                     .map_err(|error| ConfigError(format!("{id}:{instance_id}: {error}")))?;
                 validated.display_name = Some(display.to_string());
@@ -184,23 +185,47 @@ impl ConfigLoader {
 
     fn validate(id: &str, mut value: Value) -> Result<ProviderConfig, ConfigError> {
         Self::resolve(&mut value)?;
-        let config: ProviderConfig = serde_json::from_value(value)
+        let mut config: ProviderConfig = serde_json::from_value(value)
             .map_err(|_| ConfigError("Invalid provider configuration types".into()))?;
-        let protocol = config.protocol.as_deref().unwrap_or(match id {
-            "ispconfig" => "json",
-            "letsencrypt" => "sentry",
-            _ => "",
+        let mut protocol = config.protocol.clone().unwrap_or_else(|| {
+            match id {
+                "ispconfig" => "json".into(),
+                "letsencrypt" => "sentry".into(),
+                _ => String::new(),
+            }
         });
+        if id == "docker" && protocol.is_empty() {
+            let host = config
+                .endpoint
+                .as_deref()
+                .and_then(|endpoint| Url::parse(endpoint).ok())
+                .and_then(|url| url.host_str().map(str::to_ascii_lowercase))
+                .unwrap_or_default();
+            let local_host = host.is_empty() || matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1");
+            protocol = if ["host", "fingerprint", "username"]
+                .iter()
+                .all(|key| config.auth.contains_key(*key))
+            {
+                "ssh".into()
+            } else if config.socket.is_some() && local_host {
+                "socket".into()
+            } else {
+                "tcp".into()
+            };
+            config.protocol = Some(protocol.clone());
+        }
         if !matches!(
-            (id, protocol),
+            (id, protocol.as_str()),
             ("ispconfig", "json" | "soap")
                 | ("letsencrypt", "sentry" | "certbot" | "ssh")
+                | ("docker", "" | "socket" | "tcp" | "ssh")
                 | (_, "")
         ) {
             return Err(ConfigError("Unsupported protocol".into()));
         }
-        let local = matches!(protocol, "certbot" | "ssh");
-        if local {
+        let le_local = id == "letsencrypt" && matches!(protocol.as_str(), "certbot" | "ssh");
+        let docker_local = id == "docker" && matches!(protocol.as_str(), "socket" | "ssh");
+        if le_local {
             let unix_only = protocol == "ssh";
             for (name, value) in [
                 ("config_dir", &config.config_dir),
@@ -213,7 +238,21 @@ impl ConfigLoader {
                     return Err(ConfigError(format!("{name} must be an absolute path")));
                 }
             }
+        } else if docker_local {
+            if protocol == "socket" {
+                if config.endpoint.as_deref().unwrap_or("").is_empty() {
+                    config.endpoint = Some("http://localhost".into());
+                }
+            } else {
+                config.endpoint = Some("https://unused.invalid".into());
+                if config.socket.as_deref().unwrap_or("").is_empty() {
+                    config.socket = Some("/var/run/docker.sock".into());
+                }
+            }
         } else {
+            if id == "docker" && protocol == "tcp" {
+                config.socket = None;
+            }
             let endpoint = config.endpoint.as_deref().unwrap_or("");
             let url =
                 Url::parse(endpoint).map_err(|_| ConfigError("Invalid HTTP endpoint".into()))?;
@@ -235,7 +274,8 @@ impl ConfigLoader {
             "ovh" => &["application_key", "application_secret", "consumer_key"],
             "portainer" => &["api_key"],
             "letsencrypt" if protocol == "ssh" => &["host", "username", "fingerprint"],
-            "letsencrypt" if !local => &["inventory_token"],
+            "letsencrypt" if !le_local => &["inventory_token"],
+            "docker" if protocol == "ssh" => &["host", "username", "fingerprint"],
             _ => &[],
         };
         for field in required {
@@ -246,7 +286,8 @@ impl ConfigLoader {
         if config.auth.values().any(String::is_empty) {
             return Err(ConfigError("Invalid auth values".into()));
         }
-        if id == "letsencrypt" && protocol == "ssh" {
+        let ssh_auth = (id == "letsencrypt" || id == "docker") && protocol == "ssh";
+        if ssh_auth {
             if !(config.auth.contains_key("password") || config.auth.contains_key("private_key")) {
                 return Err(ConfigError(
                     "Missing auth.password or auth.private_key".into(),
@@ -261,6 +302,15 @@ impl ConfigLoader {
             return Err(ConfigError(
                 "Both username and password are required".into(),
             ));
+        }
+        if id == "docker" && matches!(protocol.as_str(), "socket" | "") {
+            if !config
+                .socket
+                .as_deref()
+                .is_some_and(|path| path.starts_with('/'))
+            {
+                return Err(ConfigError("Invalid Docker socket path".into()));
+            }
         }
         if config.tls.client_key.is_some() && config.tls.client_cert.is_none() {
             return Err(ConfigError("Invalid TLS options".into()));

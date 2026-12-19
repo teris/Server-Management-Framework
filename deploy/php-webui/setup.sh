@@ -20,6 +20,12 @@ SKIP_PACKAGES=0
 SKIP_SERVICES=0
 WITH_MYSQL=0
 WITH_PGSQL=0
+DB_DRIVER="sqlite"
+DB_HOST="127.0.0.1"
+DB_PORT=""
+DB_NAME="smf"
+DB_USER="smf"
+DB_PASSWORD=""
 DEV_MODE=0
 CREATE_ADMIN=1
 COMPOSER=0
@@ -35,8 +41,13 @@ Options:
   --hostname NAME     Nginx server_name (default: system hostname)
   --admin-user NAME   Initial admin username (default: admin)
   --php 8.3|8.4|8.5   Prefer this PHP series (default: detect)
-  --with-mysql        Install php-mysql
-  --with-pgsql        Install php-pgsql
+  --db sqlite|mysql|pgsql   WebUI database driver (default: sqlite)
+  --db-host HOST      MySQL/PostgreSQL host (default: 127.0.0.1)
+  --db-port PORT      Port (default: 3306 mysql / 5432 pgsql)
+  --db-name NAME      Database name (default: smf)
+  --db-user NAME      Database user (default: smf)
+  --with-mysql        Install php-mysql (implied by --db mysql)
+  --with-pgsql        Install php-pgsql (implied by --db pgsql)
   --composer          Install composer (usually not required)
   --force             Replace providers.json / overwrite site configs / recreate admin
   --skip-packages     Do not apt-get install
@@ -47,6 +58,7 @@ Options:
   -h, --help          Show this help
 
 Admin password: prompt, or pipe STDIN, or set SMF_SETUP_ADMIN_PASSWORD (never argv).
+DB password for mysql/pgsql: SMF_SETUP_DB_PASSWORD (never argv) or interactive prompt.
 EOF
 }
 
@@ -69,6 +81,11 @@ while [[ $# -gt 0 ]]; do
     --hostname) HOSTNAME_VALUE="$2"; shift 2 ;;
     --admin-user) ADMIN_USER="$2"; shift 2 ;;
     --php) PHP_SERIES="$2"; shift 2 ;;
+    --db) DB_DRIVER="$2"; shift 2 ;;
+    --db-host) DB_HOST="$2"; shift 2 ;;
+    --db-port) DB_PORT="$2"; shift 2 ;;
+    --db-name) DB_NAME="$2"; shift 2 ;;
+    --db-user) DB_USER="$2"; shift 2 ;;
     --with-mysql) WITH_MYSQL=1; shift ;;
     --with-pgsql) WITH_PGSQL=1; shift ;;
     --composer) COMPOSER=1; shift ;;
@@ -114,6 +131,32 @@ case "${PHP_SERIES}" in
   *) die "Unsupported --php value: ${PHP_SERIES} (use 8.3, 8.4 or 8.5)" ;;
 esac
 
+case "${DB_DRIVER}" in
+  sqlite) ;;
+  mysql)
+    WITH_MYSQL=1
+    [[ -n "${DB_PORT}" ]] || DB_PORT="3306"
+    ;;
+  pgsql|postgres|postgresql)
+    DB_DRIVER="pgsql"
+    WITH_PGSQL=1
+    [[ -n "${DB_PORT}" ]] || DB_PORT="5432"
+    ;;
+  *) die "Unsupported --db value: ${DB_DRIVER} (use sqlite, mysql or pgsql)" ;;
+esac
+if [[ "${DB_DRIVER}" != "sqlite" ]]; then
+  if [[ -n "${SMF_SETUP_DB_PASSWORD:-}" ]]; then
+    DB_PASSWORD="${SMF_SETUP_DB_PASSWORD}"
+  elif [[ "${DRY_RUN}" -eq 0 && -t 0 ]]; then
+    printf 'Database password for %s@%s/%s: ' "${DB_USER}" "${DB_HOST}" "${DB_NAME}" >&2
+    # shellcheck disable=SC2162
+    read -r -s DB_PASSWORD
+    printf '\n' >&2
+  elif [[ "${DRY_RUN}" -eq 0 ]]; then
+    die "Set SMF_SETUP_DB_PASSWORD for non-interactive mysql/pgsql setup"
+  fi
+fi
+
 RELEASE_ID="$(
   if command -v git >/dev/null 2>&1 && git -C "${SOURCE}" rev-parse --short HEAD >/dev/null 2>&1; then
     git -C "${SOURCE}" rev-parse --short=12 HEAD
@@ -138,6 +181,7 @@ log "release:       ${RELEASE_DIR}"
 log "data:          ${DATA_ROOT}"
 log "hostname:      ${HOSTNAME_VALUE}"
 log "php series:    ${PHP_SERIES}"
+log "database:      ${DB_DRIVER}"
 log "dry-run:       ${DRY_RUN}"
 log "dev notes:     ${DEV_MODE}"
 
@@ -269,11 +313,53 @@ sync_release() {
   find "${RELEASE_DIR}" -type f -exec chmod 0644 {} +
 }
 
+resolve_db_dsn() {
+  case "${DB_DRIVER}" in
+    sqlite) printf 'sqlite:%s/webui.sqlite3' "${STATE_DIR}" ;;
+    mysql) printf 'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4' "${DB_HOST}" "${DB_PORT}" "${DB_NAME}" ;;
+    pgsql) printf 'pgsql:host=%s;port=%s;dbname=%s' "${DB_HOST}" "${DB_PORT}" "${DB_NAME}" ;;
+  esac
+}
+
+write_database_json() {
+  local dsn="$1"
+  local db_json="${CONFIG_DIR}/database.json"
+  local tmp
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    printf '+ write %s (driver=%s)\n' "${db_json}" "${DB_DRIVER}"
+    return 0
+  fi
+  if [[ -f "${db_json}" && "${FORCE}" -eq 0 ]]; then
+    log "Keeping existing ${db_json}"
+    return 0
+  fi
+  tmp="$(mktemp)"
+  SMF_SETUP_JSON_DSN="${dsn}" SMF_SETUP_JSON_DRIVER="${DB_DRIVER}" \
+  SMF_SETUP_JSON_USER="${DB_USER}" SMF_SETUP_JSON_PASSWORD="${DB_PASSWORD}" \
+  php -r '
+    $payload = [
+      "driver" => getenv("SMF_SETUP_JSON_DRIVER") ?: "sqlite",
+      "dsn" => getenv("SMF_SETUP_JSON_DSN") ?: "",
+      "user" => (getenv("SMF_SETUP_JSON_DRIVER") === "sqlite") ? null : (getenv("SMF_SETUP_JSON_USER") ?: null),
+      "password" => (getenv("SMF_SETUP_JSON_DRIVER") === "sqlite") ? "" : (string) getenv("SMF_SETUP_JSON_PASSWORD"),
+      "updated_at" => gmdate("c"),
+    ];
+    echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
+  ' >"${tmp}"
+  install -m 0600 -o smf -g smf "${tmp}" "${db_json}"
+  rm -f "${tmp}"
+  log "Wrote ${db_json}"
+}
+
 write_private_config() {
+  local dsn
+  dsn="$(resolve_db_dsn)"
   log "Private configuration under ${CONFIG_DIR}"
   if [[ "${DRY_RUN}" -eq 1 ]]; then
     printf '+ copy providers.example.json -> %s (unless exists)\n' "${PROVIDERS_FILE}"
     printf '+ copy webui.env.example -> %s\n' "${ENV_FILE}"
+    printf '+ database DSN %s\n' "${dsn}"
+    write_database_json "${dsn}"
     return 0
   fi
   umask 077
@@ -286,14 +372,28 @@ write_private_config() {
   if [[ -f "${ENV_FILE}" && "${FORCE}" -eq 0 ]]; then
     log "Keeping existing ${ENV_FILE}"
   else
+    install -d -m 0750 -o root -g smf /etc/smf
     install -m 0640 -o root -g smf "${CURRENT_LINK}/config/webui.env.example" "${ENV_FILE}"
     sed -i \
       -e "s|^SMF_PROVIDERS_CONFIG=.*|SMF_PROVIDERS_CONFIG=${PROVIDERS_FILE}|" \
       -e "s|^SMF_WEBUI_USERS_FILE=.*|SMF_WEBUI_USERS_FILE=${USERS_FILE}|" \
       -e "s|^SMF_WEBUI_STATE_DIR=.*|SMF_WEBUI_STATE_DIR=${STATE_DIR}|" \
-      -e "s|^SMF_WEBUI_DB_DSN=.*|SMF_WEBUI_DB_DSN=sqlite:${STATE_DIR}/webui.sqlite3|" \
+      -e "s|^SMF_WEBUI_DB_DSN=.*|SMF_WEBUI_DB_DSN=${dsn}|" \
       "${ENV_FILE}"
+    if [[ "${DB_DRIVER}" != "sqlite" ]]; then
+      if grep -q '^SMF_WEBUI_DB_USER=' "${ENV_FILE}"; then
+        sed -i "s|^SMF_WEBUI_DB_USER=.*|SMF_WEBUI_DB_USER=${DB_USER}|" "${ENV_FILE}"
+      else
+        printf 'SMF_WEBUI_DB_USER=%s\n' "${DB_USER}" >>"${ENV_FILE}"
+      fi
+      if grep -q '^SMF_WEBUI_DB_PASSWORD=' "${ENV_FILE}"; then
+        sed -i "s|^SMF_WEBUI_DB_PASSWORD=.*|SMF_WEBUI_DB_PASSWORD=${DB_PASSWORD}|" "${ENV_FILE}"
+      else
+        printf 'SMF_WEBUI_DB_PASSWORD=%s\n' "${DB_PASSWORD}" >>"${ENV_FILE}"
+      fi
+    fi
   fi
+  write_database_json "${dsn}"
 }
 
 write_server_configs() {
@@ -320,12 +420,27 @@ write_server_configs() {
   else
     install -m 0644 "${tmp}" "${NGINX_SITE}"
   fi
+  local dsn
+  dsn="$(resolve_db_dsn)"
   sed \
     -e "s|/var/lib/smf/config/providers.json|${PROVIDERS_FILE}|g" \
     -e "s|/var/lib/smf/config/webui-users.json|${USERS_FILE}|g" \
     -e "s|/var/lib/smf/state|${STATE_DIR}|g" \
     -e "s|/var/log/smf/php-error.log|${LOG_ROOT}/php-error.log|g" \
+    -e "s|^env\[SMF_WEBUI_DB_DSN\].*|env[SMF_WEBUI_DB_DSN] = ${dsn}|" \
     "${fpm_src}" >"${tmp}"
+  if [[ "${DB_DRIVER}" != "sqlite" ]]; then
+    if grep -q '^env\[SMF_WEBUI_DB_USER\]' "${tmp}"; then
+      sed -i "s|^env\[SMF_WEBUI_DB_USER\].*|env[SMF_WEBUI_DB_USER] = ${DB_USER}|" "${tmp}"
+    else
+      printf 'env[SMF_WEBUI_DB_USER] = %s\n' "${DB_USER}" >>"${tmp}"
+    fi
+    if grep -q '^env\[SMF_WEBUI_DB_PASSWORD\]' "${tmp}"; then
+      sed -i "s|^env\[SMF_WEBUI_DB_PASSWORD\].*|env[SMF_WEBUI_DB_PASSWORD] = ${DB_PASSWORD}|" "${tmp}"
+    else
+      printf 'env[SMF_WEBUI_DB_PASSWORD] = %s\n' "${DB_PASSWORD}" >>"${tmp}"
+    fi
+  fi
   if [[ -f "${FPM_POOL}" && "${FORCE}" -eq 0 ]]; then
     log "Keeping existing ${FPM_POOL} (wrote ${FPM_POOL}.setup-new)"
     install -d -m 0755 "$(dirname "${FPM_POOL}")"

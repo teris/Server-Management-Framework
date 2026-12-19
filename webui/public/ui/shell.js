@@ -100,6 +100,28 @@
         const order = [...document.querySelectorAll('[data-nav-row]')].map(row => row.dataset.navRow).filter(Boolean);
         try { await savePreferences({ nav_order: order }); } catch (error) { toast(error.message); }
     }
+    async function saveNavCollapsed() {
+        const collapsed = [...document.querySelectorAll('[data-nav-provider-group].is-collapsed')]
+            .map(group => group.dataset.navProviderGroup)
+            .filter(Boolean);
+        try { await savePreferences({ nav_collapsed: collapsed }); } catch (error) { toast(error.message); }
+    }
+    document.querySelectorAll('[data-nav-fold]').forEach(button => button.addEventListener('click', async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const group = button.closest('[data-nav-provider-group]');
+        const list = group?.querySelector('.nav-provider-instances');
+        if (!group || !list) return;
+        const willExpand = group.classList.contains('is-collapsed');
+        group.classList.toggle('is-collapsed', !willExpand);
+        list.hidden = !willExpand;
+        button.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+        button.textContent = willExpand ? '▾' : '▸';
+        const labelKey = willExpand ? 'shell_nav_collapse' : 'shell_nav_expand';
+        button.title = t(labelKey);
+        button.setAttribute('aria-label', t(labelKey));
+        await saveNavCollapsed();
+    }));
     document.querySelectorAll('[data-nav-move]').forEach(button => button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
@@ -110,6 +132,13 @@
         if (button.dataset.navMove === 'down' && row.nextElementSibling?.hasAttribute('data-nav-row')) list.insertBefore(row.nextElementSibling, row);
         await saveNavOrder();
     }));
+    document.querySelectorAll('[data-nav-group-fold]').forEach(group => {
+        const key = group.getAttribute('data-nav-group-fold');
+        if (!key) return;
+        group.addEventListener('toggle', async () => {
+            try { await savePreferences({ [key]: group.open }); } catch (error) { toast(error.message); }
+        });
+    });
     document.querySelectorAll('[data-favorite-unpin]').forEach(button => button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();

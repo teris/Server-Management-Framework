@@ -9,5 +9,5 @@ namespace Smf\Sdk;
  */
 final class SdkVersion
 {
-    public const VERSION = '5.0.1';
+    public const VERSION = '5.0.5';
 }

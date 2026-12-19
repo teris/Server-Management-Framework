@@ -5,7 +5,7 @@
     const ids = JSON.parse(root.dataset.providerIds); const state = new Map(); const charts = new Map();
     const status = document.querySelector('[data-inventory-status]');
     const defaults = JSON.parse(root.dataset.defaultLayout); const grid = GridStack.init({ column: 12, cellHeight: 64, margin: 8, handle: '.widget-handle', staticGrid: true, nonce: document.querySelector('meta[name="csp-nonce"]').content, columnOpts: { breakpointForWindow: true, breakpoints: [{ w: 700, c: 1 }, { w: 1050, c: 6 }] } }, '#dashboard-grid');
-    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = !!preferences.problems_only; let metricsFailed = false; let metricsSequence = 0; let manualRefresh = false; let layoutRevision = Number(root.dataset.layoutRevision || 0); let comparePrevious = !!preferences.compare_previous; const failures = new Set(); const timeouts = new Set(); const pending = new Set(); let lastCacheStatus = null;
+    let editing = false; let original; let busy = false; let interval; let timeframe = preferences.timeframe || '1h'; let metricResult; let problemsOnly = !!preferences.problems_only; let metricsFailed = false; let metricsLoading = true; let metricsSequence = 0; let manualRefresh = false; let layoutRevision = Number(root.dataset.layoutRevision || 0); let comparePrevious = !!preferences.compare_previous; const failures = new Set(); const timeouts = new Set(); const pending = new Set(); let lastCacheStatus = null;
     const inventoryTimeoutMs = Math.min(60000, Math.max(8000, (Number(preferences.poll_interval) || 15) * 1000));
     const groups = { cpu: ['cpu_percent'], memory: ['memory_percent'], storage: ['storage_percent'], io: ['disk_read_bps', 'disk_write_bps'], network: ['network_in_bps', 'network_out_bps'], latency: ['latency_ms'] };
     const compareToggle = document.querySelector('[data-compare-previous]');
@@ -50,14 +50,17 @@
                 const cacheBadge = card.querySelector('[data-provider-cache]');
                 const result = state.get(id);
                 if (timeouts.has(id)) {
-                    readError.hidden = false;
-                    readError.textContent = t('dashboard_provider_timeout');
+                    if (window.Smf?.uiState) window.Smf.uiState(readError, 'timeout', t('dashboard_provider_timeout'));
+                    else { readError.hidden = false; readError.textContent = t('dashboard_provider_timeout'); }
                 } else if (failures.has(id)) {
-                    readError.hidden = false;
                     const age = result?.cache?.age_seconds;
-                    readError.textContent = age != null && age > 0
+                    const staleMsg = age != null && age > 0
                         ? t('dashboard_provider_stale_age', { seconds: String(age) })
                         : t('dashboard_provider_stale');
+                    if (window.Smf?.uiState) window.Smf.uiState(readError, 'stale', staleMsg);
+                    else { readError.hidden = false; readError.textContent = staleMsg; }
+                } else if (window.Smf?.clearUiState) {
+                    window.Smf.clearUiState(readError);
                 } else {
                     readError.hidden = true;
                 }
@@ -89,12 +92,28 @@
         const fg = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(); const border = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
         return { responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: { intersect: false, mode: 'nearest' }, plugins: { legend: { position: 'bottom', labels: { color: fg, boxWidth: 7, boxHeight: 7, font: { size: 10 } } }, tooltip: { callbacks: { title: items => items.length ? new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short', timeZone: document.documentElement.dataset.timezone }).format(items[0].parsed.x) : '' } } }, scales: { x: { type: 'linear', min: metricResult.from * 1000, max: metricResult.to * 1000, grid: { display: false }, ticks: { color: fg, maxTicksLimit: 5, font: { size: 9 }, callback: value => new Intl.DateTimeFormat(document.documentElement.lang, { hour: '2-digit', minute: '2-digit', ...(timeframe === '7d' ? { day: '2-digit', month: '2-digit' } : {}), timeZone: document.documentElement.dataset.timezone }).format(value) } }, y: { beginAtZero: true, suggestedMax: ['cpu','memory','storage'].includes(group) ? 100 : undefined, grid: { color: border }, ticks: { color: fg, maxTicksLimit: 4, font: { size: 9 }, callback: value => ['cpu','memory','storage'].includes(group) ? value + '%' : group === 'latency' ? value + ' ms' : value >= 1048576 ? (value / 1048576).toFixed(1) + ' MiB/s' : value >= 1024 ? (value / 1024).toFixed(1) + ' KiB/s' : value + ' B/s' } } } };
     }
+    function setChartEmpty(wrap, empty, state, message) {
+        if (!wrap || !empty) return;
+        wrap.dataset.chartState = state;
+        empty.hidden = state === 'ready';
+        const text = empty.querySelector('.chart-empty-text');
+        const spinner = empty.querySelector('.chart-spinner');
+        if (spinner) spinner.hidden = state !== 'loading';
+        if (text) {
+            text.textContent = message || (state === 'loading' ? t('metrics_loading') : '');
+            text.classList.toggle('sr-only', state === 'loading');
+        } else if (state === 'empty') {
+            empty.textContent = message;
+        }
+    }
     function renderCharts() {
         const activity = document.querySelector('.grid-stack-item[gs-id="activity"] .widget-body');
         if (activity && metricResult?.activity_html) activity.innerHTML = metricResult.activity_html;
         const palette = document.documentElement.dataset.theme === 'light' ? lightColors : colors;
         document.querySelectorAll('canvas[data-metric-chart]').forEach(canvas => {
             const group = canvas.dataset.metricChart;
+            const wrap = canvas.parentElement;
+            const empty = wrap?.querySelector('[data-chart-empty]');
             const current = (metricResult?.series || []).filter(item => groups[group].includes(item.metric));
             const previous = (metricResult?.series_previous || []).filter(item => groups[group].includes(item.metric));
             const datasets = current.map((item, index) => ({ label: t('provider_' + item.provider) + ' · ' + t('metric_' + item.metric), data: item.points, borderColor: palette[index % palette.length], backgroundColor: palette[index % palette.length] + '18', pointRadius: item.points.length < 3 ? 2 : 0, borderWidth: 1.5, tension: 0.2, fill: false, spanGaps: false }));
@@ -105,11 +124,20 @@
             const partial = coverage.some(([, item]) => item.partial);
             const hasPoints = datasets.some(item => item.data.length);
             const compareEmpty = comparePrevious && hasPoints && current.some(item => item.points.length) && !previous.some(item => item.points.length);
-            const empty = canvas.parentElement.querySelector('[data-chart-empty]');
-            empty.hidden = hasPoints;
-            empty.textContent = t(!ids.length ? 'dashboard_no_providers' : metricsFailed ? 'metrics_load_failed' : partial ? 'metrics_empty_partial' : metricResult && !coverage.length && group !== 'latency' ? 'metrics_unsupported' : 'metrics_empty');
-            const note = canvas.closest('.widget-body').querySelector('[data-metric-coverage]');
-            note.textContent = metricsFailed && hasPoints ? t('metrics_stale') : compareEmpty ? t('metrics_compare_empty') : partial ? t('metrics_partial') : t('metrics_retention');
+            if (metricsLoading && !hasPoints) {
+                setChartEmpty(wrap, empty, 'loading', t('metrics_loading'));
+            } else if (hasPoints) {
+                setChartEmpty(wrap, empty, 'ready', '');
+            } else {
+                const message = t(!ids.length ? 'dashboard_no_providers' : metricsFailed ? 'metrics_load_failed' : partial ? 'metrics_empty_partial' : metricResult && !coverage.length && group !== 'latency' ? 'metrics_unsupported' : 'metrics_empty');
+                setChartEmpty(wrap, empty, 'empty', message);
+            }
+            const note = canvas.closest('.widget-body')?.querySelector('[data-metric-coverage]');
+            if (note) {
+                note.textContent = metricsLoading && !hasPoints
+                    ? ''
+                    : metricsFailed && hasPoints ? t('metrics_stale') : compareEmpty ? t('metrics_compare_empty') : partial ? t('metrics_partial') : t('metrics_retention');
+            }
             if (!metricResult) return;
             let chart = charts.get(canvas);
             if (!chart) { chart = new Chart(canvas, { type: 'line', data: { datasets }, options: chartOptions(group) }); charts.set(canvas, chart); }
@@ -129,11 +157,17 @@
     }
     async function loadMetrics() {
         const sequence = ++metricsSequence;
+        metricsLoading = true;
+        renderCharts();
         try {
             const result = await api('metrics', undefined, { timeframe, compare_previous: comparePrevious ? '1' : '0' });
-            if (sequence !== metricsSequence) return true; metricResult = result; metricsFailed = false; renderCharts(); return true;
+            if (sequence !== metricsSequence) return true;
+            metricResult = result; metricsFailed = false; metricsLoading = false; renderCharts(); return true;
         }
-        catch (error) { if (sequence !== metricsSequence) return true; metricsFailed = true; renderCharts(); toast(error.message); return false; }
+        catch (error) {
+            if (sequence !== metricsSequence) return true;
+            metricsFailed = true; metricsLoading = false; renderCharts(); toast(error.message); return false;
+        }
     }
     compareToggle?.addEventListener('change', async () => {
         comparePrevious = compareToggle.checked;
@@ -172,6 +206,7 @@
         timeouts.clear(); pending.clear();
         if (force || !state.size) { status.hidden = !ids.length; status.textContent = t('background_loading'); }
         let failed = false;
+        const metricsPromise = loadMetrics();
         await Promise.all(ids.map(async id => {
             pending.add(id);
             updateInventoryStatus();
@@ -207,7 +242,7 @@
                 updateInventoryStatus();
             }
         }));
-        failed = !await loadMetrics() || failed || metricsFailed || timeouts.size > 0;
+        failed = !await metricsPromise || failed || metricsFailed || timeouts.size > 0;
         updateInventoryStatus();
         if (!status.hidden && !timeouts.size && !failures.size && failed) status.textContent = t('background_failed');
         busy = false; manualRefresh = false; updateRefreshStatus();

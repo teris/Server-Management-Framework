@@ -69,10 +69,26 @@ Connections::rememberCheck($historyDb,'proxmox',['ok'=>true,'status'=>200,'durat
 Connections::rememberCheck($historyDb,'proxmox',['ok'=>false,'status'=>401,'duration_ms'=>9.0,'error'=>'overview_auth_failed'],'rev-1');
 $history=Connections::history($historyDb,'proxmox');
 sessionCheck(count($history)===2&&$history[1]['ok']===false&&!str_contains(json_encode($history),'password'),'connection history ring');
+Connections::rememberCheck($historyDb,'letsencrypt:default-2',['ok'=>false,'status'=>400,'duration_ms'=>566.0,'error'=>'wizard_letsencrypt_certbot_failed'],'rev-le');
+$leStored=$historyDb->setting('connection-check:letsencrypt:default-2');
+sessionCheck(($leStored['error']??null)==='wizard_letsencrypt_certbot_failed','LE certbot failure key persisted');
 $missing=Connections::missingFields('docker',['enabled'=>true,'auth'=>[]],['auth'=>[],'socket'=>'/var/run/docker.sock']);
 sessionCheck(in_array('socket',$missing,true),'docker missing socket');
 $complete=Connections::missingFields('docker',['enabled'=>true,'display_name'=>'Docker','socket'=>'/var/run/docker.sock','auth'=>[]],['auth'=>[]]);
 sessionCheck($complete===[],'docker socket present');
+$dockerTcp=\Smf\Sdk\Config\ConfigLoader::validate('docker',[
+    'enabled'=>true,'endpoint'=>'https://10.77.0.120:2376','auth'=>[],'tls'=>['verify_ssl'=>true],
+    'socket'=>'/var/run/docker.sock','timeout'=>30,'display_name'=>'Docker',
+]);
+sessionCheck(($dockerTcp['protocol']??'')==='tcp'&&!isset($dockerTcp['socket']),'remote docker drops leftover socket');
+$dockerSsh=\Smf\Sdk\Config\ConfigLoader::validate('docker',[
+    'enabled'=>true,'protocol'=>'ssh','auth'=>['host'=>'10.77.0.120','username'=>'root','password'=>'x','fingerprint'=>'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'],
+    'socket'=>'/var/run/docker.sock','timeout'=>30,'display_name'=>'Docker',
+]);
+sessionCheck(($dockerSsh['protocol']??'')==='ssh'&&($dockerSsh['endpoint']??'')==='https://unused.invalid','docker ssh protocol');
+$dockerSshSrc=(string)file_get_contents(dirname(__DIR__,2).'/sdk/php/src/Providers/DockerSsh.php');
+sessionCheck(str_contains($dockerSshSrc,"#'^/")||str_contains($dockerSshSrc,'#^/'),'docker ssh path regex uses safe delimiter');
+sessionCheck(is_file(dirname(__DIR__,2).'/sdk/php/src/Providers/DockerSsh.php'),'docker ssh provider present');
 $leCertbot=Connections::missingFields('letsencrypt',['enabled'=>true,'display_name'=>'LE','protocol'=>'certbot','auth'=>[],'config_dir'=>'/etc/letsencrypt','archive_dir'=>'/etc/letsencrypt/archive'],['auth'=>[]]);
 sessionCheck($leCertbot===[],'certbot local needs no tokens');
 $leSsh=Connections::missingFields('letsencrypt',['enabled'=>true,'display_name'=>'LE','protocol'=>'ssh','auth'=>['host'=>'certs.example'],'config_dir'=>'/etc/letsencrypt','archive_dir'=>'/etc/letsencrypt/archive'],['auth'=>[]]);

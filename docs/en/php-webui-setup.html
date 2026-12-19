@@ -39,11 +39,15 @@
   --php 8.4</code></pre>
 <p>Admin password: interactive prompt, STDIN pipe, or <code>SMF_SETUP_ADMIN_PASSWORD</code> (never argv, never logged). Existing <code>providers.json</code> / <code>webui-users.json</code> are kept unless <code>--force</code>.</p>
 <ul>
-<li><code>--with-mysql</code> / <code>--with-pgsql</code> – optional PDO drivers</li>
+<li><code>--db sqlite|mysql|pgsql</code> – WebUI database target (default: SQLite); writes <code>/var/lib/smf/config/database.json</code> plus ENV/FPM DSN</li>
+<li>After install: Settings → Database – form adapts to the type; choose <strong>Migrate data</strong> (table-by-table with progress; <code>database.json</code> only after success) or <strong>Set up fresh</strong>; missing server DB/tables are created</li>
+<li><code>--db-host</code> / <code>--db-port</code> / <code>--db-name</code> / <code>--db-user</code> – for MySQL/PostgreSQL; password via <code>SMF_SETUP_DB_PASSWORD</code> or prompt</li>
+<li><code>--with-mysql</code> / <code>--with-pgsql</code> – PDO drivers (implied by <code>--db mysql|pgsql</code>)</li>
 <li><code>--skip-packages</code> / <code>--skip-services</code> – skip steps</li>
 <li><code>--dev</code> – prints <code>php -S</code> notes; production default remains Nginx/FPM</li>
 <li><code>--composer</code> – Composer only when truly needed (SDK ships autoload)</li>
 </ul>
+<p>After setup: WebUI <strong>Settings → Database</strong> to switch between SQLite / MySQL / PostgreSQL. During data migration the current DB stays active until every table is copied (start snapshot; metric writes are frozen meanwhile). Cancel or timeout shows an error instead of hanging the UI. Take a state backup first.</p>
 </section>
 
 <section class="section" id="layout">
@@ -53,7 +57,7 @@
 <tbody>
 <tr><td><code>/opt/smf-5.2.0/releases/…</code></td><td>Source tree (without Python/Rust SDK paths)</td></tr>
 <tr><td><code>/opt/smf-5.2.0/current</code></td><td>Symlink to active release; docroot <code>current/webui/public</code></td></tr>
-<tr><td><code>/var/lib/smf/config</code></td><td><code>providers.json</code>, <code>webui-users.json</code> (0600, smf:smf)</td></tr>
+<tr><td><code>/var/lib/smf/config</code></td><td><code>providers.json</code>, <code>webui-users.json</code>, optional <code>database.json</code> (0600, smf:smf)</td></tr>
 <tr><td><code>/var/lib/smf/state</code></td><td>SQLite, ReadCache, sessions (0750)</td></tr>
 <tr><td><code>/var/log/smf</code></td><td>PHP error log</td></tr>
 <tr><td><code>/etc/smf/webui.env</code></td><td>Template from <code>config/webui.env.example</code></td></tr>

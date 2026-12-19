@@ -32,12 +32,12 @@ config/*.bak*
 # Large / unused for PHP-WebUI image
 sdk/python
 sdk/rust
-docs
 FrameWorkShema
 webui/browser_tests
 tests
 **/*.md
 !config/webui.env.example
+# docs/ is copied into the nginx image (public docs portal)
 
 # Caches and IDE
 .idea

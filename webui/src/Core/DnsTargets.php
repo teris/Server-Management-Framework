@@ -20,7 +20,7 @@ final class DnsTargets
         foreach(self::PROVIDERS as $id){
             if(!$registry->get($id))continue;
             $ok=ReadCache::remember('dns:available:'.$id,static function()use($id,$registry):array{
-                try{return ['ok'=>ProviderHealth::check($id,$registry)['ok']&&is_array(self::zones($registry,$id))];}catch(\Throwable){return ['ok'=>false];}
+                try{return ['ok'=>ProviderProbe::check($id,$registry)['ok']&&is_array(self::zones($registry,$id))];}catch(\Throwable){return ['ok'=>false];}
             });
             if($ok['ok'])$choices[$id]=ConnectionWizard::label($id);
         }
@@ -56,7 +56,7 @@ final class DnsTargets
     private static function relative(string $name,string $origin): string{return $name===$origin?'':substr($name,0,-strlen($origin)-1);}
     public static function validate(ProviderRegistry $registry,string $id,string $zoneId,string $domain,array $records,?array $expectedZone=null): array
     {
-        if(!in_array($id,self::PROVIDERS,true)||!$registry->get($id)||!ProviderHealth::check($id,$registry)['ok'])throw new RuntimeException('ic_dns_connection_failed');
+        if(!in_array($id,self::PROVIDERS,true)||!$registry->get($id)||!ProviderProbe::check($id,$registry)['ok'])throw new RuntimeException('ic_dns_connection_failed');
         $zone=self::zones($registry,$id)[$zoneId]??throw new RuntimeException('ic_dns_zone_invalid');
         if(!self::belongs($domain,$zone['origin'])||($expectedZone!==null&&$zone!==$expectedZone))throw new RuntimeException('ic_dns_zone_invalid');
         if(!$records||count($records)>4)throw new RuntimeException('ic_dns_records_required');

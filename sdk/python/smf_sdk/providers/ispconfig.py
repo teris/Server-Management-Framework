@@ -78,11 +78,17 @@ class ISPConfig3(Provider):
     def delete_dns_a_record(self, payload: dict[str, Any]) -> Response:
         return self.rpc("dns_a_delete", payload)
 
-    def list_websites(self, payload: dict[str, Any]) -> Response:
-        return self.rpc("sites_web_domain_get", payload)
+    def list_websites(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc(
+            "sites_web_domain_get",
+            payload if payload is not None else {"primary_id": []},
+        )
 
-    def list_dns_zones(self, payload: dict[str, Any]) -> Response:
-        return self.rpc("dns_zone_get", payload)
+    def list_dns_zones(self, payload: dict[str, Any] | None = None) -> Response:
+        return self.rpc(
+            "dns_zone_get",
+            payload if payload is not None else {"primary_id": []},
+        )
 
     def update_website_ssl(self, payload: dict[str, Any]) -> Response:
         return self.rpc("sites_web_domain_update", payload)
@@ -94,10 +100,17 @@ class ISPConfig3(Provider):
         return self.rpc("client_get", payload or {"client_id": -1})
 
     def list_databases(self, payload: dict[str, Any] | None = None) -> Response:
-        return self.rpc("sites_database_get", payload or {})
+        # WebUI IspconfigWorkspace: non-client entities use primary_id=[] for bulk list.
+        return self.rpc(
+            "sites_database_get",
+            payload if payload is not None else {"primary_id": []},
+        )
 
     def list_mailboxes(self, payload: dict[str, Any] | None = None) -> Response:
-        return self.rpc("mail_user_get", payload or {})
+        return self.rpc(
+            "mail_user_get",
+            payload if payload is not None else {"primary_id": []},
+        )
 
     def get_mail_domain(self, payload: dict[str, Any]) -> Response:
         return self.rpc("mail_domain_get", payload)
@@ -112,7 +125,10 @@ class ISPConfig3(Provider):
         return self.rpc("mail_domain_delete", payload)
 
     def list_mail_domains(self, payload: dict[str, Any] | None = None) -> Response:
-        return self.rpc("mail_domain_get", payload or {})
+        return self.rpc(
+            "mail_domain_get",
+            payload if payload is not None else {"primary_id": []},
+        )
 
     def get_cron(self, payload: dict[str, Any]) -> Response:
         return self.rpc("sites_cron_get", payload)
@@ -127,4 +143,7 @@ class ISPConfig3(Provider):
         return self.rpc("sites_cron_delete", payload)
 
     def list_crons(self, payload: dict[str, Any] | None = None) -> Response:
-        return self.rpc("sites_cron_get", payload or {})
+        return self.rpc(
+            "sites_cron_get",
+            payload if payload is not None else {"primary_id": []},
+        )

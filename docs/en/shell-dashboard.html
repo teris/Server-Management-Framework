@@ -17,4 +17,15 @@
 <tr><td>Clear read cache</td><td><code>?route=settings#cache-settings</code></td><td>admin only</td></tr>
 <tr><td>Start / shut down guest or container</td><td><code>?route=proxmox|docker&amp;view=action&amp;action=start|shutdown&amp;…</code> (with <code>instance</code> for multi-instance setups)</td><td><code>operate</code>, write mode, two or more characters, existing cache only (<code>InventorySearch::actions</code>, no provider call), no templates, never delete</td></tr>
 </tbody></table>
-<p>New <code>palette_*</code> keys (DE/EN, passed to <code>shell.js</code> via <code>tMultiple</code>). Actions are de-duplicated separately from navigation; the key includes the URL hash. No schema bump, no SDK change. Tests: <code>webui/tests/shell_contract.php</code>, <code>webui/browser_tests/test_command_palette.py</code>.</p></section></main></body></html>
+<p>New <code>palette_*</code> keys (DE/EN, passed to <code>shell.js</code> via <code>tMultiple</code>). Actions are de-duplicated separately from navigation; the key includes the URL hash. No schema bump, no SDK change. Tests: <code>webui/tests/shell_contract.php</code>, <code>webui/browser_tests/test_command_palette.py</code>.</p></section>
+<section class="section" id="simplification-s1-s2"><h2>WebUI 5.4.7–5.4.8: Sidebar groups &amp; status home</h2>
+<p>The sidebar groups navigation into <strong>Overview</strong>, <strong>Infrastructure</strong> (providers), <strong>Operations</strong> (Fleet, Playbooks), collapsible <strong>Administration</strong> (“More”), <strong>Account</strong>, and <strong>Developer</strong> (Raw/Docs only with <code>raw</code>). The primary provider-setup route is <code>?route=connections</code>; the wizard stays at <code>?route=setup</code> / Connections. Favorites and the command palette stay unchanged; routes do not break.</p>
+<p>After login, view/operate get a slim status dashboard (<code>views/status-dashboard.php</code>): problems first, 3–6 tiles, “All providers” link. Analytics still redirects to OpenSearch. Admins optionally see a “Today” strip (health, tickets placeholder, failed jobs). Preference <code>classic_dashboard</code> or <code>?classic=1</code> opens the previous GridStack dashboard. Admin-nav state: <code>admin_nav_open</code>.</p>
+</section>
+<section class="section" id="simplification-s3"><h2>WebUI 5.4.9: Guided empty states</h2>
+<p>With no active providers: a three-step card (create connection → test → done). With providers and no problems: a calm empty state linking to Fleet and the classic dashboard. Copy lives in core <code>de.xml</code>/<code>en.xml</code> (<code>guided_setup_*</code>, <code>status_calm_*</code>).</p>
+</section>
+<section class="section" id="d3-ui-state"><h2>WebUI 5.5.1: Unified loading/error states</h2>
+<p>Shared classes <code>ui-state</code> / <code>ui-state-loading|stale|offline|permission|timeout</code> in <code>design.css</code>. JS API <code>Smf.uiState</code> / <code>Smf.clearUiState</code> with copy via <code>tMultiple</code> (<code>ui_state_*</code>). PHP fragment <code>views/ui-state.php</code>. The dashboard uses these states for timeout/stale on provider cards.</p>
+</section>
+</main></body></html>

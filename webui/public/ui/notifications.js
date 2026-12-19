@@ -60,7 +60,12 @@
                 toast(item.title || t(item.title_key || 'notifications_title'));
             });
         }
-        items.forEach(item => { if (item.id) seen.add(item.id); });
+        // Only remember read items when toasts are off, so enabling toasts can still show unread ones.
+        items.forEach(item => {
+            if (!item.id) return;
+            if (item.read || feed?.toastable) seen.add(item.id);
+            else seen.delete(item.id);
+        });
     }
 
     async function refresh() {

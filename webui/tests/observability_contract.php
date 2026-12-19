@@ -34,7 +34,13 @@ obsCheck(version_compare(WebUiVersion::VERSION, '5.0.0', '>='), 'webui version c
 obsCheck(isset($health['data']['queues']['async_active'], $health['data']['queues']['host_active']), 'health queues');
 obsCheck(isset($health['data']['provider_probes']['ok'], $health['data']['provider_probes']['total']), 'health provider_probes');
 obsCheck(($health['data']['access'] ?? '') === 'local-only', 'health access policy');
+obsCheck(($health['data']['node_role'] ?? '') === 'active', 'health default node_role active');
+obsCheck(isset($health['data']['ha']['checklist']) && is_array($health['data']['ha']['checklist']), 'health ha checklist');
 obsCheck(!isset($health['data']['providers']), 'health has no provider payloads');
+obsCheck(is_file($project . '/webui/src/Core/WebUiStateArchive.php'), 'WebUiStateArchive class');
+obsCheck(str_contains((string) file_get_contents($project . '/webui/src/Core/FrontController.php'), "routeId === 'state-backup'"), 'state-backup route');
+obsCheck(str_contains((string) file_get_contents($project . '/docs/de/operations.html'), 'state-backup'), 'operations DE backup UI');
+obsCheck(str_contains((string) file_get_contents($project . '/docs/en/ha.html'), 'SMF_WEBUI_HA_ROLE'), 'ha EN role env');
 
 $database->saveSetting('connection-check:proxmox:default', [
     'checked_at' => time(),

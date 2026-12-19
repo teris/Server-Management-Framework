@@ -83,6 +83,33 @@ final class PlaybooksController
                         $fields = ['dns_ip' => ['label' => 'pb_dns_ip', 'type' => 'text', 'required' => true, 'default' => '']];
                         $values = ['dns_ip' => ''];
                     }
+                    if ($template === 'container-redeploy' && $registry->get('docker')) {
+                        $options = [];
+                        foreach ($engine->containerChoices() as $row) {
+                            $options[$row['id']] = $row['name'] . ' · ' . $row['image'] . ' (' . $row['status'] . ')';
+                        }
+                        if ($options !== []) {
+                            $fields = [
+                                'container' => ['label' => 'pb_container', 'type' => 'select', 'required' => true, 'options' => $options],
+                                'stop_timeout' => ['label' => 'pb_stop_timeout', 'type' => 'number', 'required' => true, 'default' => '10', 'min' => 1, 'max' => 300],
+                            ];
+                            $values = ['container' => (string) array_key_first($options), 'stop_timeout' => '10'];
+                        }
+                    }
+                    if ($template === 'le-renew-reload' && $registry->get('letsencrypt')) {
+                        $options = [];
+                        foreach ($engine->certificateChoices() as $name) {
+                            $options[$name] = $name;
+                        }
+                        if ($options !== []) {
+                            $fields = [
+                                'certificate' => ['label' => 'pb_certificate_name', 'type' => 'select', 'required' => true, 'options' => $options],
+                                'dry_run' => ['label' => 'pb_le_dry_run', 'type' => 'checkbox', 'default' => '1'],
+                                'reload_hint' => ['label' => 'pb_le_reload_hint', 'type' => 'checkbox', 'default' => '0'],
+                            ];
+                            $values = ['certificate' => (string) array_key_first($options), 'dry_run' => '1', 'reload_hint' => '0'];
+                        }
+                    }
                     if (in_array($dns, $engine->dnsChoices(), true)) {
                         $zones = $engine->zones($dns);
                         if ($guest !== '' && isset($guests[$guest])) {
@@ -118,6 +145,12 @@ final class PlaybooksController
                         : array_replace($values, array_intersect_key($_POST, $fields));
                     foreach ($values as $key => $value) {
                         $values[$key] = is_string($value) ? trim($value) : $value;
+                    }
+                    if ($template === 'le-renew-reload') {
+                        // Unchecked boxes are absent from POST; never fall back to the checked default.
+                        foreach (['dry_run', 'reload_hint'] as $key) {
+                            $values[$key] = ($_POST[$key] ?? '') === '1' ? '1' : '0';
+                        }
                     }
                     $domain = View::text('domain');
                     $plan = $engine->prepare($template, $node, $dns, View::text('zone'), $domain, $cert, $values);

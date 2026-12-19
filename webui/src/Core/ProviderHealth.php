@@ -27,13 +27,29 @@ final class ProviderHealth
             $error = null;
             if (!$result['success']) {
                 $raw = strtolower((string) ($result['error'] ?? ''));
+                $payload = is_array($result['data'] ?? null) ? $result['data'] : [];
+                $output = strtolower((string) ($payload['output'] ?? ''));
+                $exit = (int) ($payload['exit_code'] ?? -1);
+                $leMissing = $exit === 127
+                    || str_contains($raw, 'ssh_certbot_missing')
+                    || str_contains($output, 'smf_certbot_not_found')
+                    || str_contains($output, 'command not found');
                 $error = match (true) {
                     $result['status_code'] === 401 => 'overview_auth_failed',
                     $result['status_code'] === 403 => 'overview_forbidden',
-                    $type === 'letsencrypt' && str_contains($raw, 'ssh_script_failed') => 'wizard_letsencrypt_certbot_missing',
+                    in_array($type, ['letsencrypt', 'docker'], true) && str_contains($raw, 'ssh_auth_failed') => 'pve_ssh_auth_failed',
+                    in_array($type, ['letsencrypt', 'docker'], true) && str_contains($raw, 'ssh_host_key_mismatch') => 'pve_ssh_host_key_mismatch',
+                    in_array($type, ['letsencrypt', 'docker'], true) && (str_contains($raw, 'ssh_timeout') || $exit === 124) => 'pve_ssh_timeout',
+                    $type === 'letsencrypt' && $leMissing => 'wizard_letsencrypt_certbot_missing',
+                    $type === 'letsencrypt' && (str_contains($raw, 'ssh_script_failed') || $result['status_code'] === 400) => 'wizard_letsencrypt_certbot_failed',
                     $type === 'letsencrypt' && (str_contains($raw, 'cannot start certbot') || str_contains($raw, 'cannot capture certbot') || str_contains($raw, 'certbot process timed out')) => 'wizard_letsencrypt_local_certbot_missing',
-                    $type === 'letsencrypt' && str_contains($raw, 'ssh_auth_failed') => 'pve_ssh_auth_failed',
-                    $type === 'letsencrypt' && str_contains($raw, 'ssh_host_key_mismatch') => 'pve_ssh_host_key_mismatch',
+                    $type === 'docker' && (str_contains($raw, 'ssh_curl_missing') || str_contains($output, 'smf_curl_not_found')) => 'wizard_docker_ssh_curl_missing',
+                    $type === 'docker' && str_contains($raw, 'ssh_unreachable') => 'pve_ssh_probe_failed',
+                    $type === 'docker' && str_contains($raw, 'ssh_invalid') => 'pve_ssh_invalid',
+                    $type === 'docker' && (str_contains($raw, 'ssh_runtime') || str_contains($raw, 'ssh_dependency') || str_contains($raw, 'ssh_protocol') || str_contains($raw, 'ssh_failed')) => 'pve_ssh_failed',
+                    $type === 'docker' && str_contains($raw, 'ssh_script_failed') => 'wizard_docker_ssh_api_failed',
+                    $type === 'docker' && (str_contains($raw, 'http transport failed') || str_contains($raw, 'invalid docker api path')) => 'wizard_docker_unreachable',
+                    $type === 'docker' && $result['status_code'] === 0 => 'wizard_docker_unreachable',
                     default => 'provider_error',
                 };
             }

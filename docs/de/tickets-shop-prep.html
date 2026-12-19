@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Tickets Shop-Vorbereitung</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="tickets.html">Tickets</a></li>
+<li><a href="tickets-shop-prep.html">Shop-Prep</a></li>
+<li><a href="../en/tickets-shop-prep.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Tickets – Shop-Vorbereitung</h1><p>WebUI 5.5.8 · Vertrag ohne Shop-Code</p></header>
+
+<section class="section">
+<h2>Kundenobjekt (Spiegel für späteren Shop)</h2>
+<ul>
+<li><code>email</code> – primäre Kontaktadresse</li>
+<li><code>display_name</code> – Anzeigename</li>
+<li><code>external_ref</code> – stabile Shop-Kunden-ID (nullable, dokumentiert, kein Shop-Bau)</li>
+</ul>
+</section>
+
+<section class="section">
+<h2>Ticket-API für den Shop</h2>
+<p>Der Shop soll später <code>api/v1/tickets</code> mit Scope operate/admin nutzen: create, list/get eigener Kunden-Tickets (über external_ref Mapping serverseitig), reply, Status-Update. Keine Secrets in Responses; Kunden-E-Mails nur admin.</p>
+</section>
+
+<section class="section">
+<h2>Explizit out-of-scope</h2>
+<ul>
+<li>Warenkorb, Zahlung, Steuern</li>
+<li>PDF-Rechnungen</li>
+<li>Shop-Code unter <code>webui/</code></li>
+</ul>
+<p>Nur stabile IDs und API – kein Shop in diesem Release.</p>
+</section>
+</main>
+</body>
+</html>

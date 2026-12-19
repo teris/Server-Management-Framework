@@ -407,12 +407,159 @@ def run_certbot(options):
         status = channel.recv_exit_status()
         text_out = b"".join(chunks).decode("utf-8", errors="replace")
         if status != 0:
+            missing = status == 127 or "SMF_CERTBOT_NOT_FOUND" in text_out or "command not found" in text_out.lower()
             return response(
                 {"exit_code": status, "output": text_out[:65536]},
-                error="ssh_script_failed",
+                error="ssh_certbot_missing" if missing else "ssh_script_failed",
                 status=400,
             )
         return response({"exit_code": 0, "output": text_out[:1048576]})
+    finally:
+        if channel is not None:
+            channel.close()
+        transport.close()
+
+
+def run_docker_api(options):
+    import shlex
+
+    method = options.get("method", "GET")
+    path = options.get("path", "/")
+    socket_path = options.get("socket", "/var/run/docker.sock")
+    headers = options.get("headers", [])
+    body = options.get("body")
+    if method not in {"GET", "POST", "PUT", "PATCH", "DELETE"}:
+        raise ValueError("ssh_invalid")
+    if (
+        not isinstance(path, str)
+        or not re.fullmatch(r"/[A-Za-z0-9._~!$&'()*+,;=:@%/?=-]{0,1023}", path)
+        or ".." in path
+    ):
+        raise ValueError("ssh_invalid")
+    if (
+        not isinstance(socket_path, str)
+        or not socket_path.startswith("/")
+        or ".." in socket_path
+        or not re.fullmatch(r"/[A-Za-z0-9._/-]{1,200}", socket_path)
+    ):
+        raise ValueError("ssh_invalid")
+    if not isinstance(headers, list) or len(headers) > 32:
+        raise ValueError("ssh_invalid")
+    for header in headers:
+        if (
+            not isinstance(header, str)
+            or len(header) > 1024
+            or "
+" in header
+            or "" in header
+            or not re.fullmatch(r"[A-Za-z0-9!#$%&'*+.^_`|~-]+: .+", header)
+        ):
+            raise ValueError("ssh_invalid")
+    if body is not None and (
+        not isinstance(body, str) or len(body.encode("utf-8", errors="replace")) > 1_048_576
+    ):
+        raise ValueError("ssh_invalid")
+    timeout = options.get("timeout", 60)
+    if not isinstance(timeout, int) or not 15 <= timeout <= 300:
+        raise ValueError("ssh_invalid")
+    transport = connect(options)
+    channel = None
+    try:
+        argv = [
+            "-sS",
+            "-o",
+            "-",
+            "-w",
+            "
+SMF_HTTP_STATUS:%{http_code}",
+            "--max-time",
+            str(max(10, timeout - 5)),
+            "--unix-socket",
+            socket_path,
+            "-X",
+            method,
+        ]
+        for header in headers:
+            argv.extend(["-H", header])
+        if body is not None:
+            argv.extend(["--data-binary", "@-"])
+        argv.append("http://localhost" + path)
+        remote = (
+            "export PATH=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:"
+            "/snap/bin${PATH:+:$PATH}\"; "
+            "CURL=$(command -v curl 2>/dev/null); "
+            "for c in /usr/bin/curl /usr/local/bin/curl; do "
+            "if [ -z \"$CURL\" ] && [ -x \"$c\" ]; then CURL=$c; fi; done; "
+            "if [ -z \"$CURL\" ] || [ ! -x \"$CURL\" ]; then "
+            "printf '%s\n' SMF_CURL_NOT_FOUND >&2; exit 127; fi; "
+            "exec \"$CURL\" "
+            + " ".join(shlex.quote(part) for part in argv)
+        )
+        channel = transport.open_session()
+        channel.settimeout(float(timeout))
+        channel.set_combine_stderr(True)
+        channel.exec_command("/bin/bash -c " + shlex.quote(remote))
+        if body is not None:
+            payload = body.encode("utf-8", errors="replace")
+            offset = 0
+            while offset < len(payload):
+                sent = channel.send(payload[offset:])
+                if sent == 0:
+                    break
+                offset += sent
+            channel.shutdown_write()
+        chunks = []
+        total = 0
+        deadline = time.time() + float(timeout)
+        while True:
+            if channel.recv_ready():
+                piece = channel.recv(65536)
+                if not piece:
+                    break
+                chunks.append(piece)
+                total += len(piece)
+                if total > 2 * 1024 * 1024:
+                    break
+                continue
+            if channel.exit_status_ready():
+                while channel.recv_ready():
+                    piece = channel.recv(65536)
+                    if not piece:
+                        break
+                    chunks.append(piece)
+                    total += len(piece)
+                    if total > 2 * 1024 * 1024:
+                        break
+                break
+            if time.time() > deadline:
+                raise TimeoutError("ssh_timeout")
+            time.sleep(0.05)
+        status = channel.recv_exit_status()
+        text_out = b"".join(chunks).decode("utf-8", errors="replace")
+        http_status = 0
+        marker = "
+SMF_HTTP_STATUS:"
+        if marker in text_out:
+            body_text, _, tail = text_out.rpartition(marker)
+            digits = "".join(ch for ch in tail.strip() if ch.isdigit())
+            http_status = int(digits) if digits else 0
+            text_out = body_text
+        else:
+            body_text = text_out
+        if status != 0 and http_status == 0:
+            missing = status == 127 or "SMF_CURL_NOT_FOUND" in text_out
+            return response(
+                {"exit_code": status, "output": text_out[:65536], "http_status": 0},
+                error="ssh_curl_missing" if missing else "ssh_script_failed",
+                status=400,
+            )
+        return response(
+            {
+                "exit_code": status,
+                "output": text_out[:1048576],
+                "http_status": http_status or (200 if status == 0 else 502),
+            }
+        )
     finally:
         if channel is not None:
             channel.close()
@@ -426,6 +573,8 @@ def main(request):
         return response({"fingerprint": connect(options, authenticate=False)})
     if action == "certbot":
         return run_certbot(options)
+    if action == "docker":
+        return run_docker_api(options)
     if action == "start":
         connection_options(options.get("connection", {}))
         if not re.fullmatch(

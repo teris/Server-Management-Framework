@@ -40,9 +40,8 @@ final class ProviderInstances
                     'instance' => $instanceId,
                     'runtime_key' => ConfigLoader::runtimeKey($type, $instanceId),
                     'entry' => $entry,
-                    'display_name' => is_string($entry['display_name'] ?? null) && $entry['display_name'] !== ''
-                        ? $entry['display_name']
-                        : ConfigLoader::defaultDisplayName($type),
+                    // Config Anzeigename is always the instance id; personal aliases live in UiState.
+                    'display_name' => $instanceId,
                 ];
             }
         }
@@ -74,9 +73,7 @@ final class ProviderInstances
         if (!isset($document['providers'][$type]['instances']) || !is_array($document['providers'][$type]['instances'])) {
             $document['providers'][$type] = ['instances' => []];
         }
-        if (!isset($entry['display_name']) || !is_string($entry['display_name']) || $entry['display_name'] === '') {
-            $entry['display_name'] = ConfigLoader::defaultDisplayName($type);
-        }
+        $entry['display_name'] = $instance;
         $document['providers'][$type]['instances'][$instance] = $entry;
         return $document;
     }

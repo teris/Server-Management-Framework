@@ -6,12 +6,14 @@ require_once __DIR__ . '/PlaybookCatalog.php';
 
 use RuntimeException;
 use Smf\Sdk\Registry\ProviderRegistry;
-use Smf\WebUi\Core\{ActionPolicy,Auth,DatabaseManager,HostingCloudWorkspace,Inventory,IspconfigCrud,ProviderHealth,ProxmoxTasks,ReadCache,ResourceWizard};
+use Smf\WebUi\Core\{ActionPolicy,Auth,ContainerWorkspace,DatabaseManager,HostingCloudWorkspace,Inventory,IspconfigCrud,ProviderHealth,ProxmoxTasks,ReadCache,ResourceWizard};
 
 /** Local orchestration state; every external operation uses the public PHP SDK. */
 final class PlaybookEngine
 {
     public const DNS_PROVIDERS = ['ispconfig', 'ovh'];
+    /** Certificate lineage name: host name, optionally with a leading wildcard label. */
+    private const CERT_NAME = '/^(?:\*\.)?[A-Za-z0-9][A-Za-z0-9._-]{0,251}$/D';
 
     public function __construct(
         private readonly ProviderRegistry $registry,
@@ -112,6 +114,73 @@ final class PlaybookEngine
     {
         $this->active();
         return PlaybookCatalog::list($this->registry);
+    }
+
+    /** Fresh Docker container list (never cached) for the redeploy playbook. @return list<array{id:string,name:string,image:string,status:string,ports:string}> */
+    private function dockerContainers(): array
+    {
+        $provider = $this->registry->get('docker') ?? throw new RuntimeException('pb_dependencies_failed');
+        return ContainerWorkspace::project(Inventory::data($provider->listContainers()));
+    }
+
+    private function dockerContainer(string $id): array
+    {
+        if (!preg_match('/^[a-f0-9]{12,64}$/D', $id)) {
+            throw new RuntimeException('pb_invalid');
+        }
+        foreach ($this->dockerContainers() as $row) {
+            if ($row['id'] === $id) {
+                return $row;
+            }
+        }
+        throw new RuntimeException('pb_container_invalid');
+    }
+
+    /** Selectable containers: running or stopped only (paused ones need manual attention). @return list<array{id:string,name:string,image:string,status:string}> */
+    public function containerChoices(): array
+    {
+        $this->active();
+        $rows = [];
+        foreach ($this->dockerContainers() as $row) {
+            if (preg_match('/^[a-f0-9]{12,64}$/D', $row['id']) && in_array($row['status'], ['running', 'stopped'], true)) {
+                $rows[] = ['id' => $row['id'], 'name' => substr($row['name'], 0, 128), 'image' => substr($row['image'], 0, 255), 'status' => $row['status']];
+            }
+        }
+        usort($rows, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+        return array_slice($rows, 0, 200);
+    }
+
+    /** Certificate names from the Let's Encrypt inventory (read-only). @return list<string> */
+    public function certificateChoices(): array
+    {
+        $this->active();
+        $provider = $this->registry->get('letsencrypt') ?? throw new RuntimeException('pb_dependencies_failed');
+        $data = self::data($provider->listCertificates());
+        $list = is_array($data) ? ($data['certificates'] ?? $data) : null;
+        if (!is_array($list) || !array_is_list($list)) {
+            throw new RuntimeException('pb_provider_failed');
+        }
+        $names = [];
+        foreach ($list as $row) {
+            $name = is_string($row) ? $row : (is_array($row) ? (string) ($row['name'] ?? $row['certificateId'] ?? $row['id'] ?? '') : '');
+            if (preg_match(self::CERT_NAME, $name)) {
+                $names[$name] = true;
+            }
+        }
+        $sorted = array_map('strval', array_keys($names));
+        natcasesort($sorted);
+        return array_slice(array_values($sorted), 0, 500);
+    }
+
+    private function certificate(string $name): string
+    {
+        if (!preg_match(self::CERT_NAME, $name)) {
+            throw new RuntimeException('pb_invalid');
+        }
+        if (!in_array($name, $this->certificateChoices(), true)) {
+            throw new RuntimeException('pb_cert_invalid');
+        }
+        return $name;
     }
 
     public function preflight(string $dns, bool $cert, string $template = 'lxc-dns'): array
@@ -283,6 +352,42 @@ final class PlaybookEngine
             ];
             $this->connected($plan);
             $this->noDuplicate($plan);
+            return $plan;
+        }
+        if ($template === 'container-redeploy') {
+            $id = is_string($values['container'] ?? null) ? trim($values['container']) : '';
+            $timeout = filter_var($values['stop_timeout'] ?? '10', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 300]]);
+            if ($timeout === false) {
+                throw new RuntimeException('pb_invalid');
+            }
+            $row = $this->dockerContainer($id);
+            if (!in_array($row['status'], ['running', 'stopped'], true)) {
+                throw new RuntimeException('pb_container_invalid');
+            }
+            $plan = [
+                'template' => 'container-redeploy',
+                'container' => ['id' => $row['id'], 'name' => substr($row['name'], 0, 128), 'image' => substr($row['image'], 0, 255)],
+                'stop_timeout' => $timeout,
+                'check_certificate' => false,
+                'values' => ['container' => $row['id'], 'stop_timeout' => (string) $timeout],
+            ];
+            $this->connected($plan);
+            return $plan;
+        }
+        if ($template === 'le-renew-reload') {
+            $name = $this->certificate(is_string($values['certificate'] ?? null) ? trim($values['certificate']) : '');
+            // Safe default: provider dry-run unless explicitly disabled.
+            $dry = ($values['dry_run'] ?? '1') !== '0';
+            $hint = ($values['reload_hint'] ?? '0') === '1';
+            $plan = [
+                'template' => 'le-renew-reload',
+                'certificate' => ['name' => $name],
+                'dry_run' => $dry,
+                'reload_hint' => $hint,
+                'check_certificate' => false,
+                'values' => ['certificate' => $name, 'dry_run' => $dry ? '1' : '0', 'reload_hint' => $hint ? '1' : '0'],
+            ];
+            $this->connected($plan);
             return $plan;
         }
         throw new RuntimeException('pb_invalid');
@@ -526,6 +631,55 @@ final class PlaybookEngine
                 } else {
                     throw new RuntimeException('pb_invalid');
                 }
+            } elseif ($template === 'container-redeploy') {
+                $docker = $this->registry->get('docker') ?? throw new RuntimeException('pb_dependencies_failed');
+                $planned = $plan['container'];
+                // Every step re-reads the container; a renamed, removed or paused target aborts before any write.
+                $current = $this->dockerContainer((string) ($planned['id'] ?? ''));
+                if ($current['name'] !== ($planned['name'] ?? null) || !in_array($current['status'], ['running', 'stopped'], true)) {
+                    throw new RuntimeException('pb_container_invalid');
+                }
+                if ($step === 0) {
+                    $results['container_verified'] = substr($current['name'], 0, 128) . ' (' . $current['status'] . ')';
+                    $this->update($run, 'ready', 1, $results);
+                } elseif ($step === 1) {
+                    if ($current['status'] === 'running') {
+                        self::data($docker->stopContainer($planned['id'], ['t' => (int) ($plan['stop_timeout'] ?? 10)]));
+                        $results['container_stop'] = 'accepted';
+                    } else {
+                        $results['container_stop'] = 'already_stopped';
+                    }
+                    $this->update($run, 'ready', 2, $results);
+                } elseif ($step === 2) {
+                    if ($current['status'] === 'running') {
+                        $results['container_start'] = 'already_running';
+                    } else {
+                        self::data($docker->startContainer($planned['id']));
+                        $results['container_start'] = 'accepted';
+                    }
+                    $this->update($run, 'completed', 3, $results);
+                } else {
+                    throw new RuntimeException('pb_invalid');
+                }
+            } elseif ($template === 'le-renew-reload') {
+                $provider = $this->registry->get('letsencrypt') ?? throw new RuntimeException('pb_dependencies_failed');
+                $hint = !empty($plan['reload_hint']);
+                if ($step === 0) {
+                    $this->certificate((string) ($plan['certificate']['name'] ?? ''));
+                    $results['certificate_inventory_checked'] = true;
+                    $this->update($run, 'ready', 1, $results);
+                } elseif ($step === 1) {
+                    $name = $this->certificate((string) ($plan['certificate']['name'] ?? ''));
+                    self::data($provider->renewCertificate(['certificateId' => $name, 'dryRun' => !empty($plan['dry_run'])]));
+                    $results['renewal'] = !empty($plan['dry_run']) ? 'dry_run_accepted' : 'accepted';
+                    $this->update($run, $hint ? 'ready' : 'completed', 2, $results);
+                } elseif ($step === 2 && $hint) {
+                    // Informational only: SMF never reloads services; no provider call is made.
+                    $results['reload_hint'] = !empty($plan['dry_run']) ? 'not_needed_dry_run' : 'manual_reload_required';
+                    $this->update($run, 'completed', 3, $results);
+                } else {
+                    throw new RuntimeException('pb_invalid');
+                }
             } else {
                 throw new RuntimeException('pb_invalid');
             }
@@ -534,7 +688,7 @@ final class PlaybookEngine
         } catch (\Throwable $exception) {
             $results['failed_step'] = $step;
             $results['error_key'] = in_array($exception->getMessage(), [
-                'pb_zone_invalid', 'pb_dns_exists', 'pb_provider_failed', 'pb_guest_invalid', 'pve_id_in_use', 'pb_task_unknown', 'pb_static_ip', 'pb_invalid', 'pb_conflict',
+                'pb_zone_invalid', 'pb_dns_exists', 'pb_provider_failed', 'pb_guest_invalid', 'pve_id_in_use', 'pb_task_unknown', 'pb_static_ip', 'pb_invalid', 'pb_conflict', 'pb_container_invalid', 'pb_cert_invalid',
             ], true) ? $exception->getMessage() : 'pb_step_failed';
             $this->update($run, 'failed', $step, $results);
             $this->database->record($auth->username(), '', 'playbook_step_failed', $id . ':' . $step, false);

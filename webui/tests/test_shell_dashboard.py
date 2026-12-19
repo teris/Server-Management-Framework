@@ -72,7 +72,8 @@ class ShellDashboardTests(unittest.TestCase):
             actions = [row for row in rows if row.get("kind") == "action"]
             self.assertEqual([row["action"] for row in actions], ["cache_clear"])
             self.assertTrue(actions[0]["confirm"])
-            self.assertTrue(actions[0]["url"].endswith("route=settings#cache-settings"))
+            self.assertIn("tab=data", actions[0]["url"])
+            self.assertTrue(actions[0]["url"].endswith("#cache-settings") or "cache-settings" in actions[0]["url"])
             fleet = json.loads(admin.request("route=navigation&q=fleet")[1])["data"]
             self.assertEqual(
                 {row["action"] for row in fleet if row.get("kind") == "action"},

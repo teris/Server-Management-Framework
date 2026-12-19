@@ -75,12 +75,53 @@ final class FleetController
                 // D2 step 2: operate role + write mode + confirm checkbox + draft token.
                 ActionPolicy::write($auth);
                 $draft = FleetBulkOperate::consumeDraft($_SESSION, $auth->username(), View::text('draft_token'), $revision);
+                $operation = (string) $draft['operation'];
+                if ($operation === 'stop' && DualApproval::enabled($database)) {
+                    $count = is_array($draft['targets'] ?? null) ? count($draft['targets']) : 0;
+                    DualApproval::create(
+                        $database,
+                        $auth,
+                        DualApproval::KIND_FLEET_BULK,
+                        $draft,
+                        'fleet stop ×' . $count
+                    );
+                    $notice = 'fleet_approval_pending';
+                } else {
+                    if (session_status() === PHP_SESSION_ACTIVE) {
+                        session_write_close();
+                    }
+                    $operateResults = FleetBulkOperate::commit($draft, $registry, new Inventory($registry, $revision), $database, $auth);
+                    $notice = 'fleet_operate_done';
+                }
+            } elseif ($action === 'fleet_approval_approve') {
+                ActionPolicy::write($auth);
+                if ($auth->role() !== 'admin') {
+                    throw new RuntimeException('action_forbidden');
+                }
+                $approved = DualApproval::approve($database, $auth, View::text('approval_id'));
+                if ($approved === null) {
+                    throw new RuntimeException('validation_failed');
+                }
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_write_close();
                 }
-                $operation = (string) $draft['operation'];
-                $operateResults = FleetBulkOperate::commit($draft, $registry, new Inventory($registry, $revision), $database, $auth);
+                $operateResults = FleetBulkOperate::commit(
+                    $approved['payload'],
+                    $registry,
+                    new Inventory($registry, $revision),
+                    $database,
+                    $auth
+                );
+                DualApproval::markExecuted($database, $approved['id']);
+                $operation = (string) ($approved['payload']['operation'] ?? 'stop');
                 $notice = 'fleet_operate_done';
+            } elseif ($action === 'fleet_approval_reject') {
+                ActionPolicy::confirmation();
+                if ($auth->role() !== 'admin') {
+                    throw new RuntimeException('action_forbidden');
+                }
+                DualApproval::reject($database, $auth, View::text('approval_id'));
+                $notice = 'fleet_approval_rejected';
             } elseif ($action === 'fleet_save_tags') {
                 if (!$auth->allows('configure')) {
                     http_response_code(403);
@@ -140,6 +181,10 @@ final class FleetController
         $canOperate = $auth->allows('operate');
         $operableRows = $canOperate
             ? array_values(array_filter($rows, static fn (array $row): bool => FleetBulkOperate::eligible($row)))
+            : [];
+        $dualApprovalEnabled = DualApproval::enabled($database);
+        $pendingApprovals = ($auth->role() === 'admin' && $dualApprovalEnabled)
+            ? DualApproval::listPending($database)
             : [];
         require dirname(__DIR__, 2) . '/views/fleet.php';
     }

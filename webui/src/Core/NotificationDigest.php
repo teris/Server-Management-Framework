@@ -7,7 +7,7 @@ namespace Smf\WebUi\Core;
  * D3 daily notification digest (worker tick). Per user with notifications_digest enabled:
  * aggregates unread, non-muted inbox rows since the last digest into ONE inbox notification
  * (type notification.digest, audience = user). Optional extra channels per user preference:
- *  - email:   one plain-text mail via MailDelivery (SMF_WEBUI_MAIL_*), only if the account has an address
+ *  - email:   one plain-text mail via MailDelivery (Settings or SMF_WEBUI_MAIL_*), only if the account has an address
  *  - webhook: one EventBus event notification.digest (reaches enabled webhook endpoints)
  * No schema change: last-run state is a webui_settings row per user.
  */
@@ -127,10 +127,10 @@ final class NotificationDigest
                     '?'
                 );
                 $result['digests']++;
-                if (($preferences['notifications_email'] ?? false) === true && MailDelivery::enabled()) {
+                if (($preferences['notifications_email'] ?? false) === true && MailDelivery::enabled($database)) {
                     $accounts ??= self::accounts($users);
                     $address = (string) ($accounts[$username]['email'] ?? '');
-                    if ($address !== '' && MailDelivery::send($address, t('notification_digest'), self::mailBody($summary))) {
+                    if ($address !== '' && MailDelivery::send($address, t('notification_digest'), self::mailBody($summary), $database)) {
                         $result['mails']++;
                     }
                 }

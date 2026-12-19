@@ -5,13 +5,19 @@
   "kind": "extension",
   "activation_key": "module:maintenance_window",
   "default_enabled": false,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api_version": 1,
-  "capabilities": ["nav", "dashboard_widget", "webhook_consumer"],
+  "capabilities": ["nav", "dashboard_widget", "webhook_consumer", "settings_panel", "api_route"],
   "hooks": {
     "nav": { "icon": "grid", "order": 80 },
     "dashboard_widget": { "widget_id": "ext_maintenance_window", "min_w": 4, "min_h": 3 },
-    "webhook_consumer": { "events": ["provider.health", "maintenance.*"] }
+    "webhook_consumer": { "events": ["provider.health", "maintenance.*"] },
+    "settings_panel": { "view": "settings-panel.php", "title_key": "mw_settings_panel_title" },
+    "api_route": {
+      "paths": ["status"],
+      "methods": ["GET"],
+      "handler": "api.php"
+    }
   },
   "entrypoint": "extension.php"
 }

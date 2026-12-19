@@ -53,7 +53,7 @@ final class ShellNavigation
     private const GLOBALS = [
         ''=>'overview', 'fleet'=>'fleet_title', 'profile'=>'my_profile', 'settings'=>'settings', 'connections'=>'connections',
         'setup'=>'new_connection', 'config'=>'configuration', 'users'=>'user_management', 'raw'=>'developer_tools','playbooks'=>'playbooks_title','maintenance_window'=>'module_title',
-        'providersetup'=>'module_title', 'audit'=>'audit_title',
+        'providersetup'=>'module_title', 'audit'=>'audit_title', 'state-backup'=>'state_backup_title',
     ];
 
     private static function value(array $query, string $key): string
@@ -75,6 +75,15 @@ final class ShellNavigation
         if($isProvider){
             $providerTitle=t('provider_'.$route);$title=$providerTitle;
             $crumbs[]=['label'=>$providerTitle,'url'=>View::url($route)];$safe=['route'=>$route];
+            $instance=self::value($query,'instance');
+            if($instance!==''&&ConfigLoader::isInstanceId($instance)&&$instance!=='default'){
+                $runtimeKey=ConfigLoader::runtimeKey($route,$instance);
+                $crumbs[]=[
+                    'label'=>InstanceLabel::resolve(null,$runtimeKey,$instance),
+                    'url'=>View::url($route,['instance'=>$instance]),
+                ];
+                $safe['instance']=$instance;
+            }
             $entity=self::value($query,'entity');
             $service=self::value($query,'service');
             $zone=self::value($query,'zone');
@@ -140,7 +149,7 @@ final class ShellNavigation
             if(!in_array($view,$allowedViews,true)&&!($route==='nextcloud'&&in_array($view,['users','groups','apps'],true)))$safe=[];
             if($view==='resources'&&$route==='ispconfig'&&!isset(self::ENTITIES[$entity]))$safe=[];
             if(self::value($query,'operation')!==''||self::value($query,'action')!=='')$safe=[];
-            $extraKeys=['route','view','tab','entity','service','zone','node','kind','id','environment'];
+            $extraKeys=['route','view','tab','entity','service','zone','node','kind','id','environment','instance'];
             if($safe&&!array_diff(array_keys($query),array_merge(array_keys($safe),$extraKeys)))$recent=View::url($route,array_diff_key($safe,['route'=>true]));
             if(count($crumbs)>2)$title=$providerTitle.' · '.implode(' · ',array_column(array_slice($crumbs,2),'label'));
         }elseif(isset(self::GLOBALS[$route])){
@@ -150,14 +159,16 @@ final class ShellNavigation
                 'users'=>$auth->allows('users'),
                 'raw'=>$auth->allows('raw'),
                 'audit'=>$auth->role()==='admin',
+                'state-backup'=>$auth->role()==='admin',
                 ''=>$auth->allows('view'),
                 default=>$auth->role()!==null,
             };
             if($route==='providersetup')$title=t('module_title',module:'providersetup');
             if($route==='audit')$title=t('audit_title');
+            if($route==='state-backup')$title=t('state_backup_title');
             if($route!=='')$crumbs[]=['label'=>$title,'url'=>View::url($route)];
             if(isset(self::VIEWS[$view])){$title.=' · '.t(self::VIEWS[$view]);$crumbs[]=['label'=>t(self::VIEWS[$view]),'url'=>null];}
-            if($allowed&&in_array($route,['','fleet','profile','settings','connections','users','raw','providersetup','audit'],true)&&$view===''&&!array_diff(array_keys($query),['route','provider','path','mode','target','step','done','type','tag','instance']))$recent=$route===''?'?':View::url($route);
+            if($allowed&&in_array($route,['','fleet','profile','settings','connections','users','raw','providersetup','audit','state-backup'],true)&&$view===''&&!array_diff(array_keys($query),['route','provider','path','mode','target','step','done','type','tag','instance']))$recent=$route===''?'?':View::url($route);
         }else{
             $label=t('provider_'.$route);$title=$label!==('provider_'.$route)?$label:t('workspace');$recent=null;
         }

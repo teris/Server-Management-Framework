@@ -196,6 +196,11 @@ foreach (['de', 'en'] as $lang) {
     csCheck(!str_contains($doc, 'super-secret'), $lang . ' no fixture secrets in docs');
 }
 
+$profile = (string) file_get_contents($project . '/webui/views/profile.php');
+csCheck(str_contains($profile, 'sync_device_delete'), 'profile can remove sync devices');
+csCheck(str_contains((string) file_get_contents($project . '/webui/src/Core/SyncDeviceStore.php'), 'listForUser'), 'SyncDeviceStore listForUser');
+csCheck(str_contains((string) file_get_contents($project . '/webui/src/Core/JsonApi.php'), 'sync_device_not_found'), 'JsonApi knows sync_device_not_found');
+
 @unlink($providersPath);
 @unlink($usersFile);
 @rmdir($fixtureDir);

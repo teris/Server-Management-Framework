@@ -20,13 +20,227 @@ Bugfixes: <fehlerbehebungen>
 - Client-Bump: Artefakt unter `Clients-Output/` (`Client_<sprache>_<OS>`).
 - **Historische Einträge belassen** (`## [SDK - x.y.z]`, `## [WebUI - x.y.z]`, vor 5.0 `[WebUI 4.x.y]`).
 
-## Version: SDK 5.0.1 / WebUI 5.3.6
+## Version: SDK 5.0.1 / WebUI 5.7.1
+
+Add: Public API `GET v1/inventory/{runtimeKey}` (oder `inventory/detail?id=`) mit Ressourcen (Proxmox Nodes/Guests, Portainer-Container+Node, OpenSearch Cluster/Nodes/Indices, LE-Zertifikate inkl. Ablauf, OVH-VPS, ISPConfig-Dienste, Nextcloud online/offline); Inventory-Karten um `issues`, `capacities`, `utilization`; `GET v1/metrics`; Notifications `mark_provider_read`.
+Remove: —
+Bugfixes: Companion-Clients konnten keine Provider-Details und keine Quittierung laden.
+
+## Version: SDK 5.0.1 / WebUI 5.7.0
+
+Add: Dashboard-Messwert-Widgets zeigen während des Ladens einen Spinner statt Leertext.
+Remove: —
+Bugfixes: Messwert-Karten zeigten „Noch keine Messwerte…“ schon während Inventory/Metrics noch luden.
+
+## Version: SDK 5.0.1 / WebUI 5.6.9
+
+Add: Einstellungen → Module als kompakte Tabelle (Status, Öffnen, Bestätigen/Aktion in einer Zeile).
+Remove: —
+Bugfixes: Optionale-Module-Ansicht zu lang zum Scrollen (große Einzelblöcke).
+
+## Version: SDK 5.0.1 / WebUI 5.6.8
+
+Add: Profil – Auge/Copy für API-Token (Klartext nur einmal; Liste zeigt Präfix); registrierte Sync-Programme (CS1) unter Mobile Geräte; optionale Kernmodule Statusmonitor, Audit & Jobs, State-Backup, Tickets, Flotte; Statusmonitor zeigt öffentliche Adressen (Seite/Embed/JSON, `SMF_WEBUI_PUBLIC_URL`); Lesecache-Statistik als Kennzahlen-Raster je Provider.
+Remove: Extra-Bestätigung beim Leeren des Lesecaches (CSRF bleibt).
+Bugfixes: Sync-Geräte-Löschen lieferte unklaren Fehlercode; Optionale-Module-Liste zeigte nur Playbooks/Wartungsfenster.
+
+## Version: SDK 5.0.1 / WebUI 5.6.7
+
+Add: Ruhezeiten-Sektion mit Zeitzonen-Auswahl (IANA-Select); gestapeltes Benachrichtigungs-Layout.
+Remove: —
+Bugfixes: Ruhezeiten/Digest im 2-Spalten-Grid verschoben; Zeitzone nur als Freitext ohne Auswahl.
+
+## Version: SDK 5.0.1 / WebUI 5.6.6
+
+Add: Lesbare Mute-Labels (DE/EN) statt technischer Event-Typen.
+Remove: —
+Bugfixes: Benachrichtigungs-Einstellungen scheiterten an HTML-`time`-Werten mit Sekunden; Toasts blieben nach Aktivieren stumm; Speichern zeigte keinen Erfolgshinweis.
+
+## Version: SDK 5.0.1 / WebUI 5.6.5
+
+Add: SMTP-Funktionsprüfung (EHLO/STARTTLS/AUTH) vor Testmail; getrennte Aktionen Prüfen / Testmail / Speichern.
+Remove: Stilles Überschreiben der Verschlüsselung; DATA_KEY-Warnbanner in den Mail-Einstellungen.
+Bugfixes: Testmail verlangte Änderungsbestätigung; Formularwerte wirkten beim Test wie gespeichert.
+
+## Version: SDK 5.0.1 / WebUI 5.6.4
+
+Add: Sichtbare Mail-Fehlerkeys in Einstellungen.
+Remove: —
+Bugfixes: E-Mail-Test/Versand scheiterte still (SSL auf Port 587); Settings-Seite blieb bei Mail-Fehlern leer statt Fehlermeldung.
+
+## Version: SDK 5.0.1 / WebUI 5.6.3
+
+Add: Q1–Q3 Abnahme-Contract (`q_acceptance_contract.php`).
+Remove: —
+Bugfixes: `tickets_contract` Schema-Assert auf `>= 17` (kompatibel zu Schema 18).
+
+## Version: SDK 5.0.1 / WebUI 5.6.2
+
+Add: F1 Zertifikats-Widget; F2 globale Schreibsperre; F3 Runbook-Hinweise; F4 Wochenreport (Mail/Webhook); F5 Inventar-Export + `api/v1/inventory/export`; F6 Provider-SLA; F7 Vier-Augen Fleet-Stop (Schema 18 `webui_approvals`, Default aus); F8 öffentliche Betreiber-Notiz.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.6.1
+
+Add: —
+Remove: —
+Bugfixes: Einstellungen-Seite war leer (PHP-Parse-Fehler: ungültige Arrow-Function mit `use` in `settings.php`).
+
+## Version: SDK 5.0.1 / WebUI 5.6.0
+
+Add: Statusmonitor-Provider-Auswahl listet aktivierte `instances` mit lesbaren Anzeigenamen; Empty-Hint wenn keine Verbindung aktiv.
+Remove: —
+Bugfixes: Dropdown „Welcher Provider?“ war leer, weil nur Legacy-Top-Level-`enabled` geprüft wurde; Sync liest Cache unter Runtime-Keys (`type:instance`).
+
+## Version: SDK 5.0.1 / WebUI 5.5.9
+
+Add: Einstellungen in Tabs (Allgemein, Oberfläche, Benachrichtigungen, E-Mail, Daten & Cache, Module, Sicherheit); E-Mail-Versand als eigener Admin-Tab `?route=settings&tab=mail`.
+Remove: —
+Bugfixes: Lange Einstellungsseite aufgeteilt; Mail-Panel war in der endlosen Scroll-Liste leicht zu übersehen.
+
+## Version: SDK 5.0.1 / WebUI 5.5.8
+
+Add: Tickets T1–T6 — Schema 17 (`webui_ticket_*`), Modul Staff-UI + öffentliches Formular/Token, API `v1/tickets`, runtime_key-Deep-Link, Shop-Prep-Docs, Retention-Fenster tickets; Contracts + OpenAPI.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.7
+
+Add: E-Mail-Versand als WebUI-Grundinstallation — Einstellungen (disabled/local/smtp), Testnachricht vor Speichern, Absender systemweit, Empfänger = Profil-E-Mail; SMTP-Passwort via SecretAtRest; Docs + `mail_delivery_contract`.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.6
+
+Add: —
+Remove: —
+Bugfixes: Statusmonitor-Admin „Komponenten“ verständlicher — Empty-State mit 3 Schritten, Feldhilfen DE/EN, lesbare Quellen-Labels, Provider-Ref nur bei Quelle Provider.
+
+## Version: SDK 5.0.1 / WebUI 5.5.5
+
+Add: M4 Wartungsfenster → Statusseite — `maintenance_window` setzt öffentliche Komponenten auf `maintenance`, Banner-Text, Confirm beim Speichern, `EventBus status.changed`; Docs status-monitor DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.4
+
+Add: M3 Status-Webhooks & Heartbeats — Events `status.changed` / `status.incident.opened|resolved` (HMAC Outbound); `POST api/v1/status/heartbeat` mit Status-Token; Rate-Limit; OpenAPI; Docs events-jobs + status-monitor.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.3
+
+Add: M2 Status-Embed — `?route=status-embed` Badge/Panel; CORS/CSP `frame-ancestors *`; Admin Copy-Paste-Snippet; Beispiel `docs/examples/status-embed.html`.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.2
+
+Add: M1 Public Statusmonitor — `?route=status`, `GET api/v1/status/public` (ohne Auth, Cache/Rate-Limit); Admin `?route=status-config`; Schema 16 (`webui_status_*`); OpenAPI; Contract ohne Secret-Leak.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.1
+
+Add: D3 einheitliche Lade-/Fehlerzustände — `ui-state` CSS, `Smf.uiState`/`clearUiState`, `ui_state_*` via tMultiple, Fragment `views/ui-state.php`; Dashboard Timeout/Stale verdrahtet.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.5.0
+
+Add: S4 Listen-/Detail-Muster — gemeinsame CSS-Klassen `list-toolbar`, `status-badge`, `detail-header`, `actions-cell` in `design.css`; Anwendung auf Proxmox/Docker/Portainer (`workspace-view`), ISPConfig, OGP (`provider-home`); Docs module-architecture DE/EN; `simplification_contract`.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.9
+
+Add: S3 Guided Empty States — 3-Schritt-Ersteinrichtung ohne Provider; ruhiger Empty-State ohne Probleme; Getting-Started DE/EN angepasst.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.8
+
+Add: S2 Rollenbasierte Startansicht — schlankes Status-Dashboard (Probleme zuerst, 3–6 Kacheln); Admin-„Heute“-Streifen; Preference `classic_dashboard` / `?classic=1`; Analytics unverändert OpenSearch.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.7
+
+Add: S1 Sidebar-IA — Gruppen Übersicht | Infrastruktur | Betrieb | Verwaltung (einklappbar „Mehr“) | Konto | Entwickler; Verbindungen als Primärroute, Setup-Wizard dort; Preference `admin_nav_open`; Docs shell-dashboard DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.6
+
+Add: G3 Retention Defaults & Admin-UI — konfigurierbare Aufbewahrungstage (Activity/Jobs/Notifications/Events/Audit/Outbox) mit Defaults und Min/Max; Settings-Formular; CLI `php webui/bin/retention.php` in schema-governance DE/EN dokumentiert; kein Schema-Bump.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.5
+
+Add: G2 Asset-Pipeline — Cache-Busting über `WebUiVersion` (`UiAssets`); optionales Shell-Bundle (`design.css`+`ui.js`+`shell.js` via `?route=ui-shell-css|ui-shell-js`, abschaltbar mit `SMF_WEBUI_SHELL_BUNDLE=0`); Docs operations DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.4
+
+Add: G1 FrontController-Refactor — `AuthHttpFlow`, `RuntimeProviders`, request-scoped `ProviderProbe` (DnsTargets/Dashboard/Connections/Fleet); kein API-Bruch.
+Remove: —
+Bugfixes: Doppelte Provider-Live-Probes im selben Request vermieden; OIDC-Callback überschrieb nicht mehr die State-Dir-Variable (`$oidcState` statt `$state`).
+
+## Version: SDK 5.0.1 / WebUI 5.4.3
+
+Add: F3 Modul-Scaffold DX — `bin/create-module.php` mit CSRF/Confirm-Boilerplate in `_template`, lang de/en-Stubs, Docs-Hinweis; Flag `--check-parity` (enabled Provider vs. Modul-`provider`); CONTRIBUTING + module-architecture DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.2
+
+Add: F2 Playbook-Templates — `container-redeploy` (Docker Stop→Start, kein Pull) und `le-renew-reload` (LE-Inventar, Provider-Dry-Run standardmäßig, optionaler Reload-Hinweis ohne Service-Reload); `website-dns` bleibt ISPConfig-Site+DNS; Catalog/Engine/UI/Tests; Docs playbooks DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.1
+
+Add: F1 Extension-Hooks — Capabilities `settings_panel` und `api_route` (nur registrierte Pfade unter `api/v1/ext/<id>/…`); Beispiel `maintenance_window` (Settings-Panel + GET status); Remote-Download weiter verboten; Docs extensions DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.4.0
+
+Add: E4 HA Active-Passive Phase 1 — Env `SMF_WEBUI_HA_ROLE=active|standby`; Health liefert `node_role` und Shared-DB-Checklist (kein Redis-Zwang); Standby blockiert Schreibaktionen über ActionPolicy; Docs ha DE/EN (implementiert vs. Design).
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.9
+
+Add: E3 Backup/Restore UI-Wizard — Admin-Route `?route=state-backup` (`StateBackupController`) mit Download/Upload, CSRF, doppelter Confirm und getipptem `RESTORE`; Archive-Validierung (Pfad/Größe); Pre-Restore-Sicherheitsbackup; SQLite-Live-DB wird in der UI nicht überschrieben; `WebUiStateArchive` teilt Logik mit CLI; Activity `state_backup_*`; Restore blockiert bei Read-only/HA-Standby; Docs operations DE/EN; `state_backup_contract.php`.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.8
+
+Add: E2 OIDC/TOTP Betriebs-Polish — dedizierte OIDC-Fehlerseite (i18n), Recovery-Code-Rotation ohne TOTP-Reset, Admin-Checkliste `SMF_WEBUI_OIDC_*` in Docs identity DE/EN; keine Identity-Schema-Regression.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.7
+
+Add: E1 Session/API Hardening — Token `last_used_at` in der Profil-UI, optionale IP-Bindung (`bound_ip`, Schema 15), 2FA-Backoff, Auth-Failure-Audit (Login/2FA/OIDC), `SecurityHeaders` (CSP/Permissions-Policy inkl. interest-cohort); Docs security DE/EN.
+Remove: —
+Bugfixes: —
+
+## Version: SDK 5.0.1 / WebUI 5.3.6 / Client_rust_Windows 0.0.20
 
 Add: Monitoring-Referenz CS1: Button „Vom WebUI synchronisieren“ (Hintergrund-Job, Fortschritt, DE/EN-Fehler `sync_scope_required` / `sync_device_required` / `sync_plaintext_forbidden` / CS1 fehlt), Health-Refresh nach Sync, Basis-URL `http://` + `https://` (Klartext-Warnung), Mock-Bundle-Tests; Capability-Manifest `connection_sync`; Docs DE/EN `clients`.
-Add: D1 Dashboard Performance & Stale-UX — Inventory-JSON liefert `cache`/`cache_status` (Hit, Alter, TTL, Hit-Rate) über `ReadCache::lastAccess()`; Provider-Karten zeigen Cache-Badges und Stale-Alter bei Fehlern; Problem-Only-Filter persistiert `problems_only` in UiState; Quality-Gate `performance_budget_smoke.php` prüft Session-Unlock vor Snapshot, Promise.all+Timeout, Badges und lastAccess-Hit; Docs shell-dashboard und quality-gates DE/EN.
 Remove: Blockierender Sync im UI-Thread.
 Bugfixes: Client-Query `connections/bundle?device_id=…` (jetzt `&device_id=…` hinter `route=`), providers.json wird gemerged statt überschrieben.
 
+## Version: SDK 5.0.1 / WebUI 5.3.6
+
+Add: D1 Dashboard Performance & Stale-UX — Inventory-JSON liefert `cache`/`cache_status` (Hit, Alter, TTL, Hit-Rate) über `ReadCache::lastAccess()`; Provider-Karten zeigen Cache-Badges und Stale-Alter bei Fehlern; Problem-Only-Filter persistiert `problems_only` in UiState; Quality-Gate `performance_budget_smoke.php` prüft Session-Unlock vor Snapshot, Promise.all+Timeout, Badges und lastAccess-Hit; Docs shell-dashboard und quality-gates DE/EN.
+Remove: —
+Bugfixes: —
 
 ## Version: SDK 5.0.1 / WebUI 5.3.5
 

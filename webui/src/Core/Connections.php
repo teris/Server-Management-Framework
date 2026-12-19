@@ -18,8 +18,23 @@ final class Connections
             'ok' => ($check['ok'] ?? false) === true,
             'status' => (int) ($check['status'] ?? 0),
             'duration_ms' => (float) ($check['duration_ms'] ?? 0),
-            'error' => in_array($check['error'] ?? null, ['overview_auth_failed', 'overview_forbidden', 'provider_error'], true)
-                ? $check['error'] : null,
+            'error' => in_array($check['error'] ?? null, [
+                'overview_auth_failed',
+                'overview_forbidden',
+                'provider_error',
+                'wizard_letsencrypt_certbot_missing',
+                'wizard_letsencrypt_certbot_failed',
+                'wizard_letsencrypt_local_certbot_missing',
+                'wizard_docker_unreachable',
+                'wizard_docker_ssh_curl_missing',
+                'wizard_docker_ssh_api_failed',
+                'pve_ssh_auth_failed',
+                'pve_ssh_host_key_mismatch',
+                'pve_ssh_timeout',
+                'pve_ssh_probe_failed',
+                'pve_ssh_failed',
+                'pve_ssh_invalid',
+            ], true) ? $check['error'] : null,
         ];
         $database->saveSetting('connection-check:' . $id, $row);
         $history = $database->setting('connection-history:' . $id, []);
@@ -28,6 +43,7 @@ final class Connections
         }
         $history[] = $row;
         $database->saveSetting('connection-history:' . $id, array_values(array_slice($history, -self::HISTORY_LIMIT)));
+        ProviderSla::recordProbe($database, $id, $row['ok'] === true, $row['duration_ms']);
         // N10: failed probes feed the notification center (deduped hourly).
         if ($row['ok'] !== true) {
             try {
@@ -75,25 +91,7 @@ final class Connections
     /** @return list<array<string,mixed>> */
     public static function history(DatabaseManager $database, string $id): array
     {
-        $history = $database->setting('connection-history:' . $id, []);
-        if (!is_array($history) || !array_is_list($history)) {
-            return [];
-        }
-        $rows = [];
-        foreach ($history as $row) {
-            if (!is_array($row) || !isset($row['checked_at'])) {
-                continue;
-            }
-            $rows[] = [
-                'checked_at' => (int) $row['checked_at'],
-                'ok' => ($row['ok'] ?? false) === true,
-                'status' => (int) ($row['status'] ?? 0),
-                'duration_ms' => (float) ($row['duration_ms'] ?? 0),
-                'error' => is_string($row['error'] ?? null) ? $row['error'] : null,
-                'revision' => is_string($row['revision'] ?? null) ? $row['revision'] : '',
-            ];
-        }
-        return $rows;
+        return self::historyFromRows($database->setting('connection-history:' . $id, []));
     }
 
     /**
@@ -113,13 +111,28 @@ final class Connections
                 $missing[] = 'auth_' . $key;
             }
         }
-        if (!is_string($entry['display_name'] ?? null) || $entry['display_name'] === '') {
-            $missing[] = 'display_name';
-        }
+        // display_name is always synced to the instance id on save; not a separate checklist field.
         if ($id === 'docker') {
+            $protocol = (string) ($entry['protocol'] ?? '');
             $endpoint = is_string($entry['endpoint'] ?? null) ? $entry['endpoint'] : '';
             $socket = is_string($entry['socket'] ?? null) ? $entry['socket'] : '';
-            if ($endpoint === '' && $socket === '') {
+            if ($protocol === 'ssh') {
+                foreach (['host', 'username', 'fingerprint'] as $field) {
+                    if (!is_string($entry['auth'][$field] ?? null) || $entry['auth'][$field] === '') {
+                        $missing[] = 'auth_' . $field;
+                    }
+                }
+                if (($entry['auth']['password'] ?? '') === '' && ($entry['auth']['private_key'] ?? '') === '') {
+                    $missing[] = 'auth_password';
+                }
+                if ($socket === '') {
+                    $missing[] = 'socket';
+                }
+            } elseif ($protocol === 'tcp') {
+                if ($endpoint === '') {
+                    $missing[] = 'endpoint';
+                }
+            } elseif ($endpoint === '' && $socket === '') {
                 $missing[] = 'socket';
             }
         } elseif ($id === 'letsencrypt' && in_array($entry['protocol'] ?? '', ['certbot', 'ssh'], true)) {
@@ -178,7 +191,7 @@ final class Connections
                         }
                         $start = hrtime(true);
                         try {
-                            $check = ProviderHealth::check(
+                            $check = ProviderProbe::check(
                                 $runtimeKey,
                                 new ProviderRegistry(['providers' => [$card['type'] => [
                                     'instances' => [$card['instance'] => $settings],
@@ -251,7 +264,7 @@ final class Connections
                         $slug = ProviderInstances::suggestSlug($document, $type, View::text('instance_base') !== '' ? View::text('instance_base') : $type);
                         $example = ProviderInstances::exampleEntry($type, $exampleProviders);
                         $entry = ConfigManager::resetEntry($example);
-                        $entry['display_name'] = ConnectionWizard::label($type) . ' (' . $slug . ')';
+                        $entry['display_name'] = $slug;
                         $entry['enabled'] = false;
                         $_SESSION['connection_draft'] = [
                             'provider' => $type,
@@ -275,7 +288,7 @@ final class Connections
                         ActionPolicy::write($auth);
                         $slug = ProviderInstances::suggestSlug($document, $type, $instance);
                         $dup = ConfigManager::duplicateEntry($entry);
-                        $dup['display_name'] = (string) ($entry['display_name'] ?? ConnectionWizard::label($type)) . ' (copy)';
+                        $dup['display_name'] = $slug;
                         $_SESSION['connection_draft'] = [
                             'provider' => $type,
                             'instance' => $slug,
@@ -346,7 +359,7 @@ final class Connections
                     }
                     $start = hrtime(true);
                     try {
-                        $check = ProviderHealth::check(
+                        $check = ProviderProbe::check(
                             $runtimeKey,
                             new ProviderRegistry(['providers' => [$type => [
                                 'instances' => [$instance => $entry],
@@ -364,11 +377,13 @@ final class Connections
         $document = ProviderInstances::normalizeDocument(json_decode($config->contents(), true, flags: JSON_THROW_ON_ERROR));
         $cards = ProviderInstances::list($document);
         $checks = $database->settingsWithPrefix('connection-check:');
+        // One prefix read instead of N setting() round-trips (critical on remote MySQL).
+        $historyBag = $database->settingsWithPrefix('connection-history:');
         $histories = [];
         $checklists = [];
         foreach ($cards as $card) {
             $runtimeKey = $card['runtime_key'];
-            $histories[$runtimeKey] = self::history($database, $runtimeKey);
+            $histories[$runtimeKey] = self::historyFromRows($historyBag['connection-history:' . $runtimeKey] ?? []);
             $checklists[$runtimeKey] = self::missingFields(
                 $card['type'],
                 $card['entry'],
@@ -376,5 +391,28 @@ final class Connections
             );
         }
         require dirname(__DIR__, 2) . '/views/connections.php';
+    }
+
+    /** @param mixed $history */
+    private static function historyFromRows(mixed $history): array
+    {
+        if (!is_array($history) || !array_is_list($history)) {
+            return [];
+        }
+        $rows = [];
+        foreach ($history as $row) {
+            if (!is_array($row) || !isset($row['checked_at'])) {
+                continue;
+            }
+            $rows[] = [
+                'checked_at' => (int) $row['checked_at'],
+                'ok' => ($row['ok'] ?? false) === true,
+                'status' => (int) ($row['status'] ?? 0),
+                'duration_ms' => (float) ($row['duration_ms'] ?? 0),
+                'error' => is_string($row['error'] ?? null) ? $row['error'] : null,
+                'revision' => is_string($row['revision'] ?? null) ? $row['revision'] : '',
+            ];
+        }
+        return $rows;
     }
 }

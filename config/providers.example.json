@@ -111,6 +111,7 @@
       "instances": {
         "default": {
           "enabled": false,
+          "protocol": "socket",
           "endpoint": "http://localhost",
           "auth": {},
           "tls": {

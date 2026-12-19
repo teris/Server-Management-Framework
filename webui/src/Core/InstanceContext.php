@@ -20,11 +20,11 @@ final class InstanceContext
         foreach ($registry->byType($type) as $runtimeKey => $_) {
             $meta = $registry->meta($runtimeKey) ?? [
                 'instance' => ConfigLoader::instanceId($runtimeKey),
-                'display_name' => ConfigLoader::defaultDisplayName($type),
             ];
+            $instanceId = (string) ($meta['instance'] ?? ConfigLoader::instanceId($runtimeKey));
             $options[] = [
-                'id' => $meta['instance'],
-                'label' => $meta['display_name'],
+                'id' => $instanceId,
+                'label' => InstanceLabel::resolve(null, $runtimeKey, $instanceId),
             ];
         }
         usort($options, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
@@ -38,10 +38,11 @@ final class InstanceContext
         }
         $runtimeKey = ConfigLoader::runtimeKey($type, $active);
         $meta = $registry->meta($runtimeKey);
+        $instanceId = (string) ($meta['instance'] ?? $active);
         return [
             'instance' => $active,
             'runtime_key' => $runtimeKey,
-            'display_name' => $meta['display_name'] ?? ConfigLoader::defaultDisplayName($type),
+            'display_name' => InstanceLabel::resolve(null, $runtimeKey, $instanceId),
             'options' => $options,
         ];
     }
@@ -117,14 +118,14 @@ final class InstanceContext
             }
             $meta = $registry->meta($runtimeKey) ?? [
                 'instance' => ConfigLoader::instanceId($runtimeKey),
-                'display_name' => ConfigLoader::defaultDisplayName($type),
             ];
+            $instanceId = (string) ($meta['instance'] ?? ConfigLoader::instanceId($runtimeKey));
             $cardKey = $cardKeys[$runtimeKey];
             $cards[$cardKey] = $modules[$type] + [
                 'runtime_key' => $runtimeKey,
                 'provider_type' => $type,
-                'instance_id' => $meta['instance'],
-                'display_name' => $meta['display_name'],
+                'instance_id' => $instanceId,
+                'display_name' => InstanceLabel::resolve(null, $runtimeKey, $instanceId),
                 'language_module' => $modules[$type]['language_module'] ?? $type,
             ];
         }

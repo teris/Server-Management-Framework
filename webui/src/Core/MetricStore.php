@@ -9,7 +9,7 @@ final class MetricStore
 {
     public const WINDOWS = ['15m'=>900,'1h'=>3600,'24h'=>86400,'7d'=>604800];
     public const RETENTION_SECONDS = 604800;
-    public const METRICS = ['cpu_percent','memory_percent','storage_percent','disk_read_bps','disk_write_bps','network_in_bps','network_out_bps','latency_ms'];
+    public const METRICS = ['cpu_percent','memory_percent','storage_percent','disk_read_bps','disk_write_bps','network_in_bps','network_out_bps','latency_ms','probe_ok'];
 
     public static function retentionDays(): int
     {
@@ -19,15 +19,29 @@ final class MetricStore
     /** Live retention facts for Settings; no metric payloads. */
     public static function retentionStatus(DatabaseManager $database): array
     {
-        $statement = $database->getConnection()->query('SELECT COUNT(*) AS rows, MIN(sampled_at) AS oldest, MAX(sampled_at) AS newest FROM webui_metrics');
-        $row = $statement->fetch() ?: ['rows' => 0, 'oldest' => null, 'newest' => null];
+        // Alias must not be `rows` — reserved in MySQL/MariaDB (worked on SQLite only).
+        // Remote MySQL: avoid full COUNT(*) (can run for minutes and saturate FPM); use table stats.
+        if ($database->getDriverType() === 'mysql') {
+            $stats = $database->getConnection()->query(
+                "SELECT TABLE_ROWS AS row_count FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'webui_metrics'"
+            )->fetch() ?: ['row_count' => 0];
+            $bounds = $database->getConnection()->query(
+                'SELECT MIN(sampled_at) AS oldest, MAX(sampled_at) AS newest FROM webui_metrics'
+            )->fetch() ?: ['oldest' => null, 'newest' => null];
+            $row = ['row_count' => $stats['row_count'] ?? 0, 'oldest' => $bounds['oldest'] ?? null, 'newest' => $bounds['newest'] ?? null];
+        } else {
+            $statement = $database->getConnection()->query(
+                'SELECT COUNT(*) AS row_count, MIN(sampled_at) AS oldest, MAX(sampled_at) AS newest FROM webui_metrics'
+            );
+            $row = $statement->fetch() ?: ['row_count' => 0, 'oldest' => null, 'newest' => null];
+        }
         $oldest = $row['oldest'] === null ? null : (int) $row['oldest'];
         $newest = $row['newest'] === null ? null : (int) $row['newest'];
         $pruned = $database->setting('metrics_pruned', 0);
         return [
             'days' => self::retentionDays(),
             'seconds' => self::RETENTION_SECONDS,
-            'rows' => (int) $row['rows'],
+            'rows' => (int) ($row['row_count'] ?? $row['rows'] ?? 0),
             'oldest_age_days' => $oldest === null ? null : max(0, (int) floor((time() - $oldest) / 86400)),
             'newest_age_seconds' => $newest === null ? null : max(0, time() - $newest),
             'last_pruned_at' => is_int($pruned) && $pruned > 0 ? $pruned : null,
@@ -36,6 +50,11 @@ final class MetricStore
 
     public static function write(DatabaseManager $database, string $provider, int $timestamp, array $values): void
     {
+        $state = DatabaseMigrationJob::stateDirectoryFromEnv();
+        if ($state !== '' && DatabaseMigrationJob::isWriteFrozen($state)) {
+            // Snapshot migration in progress — do not grow webui_metrics mid-copy.
+            return;
+        }
         foreach ($values as $metric => $value) {
             if (!in_array($metric, self::METRICS, true) || !is_numeric($value) || !is_finite((float) $value) || $value < 0) continue;
             $id = substr(hash('sha256', $provider . ':' . $metric . ':' . $timestamp), 0, 32);
@@ -109,7 +128,8 @@ final class MetricStore
         $bucket = max(15, (int) ceil($window / 240));
         $group = $database->getDriverType() === 'mysql' ? 'FLOOR(sampled_at / ?)' : 'CAST(sampled_at / ? AS BIGINT)';
         $bound = $includeEnd ? '<=' : '<';
-        $sql = 'SELECT provider, metric, ' . $group . ' AS bucket, AVG(metric_value) AS value FROM webui_metrics WHERE sampled_at >= ? AND sampled_at ' . $bound . ' ? AND provider IN (' . implode(',', array_fill(0, count($providers), '?')) . ') GROUP BY provider, metric, bucket ORDER BY bucket';
+        $hint = $database->getDriverType() === 'mysql' ? '/*+ MAX_EXECUTION_TIME(12000) */ ' : '';
+        $sql = 'SELECT ' . $hint . 'provider, metric, ' . $group . ' AS bucket, AVG(metric_value) AS value FROM webui_metrics WHERE sampled_at >= ? AND sampled_at ' . $bound . ' ? AND provider IN (' . implode(',', array_fill(0, count($providers), '?')) . ') GROUP BY provider, metric, bucket ORDER BY bucket';
         $statement = $database->getConnection()->prepare($sql);
         $statement->execute([$bucket, $from, $to, ...$providers]);
         $series = [];

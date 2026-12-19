@@ -86,10 +86,17 @@ final class AccountController
                         unset($_SESSION['totp_setup_secret'], $_SESSION['totp_recovery_once']);
                         $notice = 'totp_disabled_notice';
                         $event = 'totp_disabled';
+                    } elseif ($action === 'totp_recovery_regenerate') {
+                        ActionPolicy::confirmation();
+                        $_SESSION['totp_recovery_once'] = $store->regenerateTotpRecovery(View::text('current_password'), $revision, $auth);
+                        $notice = 'totp_recovery_regenerated';
+                        $event = 'totp_recovery_regenerate';
                     } elseif ($action === 'api_token_create') {
                         ActionPolicy::confirmation();
                         $scopes = self::selectedTokenScopes($auth);
-                        $created = (new ApiTokenStore($database))->create($actor, View::text('token_name'), $scopes);
+                        $boundIp = View::text('bound_ip');
+                        $boundIp = $boundIp === '' ? null : $boundIp;
+                        $created = (new ApiTokenStore($database))->create($actor, View::text('token_name'), $scopes, null, $boundIp);
                         $_SESSION['api_token_once'] = [
                             'token' => $created['token'],
                             'name' => $created['name'],
@@ -116,6 +123,15 @@ final class AccountController
                         }
                         $notice = 'device_deleted_notice';
                         $event = 'device_delete';
+                        $target = $deviceId;
+                    } elseif ($action === 'sync_device_delete') {
+                        ActionPolicy::confirmation();
+                        $deviceId = View::text('device_id');
+                        if (!(new SyncDeviceStore($database))->deleteForUser($actor, $deviceId)) {
+                            throw new RuntimeException('sync_device_not_found');
+                        }
+                        $notice = 'sync_device_deleted_notice';
+                        $event = 'sync_device_delete';
                         $target = $deviceId;
                     } elseif ($action === 'device_optin') {
                         ActionPolicy::confirmation();
@@ -236,13 +252,26 @@ final class AccountController
                 unset($_SESSION['totp_recovery_once']);
             }
             $apiTokenOnce = null;
+            $apiTokenPairingQr = '';
+            $apiTokenPairingUri = '';
             if (isset($_SESSION['api_token_once']) && is_array($_SESSION['api_token_once'])) {
                 $apiTokenOnce = $_SESSION['api_token_once'];
                 unset($_SESSION['api_token_once']);
+                $onceToken = (string) ($apiTokenOnce['token'] ?? '');
+                if ($onceToken !== '') {
+                    try {
+                        $apiTokenPairingUri = ClientPairing::uri(PublicUrl::base(), $onceToken);
+                        $apiTokenPairingQr = ClientPairing::qrSvg(PublicUrl::base(), $onceToken);
+                    } catch (\Throwable) {
+                        $apiTokenPairingUri = '';
+                        $apiTokenPairingQr = '';
+                    }
+                }
             }
             $apiTokens = (new ApiTokenStore($database))->listForUser($actor);
             $apiTokenScopes = self::allowedTokenScopes($auth);
             $pushDevices = (new DeviceStore($database))->listForUser($actor);
+            $syncPrograms = (new SyncDeviceStore($database))->listForUser($actor);
             $pushFcmEnabled = PushOutbox::enabled();
             $sseEnabled = LiveStream::enabled();
             require dirname(__DIR__, 2) . '/views/profile.php';

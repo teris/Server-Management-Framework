@@ -72,7 +72,7 @@ final class ConnectionWizard
             $getSshAuth = is_string($_GET['ssh_auth'] ?? null) ? $_GET['ssh_auth'] : null;
             $switchedViaGet = false;
             if (!$submitted) {
-                if (is_string($getProtocol) && in_array($getProtocol, ['sentry', 'certbot', 'ssh', 'json', 'soap'], true)) {
+                if (is_string($getProtocol) && in_array($getProtocol, ['sentry', 'certbot', 'ssh', 'json', 'soap', 'socket', 'tcp'], true)) {
                     $entry['protocol'] = $getProtocol;
                     $switchedViaGet = true;
                     if ($id === 'letsencrypt') {
@@ -86,6 +86,28 @@ final class ConnectionWizard
                                 unset($entry['auth'][$sshField]);
                             }
                         }
+                    } elseif ($id === 'docker') {
+                        $entry['auth'] = is_array($entry['auth'] ?? null) ? $entry['auth'] : [];
+                        if ($getProtocol === 'socket') {
+                            foreach (['host', 'port', 'username', 'password', 'private_key', 'passphrase', 'fingerprint'] as $sshField) {
+                                unset($entry['auth'][$sshField]);
+                            }
+                            $entry['socket'] = is_string($entry['socket'] ?? null) && $entry['socket'] !== ''
+                                ? $entry['socket'] : '/var/run/docker.sock';
+                            $entry['endpoint'] = 'http://localhost';
+                        } elseif ($getProtocol === 'tcp') {
+                            foreach (['host', 'port', 'username', 'password', 'private_key', 'passphrase', 'fingerprint'] as $sshField) {
+                                unset($entry['auth'][$sshField]);
+                            }
+                            unset($entry['socket']);
+                            if (($entry['endpoint'] ?? '') === 'http://localhost' || ($entry['endpoint'] ?? '') === 'https://unused.invalid') {
+                                $entry['endpoint'] = 'https://';
+                            }
+                        } else {
+                            $entry['socket'] = is_string($entry['socket'] ?? null) && $entry['socket'] !== ''
+                                ? $entry['socket'] : '/var/run/docker.sock';
+                            $entry['endpoint'] = 'https://unused.invalid';
+                        }
                     }
                 }
                 if (is_string($getSshAuth) && in_array($getSshAuth, ['password', 'key'], true)) {
@@ -93,7 +115,7 @@ final class ConnectionWizard
                     $switchedViaGet = true;
                 }
             }
-            if (is_string($_POST['protocol'] ?? null) && in_array($_POST['protocol'], ['sentry', 'certbot', 'ssh', 'json', 'soap'], true)) {
+            if (is_string($_POST['protocol'] ?? null) && in_array($_POST['protocol'], ['sentry', 'certbot', 'ssh', 'json', 'soap', 'socket', 'tcp'], true)) {
                 $entry['protocol'] = $_POST['protocol'];
             }
             if (is_string($_POST['ssh_auth_method'] ?? null) && in_array($_POST['ssh_auth_method'], ['password', 'key'], true)) {
@@ -142,10 +164,19 @@ final class ConnectionWizard
                             throw new RuntimeException('validation_failed');
                         }
                         $draft['entry']['enabled'] = ($_POST['enabled'] ?? '') === '1';
-                        $display = trim((string) ($draft['entry']['display_name'] ?? ''));
-                        if ($display === '' || mb_strlen($display) > 64) {
-                            throw new RuntimeException('validation_failed');
+                        if (!empty($draft['create'])) {
+                            $postedSlug = trim(View::text('instance_id'));
+                            if ($postedSlug !== '') {
+                                if (!ConfigLoader::isInstanceId($postedSlug)) {
+                                    throw new RuntimeException('instance_id_invalid');
+                                }
+                                if ($postedSlug !== $saveInstance && ProviderInstances::get($document, $id, $postedSlug) !== null) {
+                                    throw new RuntimeException('instance_id_taken');
+                                }
+                                $saveInstance = $postedSlug;
+                            }
                         }
+                        $draft['entry']['display_name'] = $saveInstance;
                         $document = ProviderInstances::put($document, $id, $saveInstance, $draft['entry']);
                         foreach ($document['providers'][$id]['instances'] as &$inst) {
                             $inst['auth'] = (object) ($inst['auth'] ?? []);
@@ -181,7 +212,7 @@ final class ConnectionWizard
                         ];
                         $step = 'connect';
                     } elseif ($action === 'probe_ssh') {
-                        if ($id !== 'letsencrypt' || $protocol !== 'ssh') {
+                        if (!in_array($id, ['letsencrypt', 'docker'], true) || $protocol !== 'ssh') {
                             throw new RuntimeException('validation_failed');
                         }
                         $sshFingerprint = self::probeFingerprint($entry);
@@ -195,7 +226,7 @@ final class ConnectionWizard
                         ];
                         $step = 'connect';
                     } else {
-                        if ($id === 'letsencrypt' && $protocol === 'ssh') {
+                        if (in_array($id, ['letsencrypt', 'docker'], true) && $protocol === 'ssh') {
                             // Prefer session-probed fingerprint: form-urlencoded turns '+' into spaces.
                             $probedFp = $previous['fingerprint_probed'] ?? null;
                             if (is_string($probedFp) && preg_match('~^SHA256:[A-Za-z0-9+/]{43}$~D', $probedFp)
@@ -216,7 +247,9 @@ final class ConnectionWizard
                                 throw new RuntimeException('wizard_letsencrypt_fingerprint_confirm_required');
                             }
                             self::assertSshReady($entry, is_string($probedFp) ? $probedFp : ($entry['auth']['fingerprint'] ?? null));
-                            self::assertRemoteCertbot($entry);
+                            if ($id === 'letsencrypt') {
+                                self::assertRemoteCertbot($entry);
+                            }
                         }
                         if ($creating) {
                             $postedSlug = trim(View::text('instance_id'));
@@ -230,6 +263,7 @@ final class ConnectionWizard
                                 $instanceId = $postedSlug;
                             }
                         }
+                        $entry['display_name'] = $instanceId;
                         $draft = [
                             'provider' => $id, 'instance' => $instanceId, 'create' => $creating,
                             'entry' => $entry, 'created' => time(), 'checked' => false,
@@ -301,6 +335,11 @@ final class ConnectionWizard
                         : ['host', 'port', 'username', 'password', 'fingerprint'],
                     default => ['inventory_token', 'control_token'],
                 },
+                'docker' => $protocol === 'ssh'
+                    ? ($sshAuthMethod === 'key'
+                        ? ['host', 'port', 'username', 'private_key', 'passphrase', 'fingerprint']
+                        : ['host', 'port', 'username', 'password', 'fingerprint'])
+                    : [],
                 default => [],
             }
         )));
@@ -312,15 +351,8 @@ final class ConnectionWizard
         $entry['enabled'] = true;
         $entry['tls'] ??= [];
         $entry['tls']['verify_ssl'] = isset($_POST['verify_ssl']);
-        if (array_key_exists('display_name', $_POST)) {
-            $display = trim(View::text('display_name'));
-            if ($display === '' || mb_strlen($display) > 64) {
-                throw new RuntimeException('display_name_invalid');
-            }
-            $entry['display_name'] = $display;
-        } elseif (!isset($entry['display_name']) || !is_string($entry['display_name']) || $entry['display_name'] === '') {
-            $entry['display_name'] = ConfigLoader::defaultDisplayName($id);
-        }
+        // Config display_name always mirrors the instance id (set by caller / put()).
+        unset($entry['display_name']);
         foreach (['endpoint', 'protocol', 'config_dir', 'archive_dir', 'socket', 'ca_bundle', 'client_cert', 'client_key'] as $field) {
             if (!array_key_exists($field, $_POST)) {
                 continue;
@@ -355,6 +387,31 @@ final class ConnectionWizard
             } else {
                 foreach (['host', 'port', 'username', 'password', 'private_key', 'passphrase', 'fingerprint'] as $sshField) {
                     unset($entry['auth'][$sshField]);
+                }
+            }
+        } elseif ($id === 'docker') {
+            if ($protocol === 'tcp') {
+                unset($entry['socket']);
+                foreach (['host', 'port', 'username', 'password', 'private_key', 'passphrase', 'fingerprint'] as $sshField) {
+                    unset($entry['auth'][$sshField]);
+                }
+            } elseif ($protocol === 'socket') {
+                foreach (['host', 'port', 'username', 'password', 'private_key', 'passphrase', 'fingerprint'] as $sshField) {
+                    unset($entry['auth'][$sshField]);
+                }
+                $entry['endpoint'] = 'http://localhost';
+                if (!isset($entry['socket']) || $entry['socket'] === '') {
+                    $entry['socket'] = '/var/run/docker.sock';
+                }
+            } elseif ($protocol === 'ssh') {
+                $entry['endpoint'] = 'https://unused.invalid';
+                if (!isset($entry['socket']) || $entry['socket'] === '') {
+                    $entry['socket'] = '/var/run/docker.sock';
+                }
+                if ($sshAuthMethod === 'password') {
+                    unset($entry['auth']['private_key'], $entry['auth']['passphrase']);
+                } else {
+                    unset($entry['auth']['password']);
                 }
             }
         }
@@ -479,6 +536,7 @@ final class ConnectionWizard
                 'ssh_timeout' => 'pve_ssh_timeout',
                 'ssh_unreachable' => 'pve_ssh_probe_failed',
                 'ssh_runtime_failed', 'ssh_protocol_error', 'ssh_failed' => 'pve_ssh_failed',
+                'ssh_certbot_missing' => 'wizard_letsencrypt_certbot_missing',
                 'ssh_script_failed' => $exit === 124
                     ? 'pve_ssh_timeout'
                     : ($missing ? 'wizard_letsencrypt_certbot_missing' : 'wizard_letsencrypt_certbot_failed'),

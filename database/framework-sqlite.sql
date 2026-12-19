@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS webui_metrics (
 
 CREATE INDEX IF NOT EXISTS webui_history_owner_time ON webui_history (owner, created_at);
 CREATE INDEX IF NOT EXISTS webui_metrics_provider_time ON webui_metrics (provider, sampled_at);
+CREATE INDEX IF NOT EXISTS webui_metrics_provider_metric_time ON webui_metrics (provider, metric, sampled_at);
 CREATE INDEX IF NOT EXISTS webui_metrics_time ON webui_metrics (sampled_at);
 
 -- Analytics: tenant-scoped sources, personal layouts and private exports.
@@ -243,7 +244,8 @@ CREATE TABLE IF NOT EXISTS webui_api_tokens (
     created_at BIGINT NOT NULL,
     last_used_at BIGINT NULL,
     revoked_at BIGINT NULL,
-    expires_at BIGINT NULL
+    expires_at BIGINT NULL,
+    bound_ip TEXT NULL
 );
 CREATE INDEX IF NOT EXISTS webui_api_tokens_owner ON webui_api_tokens (username, created_at);
 CREATE INDEX IF NOT EXISTS webui_api_tokens_prefix ON webui_api_tokens (token_prefix);
@@ -363,3 +365,92 @@ CREATE TABLE IF NOT EXISTS webui_push_outbox (
 CREATE INDEX IF NOT EXISTS webui_push_outbox_due ON webui_push_outbox (state, next_attempt_at);
 CREATE INDEX IF NOT EXISTS webui_push_outbox_user ON webui_push_outbox (username, created_at);
 CREATE INDEX IF NOT EXISTS webui_push_outbox_device ON webui_push_outbox (device_id, state);
+
+-- M1 Public status monitor (no secrets/hostnames in public payloads).
+CREATE TABLE IF NOT EXISTS webui_status_settings (
+    setting_key VARCHAR(64) NOT NULL PRIMARY KEY,
+    setting_value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS webui_status_components (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    component_key VARCHAR(64) NOT NULL UNIQUE,
+    label VARCHAR(160) NOT NULL,
+    source_type VARCHAR(24) NOT NULL,
+    source_ref VARCHAR(128) NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 100,
+    last_status VARCHAR(24) NOT NULL DEFAULT 'unknown',
+    last_heartbeat_at BIGINT NULL,
+    heartbeat_token_hash VARCHAR(64) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_status_components_enabled ON webui_status_components (enabled, sort_order);
+CREATE TABLE IF NOT EXISTS webui_status_incidents (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    component_id VARCHAR(32) NULL,
+    severity VARCHAR(16) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    state VARCHAR(16) NOT NULL,
+    started_at BIGINT NOT NULL,
+    resolved_at BIGINT NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_status_incidents_started ON webui_status_incidents (started_at);
+
+-- T1 Tickets (schema 17)
+CREATE TABLE IF NOT EXISTS webui_ticket_customers (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    email VARCHAR(254) NOT NULL,
+    display_name VARCHAR(160) NOT NULL DEFAULT '',
+    external_ref VARCHAR(128) NULL,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_ticket_customers_email ON webui_ticket_customers (email);
+CREATE INDEX IF NOT EXISTS webui_ticket_customers_external_ref ON webui_ticket_customers (external_ref);
+CREATE TABLE IF NOT EXISTS webui_tickets (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    number VARCHAR(24) NOT NULL UNIQUE,
+    customer_id VARCHAR(32) NULL,
+    requester_user VARCHAR(128) NOT NULL DEFAULT '',
+    subject VARCHAR(200) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    priority VARCHAR(16) NOT NULL,
+    category VARCHAR(64) NOT NULL DEFAULT '',
+    assignee VARCHAR(128) NOT NULL DEFAULT '',
+    provider_runtime_key VARCHAR(128) NULL,
+    access_token_hash VARCHAR(64) NULL,
+    created_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_tickets_status_updated ON webui_tickets (status, updated_at);
+CREATE INDEX IF NOT EXISTS webui_tickets_assignee_status ON webui_tickets (assignee, status);
+CREATE INDEX IF NOT EXISTS webui_tickets_customer ON webui_tickets (customer_id);
+CREATE INDEX IF NOT EXISTS webui_tickets_requester ON webui_tickets (requester_user);
+CREATE TABLE IF NOT EXISTS webui_ticket_messages (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    ticket_id VARCHAR(32) NOT NULL,
+    author_type VARCHAR(16) NOT NULL,
+    author_id VARCHAR(128) NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    is_internal INTEGER NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_ticket_messages_ticket ON webui_ticket_messages (ticket_id, created_at);
+
+-- F7 Dual approval (schema 18)
+CREATE TABLE IF NOT EXISTS webui_approvals (
+    id VARCHAR(32) NOT NULL PRIMARY KEY,
+    kind VARCHAR(32) NOT NULL,
+    requester VARCHAR(128) NOT NULL,
+    approver VARCHAR(128) NULL,
+    payload_json TEXT NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    summary VARCHAR(280) NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL,
+    decided_at BIGINT NULL,
+    expires_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS webui_approvals_status_kind ON webui_approvals (status, kind, created_at);
+CREATE INDEX IF NOT EXISTS webui_approvals_expires ON webui_approvals (expires_at);

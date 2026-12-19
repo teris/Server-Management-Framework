@@ -90,4 +90,41 @@ final class SyncDeviceStore
         $raw = base64_decode($row['public_key'], true);
         return is_string($raw) && strlen($raw) === SODIUM_CRYPTO_BOX_PUBLICKEYBYTES ? $raw : null;
     }
+
+    /**
+     * Client Apps (Manage/Monitor) that registered for Connection Sync (CS1).
+     * @return list<array{device_id:string,username:string,platform:string,algorithm:string,created_at:int,updated_at:int}>
+     */
+    public function listForUser(string $username): array
+    {
+        $statement = $this->database->getConnection()->prepare(
+            'SELECT device_id, username, platform, algorithm, created_at, updated_at
+             FROM webui_sync_devices WHERE username = ? ORDER BY updated_at DESC, device_id ASC'
+        );
+        $statement->execute([trim($username)]);
+        $out = [];
+        foreach ($statement->fetchAll() as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $out[] = [
+                'device_id' => (string) $row['device_id'],
+                'username' => (string) $row['username'],
+                'platform' => (string) $row['platform'],
+                'algorithm' => (string) $row['algorithm'],
+                'created_at' => (int) $row['created_at'],
+                'updated_at' => (int) $row['updated_at'],
+            ];
+        }
+        return $out;
+    }
+
+    public function deleteForUser(string $username, string $deviceId): bool
+    {
+        $statement = $this->database->getConnection()->prepare(
+            'DELETE FROM webui_sync_devices WHERE device_id = ? AND username = ?'
+        );
+        $statement->execute([trim($deviceId), trim($username)]);
+        return $statement->rowCount() > 0;
+    }
 }

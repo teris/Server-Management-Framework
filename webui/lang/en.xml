@@ -257,7 +257,7 @@
   <settings_saved>Settings saved</settings_saved>
   <language_saved>Language saved</language_saved>
   <database_driver_invalid>This database driver is not supported.</database_driver_invalid>
-  <database_unavailable>The WebUI database is unavailable.</database_unavailable>
+  <database_unavailable>The WebUI database is unreachable (service stopped, wrong host/port, or invalid credentials). MariaDB/MySQL or PostgreSQL must be running — e.g. systemctl start mariadb.</database_unavailable>
   <database_schema_missing>The WebUI database schema is missing.</database_schema_missing>
   <database>WebUI database</database>
   <local_state>Local settings and activity</local_state>
@@ -385,6 +385,7 @@
   <user_deleted>User deleted.</user_deleted>
   <user_invalid>Invalid username or role. Use 1–128 letters, digits, dots, underscores or hyphens.</user_invalid>
   <profile_invalid>Check display name, email address, language and time zone.</profile_invalid>
+  <profile_email_notification_help>Digest mail and other notifications go to this address when the e-mail channel is enabled. Sender and server are set by admins under Settings → Mail.</profile_email_notification_help>
   <user_exists>This username already exists.</user_exists>
   <user_missing>This account was not found.</user_missing>
   <users_changed>The user file changed in the meantime. Reload the page and review your changes.</users_changed>
@@ -462,7 +463,33 @@
   <api_token_scopes_required>At least one valid scope is required.</api_token_scopes_required>
   <api_token_not_found>Token not found or already revoked.</api_token_not_found>
   <api_tokens_title>API tokens</api_tokens_title>
-  <api_tokens_help>Personal Bearer tokens (`smf_…`) for native clients and automations. Plaintext is shown only once at creation. Scope `read` is enough for the monitoring companion.</api_tokens_help>
+  <api_tokens_help>Personal Bearer tokens (`smf_…`) for native clients and automations. Plaintext appears only once right after creation (show/hide, copy, QR for Android). Afterwards the WebUI keeps only the prefix for identification — the full secret cannot be shown again. Client sync needs scope `sync` (in addition to `read`).</api_tokens_help>
+  <api_token_show>Show token</api_token_show>
+  <api_token_hide>Hide token</api_token_hide>
+  <api_token_show_prefix>Show prefix</api_token_show_prefix>
+  <api_token_hide_prefix>Hide prefix</api_token_hide_prefix>
+  <api_token_copy>Copy token</api_token_copy>
+  <api_token_prefix_help>The list shows only the stored prefix for identification. Full plaintext exists only right after creation — if lost, create a new token and pair again via QR if needed.</api_token_prefix_help>
+  <api_token_pairing_qr_caption>QR code for the Android monitoring app</api_token_pairing_qr_caption>
+  <api_token_pairing_help>Scan with the app (or open the deep link): WebUI URL and token are applied and connection sync starts. The token must include scope `sync`.</api_token_pairing_help>
+  <api_token_pairing_manual>Pairing link (manual)</api_token_pairing_manual>
+  <sync_programs_title>Registered programs</sync_programs_title>
+  <sync_programs_help>Client apps (Manage/Monitor) that use Connection Sync (CS1) with scope `sync` to pull sealed provider configs. An entry appears after “Sync from WebUI”.</sync_programs_help>
+  <sync_programs_empty>No sync programs registered yet. Connect a client app with a sync-scoped token and synchronize.</sync_programs_empty>
+  <sync_program_device>Device ID</sync_program_device>
+  <sync_program_platform>Platform</sync_program_platform>
+  <sync_program_updated>Last synced</sync_program_updated>
+  <sync_program_delete>Remove</sync_program_delete>
+  <sync_program_confirm_delete>Remove this sync program (the client must register again).</sync_program_confirm_delete>
+  <sync_device_deleted_notice>Sync program removed.</sync_device_deleted_notice>
+  <sync_device_not_found>Sync program not found.</sync_device_not_found>
+  <sync_platform_windows>Windows</sync_platform_windows>
+  <sync_platform_linux>Linux</sync_platform_linux>
+  <sync_platform_macos>macOS</sync_platform_macos>
+  <sync_platform_android>Android</sync_platform_android>
+  <sync_platform_ios>iOS</sync_platform_ios>
+  <sync_platform_web>Web</sync_platform_web>
+  <sync_platform_unknown>Unknown</sync_platform_unknown>
   <api_tokens_empty>No active tokens yet.</api_tokens_empty>
   <api_tokens_no_scopes>No scopes available for this account.</api_tokens_no_scopes>
   <api_token_name>Name</api_token_name>
@@ -550,6 +577,7 @@
   <analytics_kpi_threshold>Analytics KPI threshold</analytics_kpi_threshold>
   <auto_refresh>Auto-refresh off</auto_refresh>
   <auto_refresh_on>Auto-refresh · {seconds} s</auto_refresh_on>
+  <metrics_loading>Loading measurements …</metrics_loading>
   <metrics_empty>No measurements for this timeframe yet. Missing API rights and unknown values are never shown as zero.</metrics_empty>
   <metrics_partial>Partial coverage: missing rights, a bounded container sample or unavailable measurements.</metrics_partial>
   <metrics_retention>Real samples · up to 7 days history · Portainer: container sample; Proxmox: reported nodes.</metrics_retention>
@@ -1112,10 +1140,163 @@
   <metrics_settings_collection>The dashboard fetches available measurements when refreshing. The optional background service also collects while the UI is closed, producing continuous history. The display interval does not set the service interval.</metrics_settings_collection>
   <metrics_settings_retention>Measurements are retained for up to seven days and aggregated for long periods. Missing permissions, unsupported metrics or limited container samples can cause gaps. Cleanup runs periodically when new measurements are recorded.</metrics_settings_retention>
   <metrics_settings_retention_live>Currently in the database (MetricStore): retention {days} days ({seconds} s), {rows} metric rows, oldest sample {oldest} days ago, newest {newest} s ago, last cleanup {pruned}.</metrics_settings_retention_live>
+  <ui_state_loading>Loading</ui_state_loading>
+  <ui_state_loading_help>Loading data. Please wait a moment.</ui_state_loading_help>
+  <ui_state_stale>Stale</ui_state_stale>
+  <ui_state_stale_help>Refresh failed. Last loaded values remain visible.</ui_state_stale_help>
+  <ui_state_offline>Offline</ui_state_offline>
+  <ui_state_offline_help>The service is unreachable or reports an outage.</ui_state_offline_help>
+  <ui_state_permission>Limited access</ui_state_permission>
+  <ui_state_permission_help>You lack permission for this view. An admin can grant it.</ui_state_permission_help>
+  <ui_state_timeout>Timed out</ui_state_timeout>
+  <ui_state_timeout_help>The request exceeded the time limit. Finished sections stay usable.</ui_state_timeout_help>
+  <status_public_title>Status</status_public_title>
+  <status_public_help>Aggregated operational status without internal infrastructure details.</status_public_help>
+  <status_public_disabled>The public status monitor is currently disabled.</status_public_disabled>
+  <status_public_open>Public status page</status_public_open>
+  <status_public_urls_title>Public addresses</status_public_urls_title>
+  <status_public_urls_help>Full URLs for the mini site, embed/iframe, and JSON. Use these on third-party homepages without exposing the admin UI.</status_public_urls_help>
+  <status_public_url_page>Status page (mini site)</status_public_url_page>
+  <status_public_url_embed>Embed / iframe</status_public_url_embed>
+  <status_public_url_json>JSON API</status_public_url_json>
+  <status_public_url_env_hint>Behind a reverse proxy set SMF_WEBUI_PUBLIC_URL to the public base URL (e.g. https://status.example.com).</status_public_url_env_hint>
+  <status_level_ok>Operational</status_level_ok>
+  <status_level_warn>Degraded</status_level_warn>
+  <status_level_crit>Outage</status_level_crit>
+  <status_level_maintenance>Maintenance</status_level_maintenance>
+  <status_level_unknown>Unknown</status_level_unknown>
+  <status_incidents_title>Incidents</status_incidents_title>
+  <status_incident_open>Open incident</status_incident_open>
+  <status_incident_opened>Incident published</status_incident_opened>
+  <status_incident_resolve>Resolve</status_incident_resolve>
+  <status_incident_resolved>Incident resolved</status_incident_resolved>
+  <status_incident_title>Title</status_incident_title>
+  <status_incident_message>Public message</status_incident_message>
+  <status_incident_severity>Severity</status_incident_severity>
+  <status_updated_at>Updated</status_updated_at>
+  <status_poll_hint>Suggested poll interval: {seconds}s</status_poll_hint>
+  <status_embed_title>Status badge</status_embed_title>
+  <status_embed_open>Embed preview</status_embed_open>
+  <status_embed_snippet>Embed snippet</status_embed_snippet>
+  <status_embed_help>Embed on third-party homepages without exposing the admin UI. Public data only.</status_embed_help>
+  <status_embed_label_ok>All systems ok</status_embed_label_ok>
+  <status_embed_label_warn>Degraded</status_embed_label_warn>
+  <status_embed_label_down>Outage</status_embed_label_down>
+  <status_config_title>Status monitor</status_config_title>
+  <status_config_help>Control what visitors see on the public status page — without exposing internal server details.</status_config_help>
+  <status_settings>Settings</status_settings>
+  <status_settings_saved>Status settings saved</status_settings_saved>
+  <status_public_enabled>Public status page enabled</status_public_enabled>
+  <status_maintenance_mode>Maintenance mode (manual)</status_maintenance_mode>
+  <status_maintenance_banner>Maintenance banner</status_maintenance_banner>
+  <status_poll_interval>Poll interval hint (seconds)</status_poll_interval>
+  <status_cache_ttl>Cache TTL (seconds)</status_cache_ttl>
+  <status_show_incidents>Show incidents publicly</status_show_incidents>
+  <status_incident_limit>Incident count</status_incident_limit>
+  <status_components>Services on the status page</status_components>
+  <status_components_help>Each component is a public row visitors see (e.g. “Website”, “Game servers”). Internal hosts or IPs never appear.</status_components_help>
+  <status_components_empty_title>No public services yet</status_components_empty_title>
+  <status_components_empty_help>Without entries the status page only shows “Unknown”. Add the first service below — that is enough to start.</status_components_empty_help>
+  <status_components_step1>Choose a display name</status_components_step1>
+  <status_components_step1_help>What visitors should read, e.g. “Website” or “API”.</status_components_step1_help>
+  <status_components_step2>Pick a source</status_components_step2>
+  <status_components_step2_help>Usually “Manual”: you set the status. “Provider” uses an SMF connection. “Heartbeat” is for external systems with a token.</status_components_step2_help>
+  <status_components_step3>Save and check the status page</status_components_step3>
+  <status_components_step3_help>Then open “Public status page”. Incidents and embed come after that.</status_components_step3_help>
+  <status_component_key>Technical key</status_component_key>
+  <status_component_key_help>Short internal ID (lowercase), e.g. website or api. Not the display name.</status_component_key_help>
+  <status_component_label>Display name</status_component_label>
+  <status_component_label_help>This text appears on the public page.</status_component_label_help>
+  <status_component_label_ph>e.g. Website</status_component_label_ph>
+  <status_component_form_help>Required: display name + key. The source controls where the state comes from.</status_component_form_help>
+  <status_component_add>Add service</status_component_add>
+  <status_component_add_another>Add another service</status_component_add_another>
+  <status_component_saved>Service saved</status_component_saved>
+  <status_component_deleted>Service removed</status_component_deleted>
+  <status_source_type>How is the state determined?</status_source_type>
+  <status_source_type_help>Manual = you set it here. Provider = from an SMF connection. Heartbeat = an external system reports in.</status_source_type_help>
+  <status_source_manual>Manual (set status yourself)</status_source_manual>
+  <status_source_provider>From SMF provider</status_source_provider>
+  <status_source_heartbeat>External heartbeat</status_source_heartbeat>
+  <status_source_ref>Which provider?</status_source_ref>
+  <status_source_ref_help>Only for “From SMF provider”. The enabled SMF connection is stored (display name) — never host or IP.</status_source_ref_help>
+  <status_source_ref_empty>No enabled SMF connection found. Enable at least one provider under Connections, then reopen this page.</status_source_ref_empty>
+  <status_initial_state>Initial status</status_initial_state>
+  <status_initial_state_help>For manual entries, the first public state. Provider/heartbeat will overwrite it later.</status_initial_state_help>
+  <status_sort_order>Sort order</status_sort_order>
+  <status_sort_order_help>Lower numbers appear higher on the status page.</status_sort_order_help>
+  <status_sync_providers>Refresh states from providers</status_sync_providers>
+  <status_sync_providers_help>Reads the last cached provider status into linked components. Does not live-call every API.</status_sync_providers_help>
+  <status_synced>Provider status synced</status_synced>
+  <status_issue_token>Issue heartbeat token</status_issue_token>
+  <status_heartbeat_token_issued>Token issued (shown once)</status_heartbeat_token_issued>
+  <status_heartbeat_token_once>New heartbeat token (once):</status_heartbeat_token_once>
+  <status_preview>Public preview (JSON)</status_preview>
+  <nav_group_overview>Overview</nav_group_overview>
+  <nav_group_infrastructure>Infrastructure</nav_group_infrastructure>
+  <nav_group_operations>Operations</nav_group_operations>
+  <nav_group_administration>Administration</nav_group_administration>
+  <nav_group_account>Account</nav_group_account>
+  <nav_group_developer>Developer</nav_group_developer>
+  <nav_more>More</nav_more>
+  <nav_no_providers_hint>No active services yet. Create a connection first.</nav_no_providers_hint>
+  <connections_wizard_hint>New connection opens the wizard. Setup guides and JSON stay under secondary actions.</connections_wizard_hint>
+  <connections_setup_guides>Setup guides</connections_setup_guides>
+  <status_dashboard_title>Status</status_dashboard_title>
+  <status_dashboard_help>Problems first, then the most important services. The classic dashboard remains optional.</status_dashboard_help>
+  <status_today_title>Today</status_today_title>
+  <status_today_providers>Services OK: {ok}/{total}</status_today_providers>
+  <status_today_tickets_soon>Tickets: coming soon</status_today_tickets_soon>
+  <status_today_failed_jobs>Failed jobs (24h): {count}</status_today_failed_jobs>
+  <status_problem_count>{count} problems</status_problem_count>
+  <status_tiles_problems>Affected services</status_tiles_problems>
+  <status_tiles_providers>Active services</status_tiles_providers>
+  <status_all_providers>All providers</status_all_providers>
+  <status_calm_ok>All quiet — no reported problems.</status_calm_ok>
+  <status_calm_help>Open Fleet for the full overview or the classic dashboard for tiles and charts.</status_calm_help>
+  <guided_setup_title>First setup in three steps</guided_setup_title>
+  <guided_setup_help>No service connected yet. Start here without detours.</guided_setup_help>
+  <guided_setup_step1>Create a connection</guided_setup_step1>
+  <guided_setup_step1_help>Open the wizard and add a provider with endpoint and credentials.</guided_setup_step1_help>
+  <guided_setup_step2>Test the connection</guided_setup_step2>
+  <guided_setup_step2_help>Run the check under Connections and fill any missing fields.</guided_setup_step2_help>
+  <guided_setup_step3>Done</guided_setup_step3>
+  <guided_setup_step3_help>Status appears here afterwards. Optional: enable the classic dashboard in Settings.</guided_setup_step3_help>
+  <classic_dashboard>Classic dashboard</classic_dashboard>
+  <classic_dashboard_help>After login, show the full widget dashboard instead of the slim status page.</classic_dashboard_help>
+  <classic_dashboard_open>Classic dashboard</classic_dashboard_open>
+  <classic_dashboard_hint>Power users: enable the classic dashboard permanently under Settings</classic_dashboard_hint>
+  <data_retention_title>Data retention</data_retention_title>
+  <data_retention_help>Retention windows for activity, jobs, notifications, events, audit and outbox. Values apply on the next retention run (hourly event worker or CLI force). Metrics stay with MetricStore (7 days).</data_retention_help>
+  <data_retention_cli>CLI (force): {command}</data_retention_cli>
+  <data_retention_last_pruned>Last pruned (UTC): {when}</data_retention_last_pruned>
+  <data_retention_default>Default {days} days · allowed {min}–{max}</data_retention_default>
+  <data_retention_activity>Activity (days)</data_retention_activity>
+  <data_retention_async_jobs>Finished async jobs (days)</data_retention_async_jobs>
+  <data_retention_notifications>Notifications (days)</data_retention_notifications>
+  <data_retention_events>Events (days)</data_retention_events>
+  <data_retention_audit>Audit (days)</data_retention_audit>
+  <data_retention_outbox>Outbox delivered/dead (days)</data_retention_outbox>
+  <data_retention_tickets>Closed tickets (days)</data_retention_tickets>
+  <ticket_missing>Ticket not found</ticket_missing>
+  <ticket_validation_failed>Subject and message are required</ticket_validation_failed>
+  <ticket_email_invalid>Invalid customer e-mail</ticket_email_invalid>
+  <ticket_runtime_invalid>Invalid runtime_key</ticket_runtime_invalid>
+  <data_retention_saved>Retention windows saved</data_retention_saved>
   <cache_settings_title>Read cache (SDK)</cache_settings_title>
-  <cache_settings_help>Clears only the private ReadCache for provider read results. UI preferences, layouts, snippets and sessions stay untouched. Mutations still require CSRF and confirmation.</cache_settings_help>
+  <cache_settings_help>Clears only the private ReadCache for provider read results. UI preferences, layouts, snippets and sessions stay untouched. CSRF remains required; no extra confirmation is needed for a cache rebuild.</cache_settings_help>
   <cache_settings_status>Status: {configured}, TTL {ttl} s, {entries} entries (no payload contents).</cache_settings_status>
   <cache_settings_stats>Stats: {hits} hits, {misses} misses, ratio {ratio}; oldest entry {oldest} s ago, newest {newest} s ago (no payloads).</cache_settings_stats>
+  <cache_settings_stats_heading>Cache statistics</cache_settings_stats_heading>
+  <cache_settings_by_provider>Entries by provider</cache_settings_by_provider>
+  <cache_stat_state>State</cache_stat_state>
+  <cache_stat_ttl>TTL</cache_stat_ttl>
+  <cache_stat_entries>Entries</cache_stat_entries>
+  <cache_stat_hits>Hits</cache_stat_hits>
+  <cache_stat_misses>Misses</cache_stat_misses>
+  <cache_stat_ratio>Hit ratio</cache_stat_ratio>
+  <cache_stat_oldest>Oldest entry</cache_stat_oldest>
+  <cache_stat_newest>Newest entry</cache_stat_newest>
   <cache_clear_provider>Clear cache: {provider}</cache_clear_provider>
   <cache_clear_all>Clear entire read cache</cache_clear_all>
   <cache_cleared>Read cache cleared.</cache_cleared>
@@ -1146,7 +1327,15 @@
   <fleet_tags_input>Tags</fleet_tags_input>
   <fleet_enabled_offline>Enabled, not loaded</fleet_enabled_offline>
   <instance_id>Instance ID</instance_id>
-  <instance_id_help>Short slug: lowercase a–z, 0–9, hyphen; immutable after create. Rename only via the display name.</instance_id_help>
+  <instance_id_help>Short slug: lowercase a–z, 0–9, hyphen. The configured display name is always this instance ID.</instance_id_help>
+  <instance_label_is_id_help>Display name = instance ID (slug: a–z, 0–9, hyphen, max 32). Set personal aliases later under Connections — only for your account.</instance_label_is_id_help>
+  <instance_label_personal>Personal display name</instance_label_personal>
+  <instance_label_personal_help>Visible only to you. Leave empty to use the instance ID. Other users keep their own aliases. Use Save or Enter to apply.</instance_label_personal_help>
+  <instance_label_personal_hint>Set a personal display name under Connections.</instance_label_personal_hint>
+  <instance_label_save>Save</instance_label_save>
+  <instance_label_saved>Personal display name saved.</instance_label_saved>
+  <shell_nav_collapse>Collapse instances</shell_nav_collapse>
+  <shell_nav_expand>Expand instances</shell_nav_expand>
   <instance_id_invalid>Invalid instance ID (slug: a–z, 0–9, hyphen, max 32 characters).</instance_id_invalid>
   <instance_id_taken>This instance ID already exists for the provider type.</instance_id_taken>
   <display_name_invalid>Display name missing or too long (max 64 characters).</display_name_invalid>
@@ -1157,7 +1346,7 @@
   <connection_delete>Delete instance</connection_delete>
   <connection_delete_confirm>Delete this provider instance and its health history?</connection_delete_confirm>
   <connection_duplicate>Duplicate as new instance</connection_duplicate>
-  <connection_duplicate_help>Copies address, timeout, TLS and optional paths without auth fields or headers. Enter credentials again. A tested draft creates an additional instance with a new instance ID; the display name is editable.</connection_duplicate_help>
+  <connection_duplicate_help>Copies address, timeout, TLS and optional paths without auth fields or headers. Enter credentials again. A tested draft creates an additional instance with a new instance ID; display name = instance ID.</connection_duplicate_help>
   <connection_export>Download masked configuration</connection_export>
   <connection_export_help>Administrators only. Auth fields, headers and unknown values are masked; environment variables are not resolved. Addresses and local paths remain visible. The file contains no usable credentials.</connection_export_help>
   <connection_check_stale>Check outdated – configuration changed</connection_check_stale>
@@ -1192,7 +1381,20 @@
   <connection_missing_title>Incomplete setup</connection_missing_title>
   <connection_missing_field>Missing: {field}</connection_missing_field>
   <connection_checklist_ok>Required fields from the template are present (secrets are not inspected).</connection_checklist_ok>
-  <wizard_docker_socket_help>Linux/macOS: Unix socket e.g. /var/run/docker.sock. Windows: named pipe npipe:////./pipe/docker_engine or a TCP endpoint with TLS. Endpoint and socket may be combined; without either the connection is incomplete.</wizard_docker_socket_help>
+  <wizard_docker_socket_help>Only for local Docker on this WebUI host: Unix socket e.g. /var/run/docker.sock. For remote servers choose “TCP API” or “SSH” — do not mix a socket with a remote URL.</wizard_docker_socket_help>
+  <wizard_docker_protocol_help>Socket = Docker local on the WebUI host. TCP API = engine over HTTP(S), typically port 2376 with client certificates. SSH = engine API over SSH against the remote socket (no open Docker TCP).</wizard_docker_protocol_help>
+  <wizard_docker_protocol_socket>Local socket</wizard_docker_protocol_socket>
+  <wizard_docker_protocol_tcp>TCP API</wizard_docker_protocol_tcp>
+  <wizard_docker_protocol_ssh>SSH</wizard_docker_protocol_ssh>
+  <wizard_docker_tcp_help>HTTPS URL of the Docker engine (e.g. https://10.77.0.120:2376). Add TLS client certificates below when the daemon requires mTLS. Do not set a local socket.</wizard_docker_tcp_help>
+  <wizard_docker_tls_help>Docker TCP with TLS (port 2376) often needs CA, client certificate and key (paths on the WebUI server).</wizard_docker_tls_help>
+  <wizard_docker_ssh_help>SSH to the target host; the Docker API is called there with curl against the Unix socket. Probe and confirm the fingerprint first.</wizard_docker_ssh_help>
+  <wizard_docker_remote_socket>Remote Unix socket</wizard_docker_remote_socket>
+  <wizard_docker_ssh_socket_help>Docker socket path on the remote host (usually /var/run/docker.sock). curl must be on that host’s PATH.</wizard_docker_ssh_socket_help>
+  <wizard_docker_ssh_check_help>The connection test checks SSH, then GET /version via the remote socket.</wizard_docker_ssh_check_help>
+  <wizard_docker_unreachable>Docker is unreachable. For TCP: check URL, TLS certificates and firewall. For SSH: check host, login and remote socket.</wizard_docker_unreachable>
+  <wizard_docker_ssh_curl_missing>SSH succeeded, but curl is missing on the remote host (needed for the Docker API over the socket).</wizard_docker_ssh_curl_missing>
+  <wizard_docker_ssh_api_failed>SSH succeeded, but the Docker API call over the remote socket failed (curl non-zero exit). Check socket path, Docker service and permissions on the target host.</wizard_docker_ssh_api_failed>
   <wizard_letsencrypt_protocol_help>certbot = Certbot local on the WebUI host (no tokens); ssh = Certbot on a remote host over SSH; sentry = remote Sentry API with inventory/control tokens.</wizard_letsencrypt_protocol_help>
   <wizard_letsencrypt_paths_help>Typical on Linux: /etc/letsencrypt and /etc/letsencrypt/archive. On Windows use absolute Certbot config and archive paths. Read only the public chain from the archive.</wizard_letsencrypt_paths_help>
   <wizard_letsencrypt_ssh_paths_help>Paths refer to the remote host (typically /etc/letsencrypt and /etc/letsencrypt/archive). Certbot must be installed there and reachable over SSH.</wizard_letsencrypt_ssh_paths_help>
@@ -1257,9 +1459,18 @@
   <session_platform_android>Android</session_platform_android>
   <session_platform_ios>iOS</session_platform_ios>
   <optional_modules>Optional modules</optional_modules>
+  <optional_module_name>Module</optional_module_name>
+  <optional_module_status>Status</optional_module_status>
+  <optional_module_confirm>Confirm change</optional_module_confirm>
+  <optional_module_open>Open</optional_module_open>
   <playbooks_title>Playbooks</playbooks_title>
   <playbooks_activation_help>Disabled by default. Runs individually confirmed steps across services. Enabling this module does not enable providers.</playbooks_activation_help>
-  <extensions_admin_help>Optional modules and path-based extensions (N12). No remote download; only folders under webui/src/Modules.</extensions_admin_help>
+  <tickets_activation_help>Ticket workbench for support requests (internal and public form). Enabled by default.</tickets_activation_help>
+  <fleet_activation_help>Fleet overview: compare instances, tags, probe, and optional bulk start/stop. Enabled by default.</fleet_activation_help>
+  <audit_activation_help>Audit log, async jobs, and webhook endpoints. Enabled by default.</audit_activation_help>
+  <status_monitor_activation_help>Public status monitor with embed, mini site, and JSON. Admin config under Status monitor. Enabled by default.</status_monitor_activation_help>
+  <state_backup_activation_help>State backup wizard (download/restore of config and state). Enabled by default.</state_backup_activation_help>
+  <extensions_admin_help>Optional modules and path-based extensions (N12). No remote download; only folders under webui/src/Modules. Includes Status monitor, Audit &amp; Jobs, State backup, Tickets, and Fleet.</extensions_admin_help>
   <extension_activation_help>Disabled by default. Enabling loads routes/hooks locally from the module folder.</extension_activation_help>
   <extension_kind>Extension</extension_kind>
   <extension_widget>Extension widget</extension_widget>
@@ -1287,10 +1498,24 @@
   <notifications_prefs_title>Notifications</notifications_prefs_title>
   <notifications_prefs_help>In-app inbox fed by events (thresholds, KPI, webhook tests, provider health). Mute and quiet hours are per user.</notifications_prefs_help>
   <notifications_toasts>Show toast notices</notifications_toasts>
+  <notifications_toasts_help>Shows short bottom-right notices for new unread items (outside quiet hours).</notifications_toasts_help>
+  <notifications_mute_title>Mute event types</notifications_mute_title>
+  <notifications_mute_help>Checked types are hidden from the inbox and toasts. Stored notifications remain and reappear when you unmute.</notifications_mute_help>
   <notifications_mute_type>Mute: {type}</notifications_mute_type>
-  <notifications_quiet_start>Quiet hours start</notifications_quiet_start>
-  <notifications_quiet_end>Quiet hours end</notifications_quiet_end>
-  <notifications_quiet_tz>Quiet hours timezone</notifications_quiet_tz>
+  <notifications_mute_metric_threshold>Metric thresholds</notifications_mute_metric_threshold>
+  <notifications_mute_analytics_kpi>Analytics KPI thresholds</notifications_mute_analytics_kpi>
+  <notifications_mute_webhook_test>Webhook tests</notifications_mute_webhook_test>
+  <notifications_mute_provider_health>Provider connection failures</notifications_mute_provider_health>
+  <notifications_mute_certificate_expiry>Certificate expiry (warning)</notifications_mute_certificate_expiry>
+  <notifications_mute_certificate_expiry_critical>Certificate expiry (critical)</notifications_mute_certificate_expiry_critical>
+  <notifications_prefs_saved>Notification preferences saved</notifications_prefs_saved>
+  <ui_preferences_saved>Interface preferences saved</ui_preferences_saved>
+  <notifications_quiet_title>Quiet hours</notifications_quiet_title>
+  <notifications_quiet_help>During this window, toasts and push are paused and the daily digest is deferred. Leave empty for no quiet hours. Overnight windows (e.g. 22:00–06:00) are allowed.</notifications_quiet_help>
+  <notifications_quiet_start>Start</notifications_quiet_start>
+  <notifications_quiet_end>End</notifications_quiet_end>
+  <notifications_quiet_tz>Time zone</notifications_quiet_tz>
+  <notifications_quiet_tz_help>Applies to quiet hours and the digest clock. Same IANA zones as in the user profile.</notifications_quiet_tz_help>
   <notification_metric_threshold>Metric threshold exceeded</notification_metric_threshold>
   <notification_analytics_kpi>Analytics KPI threshold</notification_analytics_kpi>
   <notification_webhook_test>Webhook test fired</notification_webhook_test>
@@ -1359,10 +1584,134 @@
   <notifications_channels_title>Channels</notifications_channels_title>
   <notifications_channels_help>The inbox is always on. Push applies immediately to registered devices. E-mail and webhook relay are delivered with the daily digest (enable the digest).</notifications_channels_help>
   <notifications_channel_push>Push (devices)</notifications_channel_push>
-  <notifications_channel_email>E-mail (digest, needs a profile address and SMF_WEBUI_MAIL_*)</notifications_channel_email>
+  <notifications_channel_email>E-mail (digest, needs a profile address and mail delivery enabled in Settings)</notifications_channel_email>
+  <settings_tabs_label>Settings sections</settings_tabs_label>
+  <settings_tab_general>General</settings_tab_general>
+  <settings_tab_interface>Interface</settings_tab_interface>
+  <settings_tab_notifications>Notifications</settings_tab_notifications>
+  <settings_tab_mail>Mail</settings_tab_mail>
+  <settings_tab_data>Data &amp; cache</settings_tab_data>
+  <settings_tab_database>Database</settings_tab_database>
+  <settings_tab_modules>Modules</settings_tab_modules>
+  <settings_tab_security>Security</settings_tab_security>
+  <database_settings_title>WebUI database</database_settings_title>
+  <database_settings_help>Switch between SQLite, MySQL/MariaDB and PostgreSQL. The active connection prefers <code>database.json</code> in the config directory, otherwise the process environment. Missing server databases and tables are created on save.</database_settings_help>
+  <database_settings_migration_warning>Create a state backup before switching. On save you choose data migration or a fresh schema.</database_settings_migration_warning>
+  <database_settings_sqlite_help>File path for the SQLite database. The directory is created when needed.</database_settings_sqlite_help>
+  <database_settings_create_db_help>The database service must be running (e.g. systemctl start mariadb). If the named database does not exist yet, the WebUI creates it when the user has privileges. Then the schema is applied. Large tables (metrics) are copied table-by-table in batches — use “Test connection” first.</database_settings_create_db_help>
+  <database_migration_chunked_help>With “Migrate data”, the WebUI copies table by table in small steps and shows progress. It uses the data snapshot from start; new metrics are not written until finish. <code>database.json</code> switches only after a successful finish; until then the WebUI keeps using the current database. Cancel or timeout ends only the job — without crashing the UI.</database_migration_chunked_help>
+  <database_migration_progress>Migration in progress</database_migration_progress>
+  <database_migration_table>Table {table}</database_migration_table>
+  <database_migration_rows>Rows {done}/{total}</database_migration_rows>
+  <database_migration_keep_old>The live WebUI stays on the current database until the migration finishes successfully.</database_migration_keep_old>
+  <database_migration_freeze>During migration, new metric samples are frozen. Only the snapshot from migration start is copied.</database_migration_freeze>
+  <database_migration_cancel>Cancel migration</database_migration_cancel>
+  <database_migration_cancelled>Migration cancelled. The current database stays active.</database_migration_cancelled>
+  <database_migration_failed>Migration failed. The current database stays active.</database_migration_failed>
+  <database_migration_started>Migration started. Progress is shown; the switch happens only after a successful finish.</database_migration_started>
+  <database_migration_retry>Brief connection/server error – continuing migration…</database_migration_retry>
+  <database_settings_mode>On save</database_settings_mode>
+  <database_settings_mode_migrate>Migrate data (create schema and copy table contents from the current target)</database_settings_mode_migrate>
+  <database_settings_mode_migrate_help>Copies WebUI tables to the new target in chunks. The target is cleared first. The user file (<code>webui-users.json</code>) is unchanged. Switch only after success.</database_settings_mode_migrate_help>
+  <database_settings_mode_fresh>Set up fresh (schema only, no data copy)</database_settings_mode_fresh>
+  <database_settings_mode_fresh_help>Creates empty tables on the new target. Sessions, tokens, tickets and settings from the old DB are not copied.</database_settings_mode_fresh_help>
+  <database_settings_migrated>Database target saved; schema applied and data migrated. Active on the next request.</database_settings_migrated>
+  <database_settings_fresh>Database target saved; empty schema applied (no data copy). Active on the next request.</database_settings_fresh>
+  <database_settings_active>Active driver</database_settings_active>
+  <database_settings_source>Configuration source</database_settings_source>
+  <database_settings_source_file>database.json file</database_settings_source_file>
+  <database_settings_source_environment>Process environment</database_settings_source_environment>
+  <database_settings_source_hint>Driver and connection under Settings → Database. The file overrides ENV.</database_settings_source_hint>
+  <database_settings_driver>Database type</database_settings_driver>
+  <database_driver_sqlite>SQLite (file)</database_driver_sqlite>
+  <database_driver_mysql>MySQL / MariaDB</database_driver_mysql>
+  <database_driver_pgsql>PostgreSQL</database_driver_pgsql>
+  <database_settings_sqlite_path>SQLite file path</database_settings_sqlite_path>
+  <database_settings_host>Host</database_settings_host>
+  <database_settings_port>Port</database_settings_port>
+  <database_settings_name>Database name</database_settings_name>
+  <database_settings_user>User</database_settings_user>
+  <database_settings_password>Password</database_settings_password>
+  <database_settings_password_keep>Leave unchanged</database_settings_password_keep>
+  <database_settings_keep_password>Keep existing password</database_settings_keep_password>
+  <database_settings_charset>Charset</database_settings_charset>
+  <database_settings_test>Test connection</database_settings_test>
+  <database_settings_save>Save and apply schema</database_settings_save>
+  <database_settings_test_ok>Connection ok ({driver}).</database_settings_test_ok>
+  <database_settings_saved>Database target saved. The WebUI uses it on the next request.</database_settings_saved>
+  <database_host_invalid>Invalid host.</database_host_invalid>
+  <database_port_invalid>Invalid port.</database_port_invalid>
+  <database_name_invalid>Invalid database name.</database_name_invalid>
+  <database_sqlite_path_invalid>SQLite path must be absolute.</database_sqlite_path_invalid>
+  <database_config_path_unavailable>Config directory for database.json is not writable.</database_config_path_unavailable>
+  <database_config_write_failed>Could not write database.json.</database_config_write_failed>
+  <database_config_invalid>database.json is invalid.</database_config_invalid>
+  <settings_notifications_mail_hint>Configure server delivery (local/SMTP) under</settings_notifications_mail_hint>
+  <mail_settings_unavailable>Mail settings could not be loaded.</mail_settings_unavailable>
+  <mail_settings_title>Mail delivery</mail_settings_title>
+  <mail_settings_help>Base install: send notifications via local PHP mail, an external SMTP server, or disable delivery. SMTP passwords are sealed at rest when SMF_WEBUI_DATA_KEY is set.</mail_settings_help>
+  <mail_settings_recipient_help>From address is system-wide. Recipients are each user’s profile e-mail address.</mail_settings_recipient_help>
+  <mail_mode>Delivery mode</mail_mode>
+  <mail_mode_disabled>Disabled</mail_mode_disabled>
+  <mail_mode_local>Local (PHP mail / sendmail)</mail_mode_local>
+  <mail_mode_smtp>External SMTP server</mail_mode_smtp>
+  <mail_from>From address</mail_from>
+  <mail_from_name>From name</mail_from_name>
+  <mail_reply_to>Reply-To (optional)</mail_reply_to>
+  <mail_subject_prefix>Subject prefix</mail_subject_prefix>
+  <mail_smtp_host>SMTP host</mail_smtp_host>
+  <mail_smtp_port>SMTP port</mail_smtp_port>
+  <mail_smtp_encryption>Encryption</mail_smtp_encryption>
+  <mail_smtp_encryption_tls>STARTTLS</mail_smtp_encryption_tls>
+  <mail_smtp_encryption_ssl>SSL/TLS</mail_smtp_encryption_ssl>
+  <mail_smtp_encryption_none>None</mail_smtp_encryption_none>
+  <mail_smtp_username>SMTP username</mail_smtp_username>
+  <mail_smtp_password>SMTP password</mail_smtp_password>
+  <mail_smtp_password_kept>(stored password kept)</mail_smtp_password_kept>
+  <mail_clear_smtp_password>Clear stored SMTP password</mail_clear_smtp_password>
+  <mail_test_to>Test recipient</mail_test_to>
+  <mail_probe_help>“Check SMTP” verifies reachability, EHLO, encryption and login with the form values — without saving and without sending mail.</mail_probe_help>
+  <mail_test_help>“Send test message” runs the SMTP check first, then sends mail. Empty = your profile e-mail. Form values are not saved.</mail_test_help>
+  <mail_save_help>Save persists settings (confirmation required). Check/test never change the stored configuration.</mail_save_help>
+  <mail_probe_run>Check SMTP (EHLO)</mail_probe_run>
+  <mail_test_send>Send test message</mail_test_send>
+  <mail_probe_title>SMTP check result</mail_probe_title>
+  <mail_probe_ok>SMTP check succeeded</mail_probe_ok>
+  <mail_probe_target>Target: {host}:{port} · Encryption: {encryption}</mail_probe_target>
+  <mail_probe_step_connect>Server connection</mail_probe_step_connect>
+  <mail_probe_step_greeting>SMTP greeting (220)</mail_probe_step_greeting>
+  <mail_probe_step_ehlo>EHLO</mail_probe_step_ehlo>
+  <mail_probe_step_starttls>STARTTLS</mail_probe_step_starttls>
+  <mail_probe_step_implicit_tls>Implicit SSL/TLS</mail_probe_step_implicit_tls>
+  <mail_probe_step_plain>Unencrypted session</mail_probe_step_plain>
+  <mail_probe_step_auth>Authentication (AUTH LOGIN)</mail_probe_step_auth>
+  <mail_probe_step_auth_skipped>Authentication skipped (no username)</mail_probe_step_auth_skipped>
+  <mail_probe_step_local>Local delivery (from address checked)</mail_probe_step_local>
+  <mail_probe_step_smtp>SMTP step</mail_probe_step_smtp>
+  <mail_smtp_hint_587_starttls>Server answers without implicit SSL — typical for ports 587/25 with STARTTLS instead of SSL/TLS.</mail_smtp_hint_587_starttls>
+  <mail_smtp_hint_465_ssl>Server accepts implicit SSL — typical for port 465 with SSL/TLS instead of STARTTLS.</mail_smtp_hint_465_ssl>
+  <mail_test_subject>SMF WebUI test message</mail_test_subject>
+  <mail_test_body>This is a test message from the Server Management Framework. If you received this e-mail, delivery is configured correctly.</mail_test_body>
+  <mail_settings_saved>Mail settings saved</mail_settings_saved>
+  <mail_test_sent>Test message sent</mail_test_sent>
+  <mail_from_invalid>A valid From address is required</mail_from_invalid>
+  <mail_reply_invalid>Reply-To is not a valid e-mail address</mail_reply_invalid>
+  <mail_smtp_host_invalid>SMTP host is invalid</mail_smtp_host_invalid>
+  <mail_test_recipient_invalid>A valid test recipient address is required</mail_test_recipient_invalid>
+  <mail_disabled>Mail delivery is disabled — choose local or SMTP mode</mail_disabled>
+  <mail_test_failed>Test message could not be sent</mail_test_failed>
+  <mail_smtp_connect_failed>SMTP connection failed (check host/port/encryption)</mail_smtp_connect_failed>
+  <mail_smtp_greeting_failed>SMTP greeting failed</mail_smtp_greeting_failed>
+  <mail_smtp_ehlo_failed>EHLO failed</mail_smtp_ehlo_failed>
+  <mail_smtp_probe_failed>SMTP check failed</mail_smtp_probe_failed>
+  <mail_smtp_tls_failed>Could not enable STARTTLS</mail_smtp_tls_failed>
+  <mail_smtp_auth_failed>SMTP authentication failed (username/password)</mail_smtp_auth_failed>
+  <mail_smtp_recipient_rejected>SMTP rejected the recipient</mail_smtp_recipient_rejected>
+  <mail_smtp_failed>SMTP delivery failed</mail_smtp_failed>
+  <mail_local_failed>Local mail delivery (PHP mail) failed</mail_local_failed>
   <notifications_channel_webhook>Webhook relay (digest event notification.digest)</notifications_channel_webhook>
   <notifications_digest>Create a daily digest as one inbox notification</notifications_digest>
-  <notifications_digest_time>Digest time (quiet-hours time zone)</notifications_digest_time>
+  <notifications_digest_time>Digest time</notifications_digest_time>
   <notifications_digest_help>The event worker summarises unread, non-muted notifications since the last digest. It is deferred during quiet hours.</notifications_digest_help>
   <notification_digest>Daily digest: unread notifications</notification_digest>
   <notification_digest_mail_intro>There are {count} unread notifications since the last digest:</notification_digest_mail_intro>
@@ -1375,4 +1724,112 @@
   <palette_action_cache_clear>Clear read cache</palette_action_cache_clear>
   <palette_action_start>Start {name}</palette_action_start>
   <palette_action_shutdown>Shut down {name}</palette_action_shutdown>
+  <api_token_last_used>Last used</api_token_last_used>
+  <api_token_never_used>Never used</api_token_never_used>
+  <api_token_bound_ip>IP bind (optional)</api_token_bound_ip>
+  <api_token_bound_ip_placeholder>e.g. 203.0.113.10</api_token_bound_ip_placeholder>
+  <api_token_bound_ip_help>Leave empty = any network. Otherwise only this client IP.</api_token_bound_ip_help>
+  <api_token_unbound>unbound</api_token_unbound>
+  <totp_throttled>Too many 2FA attempts. Try again later.</totp_throttled>
+  <totp_recovery_regenerate>Regenerate recovery codes</totp_recovery_regenerate>
+  <totp_confirm_recovery_regenerate>Invalidate old recovery codes and show new ones once.</totp_confirm_recovery_regenerate>
+  <totp_recovery_regenerated>New recovery codes generated. Store them securely now.</totp_recovery_regenerated>
+  <totp_not_enabled>TOTP is not enabled for this account.</totp_not_enabled>
+  <oidc_error_title>SSO sign-in failed</oidc_error_title>
+  <oidc_error_description>OpenID Connect sign-in could not be completed.</oidc_error_description>
+  <oidc_back_to_login>Back to login</oidc_back_to_login>
+  <oidc_retry>Retry SSO</oidc_retry>
+  <ha_standby_banner_title>HA standby (read-only)</ha_standby_banner_title>
+  <ha_standby_banner_body>This node is standby (SMF_WEBUI_HA_ROLE=standby). Writes are blocked — only the active node writes.</ha_standby_banner_body>
+  <ha_standby_read_only>Writes are blocked on the standby node.</ha_standby_read_only>
+  <state_backup_title>State backup</state_backup_title>
+  <state_backup_description>Admin wizard for WebUI config and state archives (alongside CLI).</state_backup_description>
+  <state_backup_readonly_notice>Read-only or HA standby: restore is blocked; download remains available.</state_backup_readonly_notice>
+  <state_backup_download_title>Download backup</state_backup_download_title>
+  <state_backup_download_help>Creates a .tar with config and state (including redacted providers.redacted.json).</state_backup_download_help>
+  <state_backup_confirm_download>Confirm creating and downloading a backup.</state_backup_confirm_download>
+  <state_backup_download>Download backup</state_backup_download>
+  <state_backup_restore_title>Restore backup</state_backup_restore_title>
+  <state_backup_restore_help>Overwrites providers.json, users file and state. Double confirmation required.</state_backup_restore_help>
+  <state_backup_restore_blocked>Restore is not available in read-only mode or on the standby node.</state_backup_restore_blocked>
+  <state_backup_archive>Archive (.tar)</state_backup_archive>
+  <state_backup_confirm_restore>Run restore with CSRF and confirm.</state_backup_confirm_restore>
+  <state_backup_confirm_overwrite>I confirm overwriting config and state.</state_backup_confirm_overwrite>
+  <state_backup_restore>Restore</state_backup_restore>
+  <state_backup_cli_title>CLI (unchanged)</state_backup_cli_title>
+  <state_backup_restored>State backup restored.</state_backup_restored>
+  <state_backup_upload_failed>Upload failed or incomplete.</state_backup_upload_failed>
+  <state_backup_invalid_archive>Only .tar archives from the WebUI backup are allowed.</state_backup_invalid_archive>
+  <state_backup_confirm_text>Type {word} to confirm the restore</state_backup_confirm_text>
+  <state_backup_confirm_text_invalid>The confirmation word does not match.</state_backup_confirm_text_invalid>
+  <state_backup_failed>The backup could not be created.</state_backup_failed>
+  <state_restore_failed>The restore failed; no secrets are shown here. Check the archive and server permissions.</state_restore_failed>
+  <state_archive_invalid>The archive is invalid or contains unexpected files.</state_archive_invalid>
+  <state_archive_too_large>The archive is too large.</state_archive_too_large>
+  <manifest_missing>The archive has no MANIFEST.json.</manifest_missing>
+  <state_backup_max_size>Maximum archive size: {mb} MB. Before restoring, the current state is saved as a safety backup under state/backups.</state_backup_max_size>
+  <state_backup_download_secret_warning>The archive contains real secrets (providers.json, user hashes). Store it encrypted and never share it.</state_backup_download_secret_warning>
+  <state_backup_db_note>The live SQLite database file is never overwritten by the UI wizard; use the CLI with the WebUI stopped for a full database restore.</state_backup_db_note>
+  <state_backup_login_note>After a restore the user file may change: you may have to sign in again.</state_backup_login_note>
+  <state_backup_result_title>Last restore</state_backup_result_title>
+  <state_backup_result_summary>{count} files restored (archive created {created}, WebUI {version}).</state_backup_result_summary>
+  <state_backup_result_skipped>Skipped (live database): {files}</state_backup_result_skipped>
+  <state_backup_result_safety>Safety backup of the previous state: {file}</state_backup_result_safety>
+  <cert_widget_title>Certificates</cert_widget_title>
+  <cert_widget_help>Expiry from cached Let’s Encrypt and ISPConfig data (30/14/7 days).</cert_widget_help>
+  <cert_widget_open_le>Open Let’s Encrypt</cert_widget_open_le>
+  <cert_widget_critical>Critical: {count}</cert_widget_critical>
+  <cert_widget_warning>Warning: {count}</cert_widget_warning>
+  <cert_widget_soon>Soon: {count}</cert_widget_soon>
+  <write_lock_title>Global write lock</write_lock_title>
+  <write_lock_help>Blocks mutating actions in addition to SMF_WEBUI_READ_ONLY. Shows the shell banner.</write_lock_help>
+  <write_lock_on>Write lock active</write_lock_on>
+  <write_lock_off>Write lock off</write_lock_off>
+  <write_lock_enable>Enable write lock</write_lock_enable>
+  <write_lock_disable>Disable write lock</write_lock_disable>
+  <write_lock_also_status>Also set public status to maintenance</write_lock_also_status>
+  <write_lock_status_banner>Global write lock active</write_lock_status_banner>
+  <runbook_env_offline>Environment offline: check logs, restart stack/container (with confirm), verify host reachability.</runbook_env_offline>
+  <runbook_node_offline>Node offline: check cluster status and network; no auto-migration without confirm.</runbook_node_offline>
+  <runbook_incomplete_counts>Incomplete counts: check permissions/API timeouts and refresh the snapshot.</runbook_incomplete_counts>
+  <runbook_auth_failed>Authentication failed: verify token/password under Connections.</runbook_auth_failed>
+  <runbook_provider_error>Provider error: run a connection test, then check logs; no bulk action without confirm.</runbook_provider_error>
+  <runbook_cert_expiry>Certificate expiring: verify renewal and reload services (playbook with confirm).</runbook_cert_expiry>
+  <runbook_provider_health>Health probe failed: check endpoint and credentials.</runbook_provider_health>
+  <runbook_container_unhealthy>Container unhealthy: check logs, then restart with confirm.</runbook_container_unhealthy>
+  <runbook_open_playbook>Open runbook / playbook</runbook_open_playbook>
+  <scheduled_reports_title>Scheduled operations reports</scheduled_reports_title>
+  <scheduled_reports_help>Weekly report (UTC) covering provider health, open tickets and certificates — via email and/or webhook.</scheduled_reports_help>
+  <scheduled_reports_enabled>Enable weekly report</scheduled_reports_enabled>
+  <scheduled_reports_weekday>Weekday (1=Mon … 7=Sun, UTC)</scheduled_reports_weekday>
+  <scheduled_reports_hour>Hour (UTC)</scheduled_reports_hour>
+  <scheduled_reports_mail>Email admins</scheduled_reports_mail>
+  <scheduled_reports_webhook>Emit webhook event report.weekly</scheduled_reports_webhook>
+  <scheduled_reports_health>Include provider health</scheduled_reports_health>
+  <scheduled_reports_tickets>Include open tickets</scheduled_reports_tickets>
+  <scheduled_reports_certs>Include expiring certificates</scheduled_reports_certs>
+  <inventory_export_title>Inventory export</inventory_export_title>
+  <inventory_export_help>Secret-free provider summary export (CSV/JSON). Writes an audit entry.</inventory_export_help>
+  <inventory_export_json>Download JSON</inventory_export_json>
+  <inventory_export_csv>Download CSV</inventory_export_csv>
+  <provider_sla_24h>Uptime 24h: {pct}%</provider_sla_24h>
+  <provider_sla_7d>Uptime 7d: {pct}%</provider_sla_7d>
+  <provider_sla_insufficient>24h: not enough samples</provider_sla_insufficient>
+  <provider_sla_insufficient_7d>7d: not enough samples</provider_sla_insufficient_7d>
+  <fleet_dual_title>Four-eyes (fleet stop)</fleet_dual_title>
+  <fleet_dual_help>When enabled, bulk stop needs a second admin’s approval. Default: off.</fleet_dual_help>
+  <fleet_dual_enable>Enable four-eyes</fleet_dual_enable>
+  <fleet_dual_disable>Disable four-eyes</fleet_dual_disable>
+  <fleet_approvals_title>Pending approvals</fleet_approvals_title>
+  <fleet_approvals_help>Destructive fleet stops wait for a second admin.</fleet_approvals_help>
+  <fleet_approvals_empty>No pending approvals.</fleet_approvals_empty>
+  <fleet_approval_by>by</fleet_approval_by>
+  <fleet_approval_approve>Approve &amp; execute</fleet_approval_approve>
+  <fleet_approval_reject>Reject</fleet_approval_reject>
+  <fleet_approval_pending>Stop waiting for second approval</fleet_approval_pending>
+  <fleet_approval_rejected>Approval rejected</fleet_approval_rejected>
+  <approval_same_admin>A different admin must approve</approval_same_admin>
+  <status_operator_note>Public operator note</status_operator_note>
+  <status_operator_note_ph>e.g. Planned maintenance Sunday 02:00</status_operator_note_ph>
+  <status_operator_note_help>Plaintext on the public status page (no HTML). Independent of the maintenance banner.</status_operator_note_help>
 </translations>

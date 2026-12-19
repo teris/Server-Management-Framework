@@ -35,9 +35,15 @@ final class UiState
             'auto_refresh' => true,
             'portainer_environment' => '',
             'nav_order' => [],
+            'nav_collapsed' => [],
+            'instance_labels' => [],
             'threshold_activity' => false,
             'compare_previous' => false,
             'problems_only' => false,
+            'classic_dashboard' => false,
+            'admin_nav_open' => false,
+            'infrastructure_nav_open' => true,
+            'operations_nav_open' => true,
             'notifications_toasts' => true,
             'notifications_muted' => [],
             'quiet_hours_start' => '',
@@ -54,8 +60,21 @@ final class UiState
         } catch (RuntimeException) {
             $merged['nav_order'] = [];
         }
-        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'notifications_toasts', ...self::CHANNEL_FLAGS] as $flag) {
+        try {
+            $merged['nav_collapsed'] = self::normalizeNavOrder($merged['nav_collapsed'] ?? []);
+        } catch (RuntimeException) {
+            $merged['nav_collapsed'] = [];
+        }
+        try {
+            $merged['instance_labels'] = InstanceLabel::normalizeMap($merged['instance_labels'] ?? []);
+        } catch (RuntimeException) {
+            $merged['instance_labels'] = [];
+        }
+        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'classic_dashboard', 'admin_nav_open', 'notifications_toasts', ...self::CHANNEL_FLAGS] as $flag) {
             $merged[$flag] = ($merged[$flag] ?? false) === true;
+        }
+        foreach (['infrastructure_nav_open', 'operations_nav_open'] as $flag) {
+            $merged[$flag] = ($merged[$flag] ?? true) === true;
         }
         $digestTime = $merged['notifications_digest_time'] ?? '';
         $merged['notifications_digest_time'] = is_string($digestTime) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $digestTime)
@@ -69,10 +88,35 @@ final class UiState
 
     public static function savePreferences(DatabaseManager $database, string $username, array $values): array
     {
-        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','threshold_activity','compare_previous','problems_only','notifications_toasts','notifications_muted','quiet_hours_start','quiet_hours_end','quiet_hours_tz','notifications_push','notifications_email','notifications_webhook','notifications_digest','notifications_digest_time'];
+        $allowed = ['theme','poll_interval','timeframe','cpu_alert','memory_alert','storage_alert','sidebar_collapsed','auto_refresh','portainer_environment','nav_order','nav_collapsed','instance_labels','threshold_activity','compare_previous','problems_only','classic_dashboard','admin_nav_open','infrastructure_nav_open','operations_nav_open','notifications_toasts','notifications_muted','quiet_hours_start','quiet_hours_end','quiet_hours_tz','notifications_push','notifications_email','notifications_webhook','notifications_digest','notifications_digest_time'];
         if (array_diff(array_keys($values), $allowed)) throw new RuntimeException('ui_state_invalid');
         if (array_key_exists('nav_order', $values)) {
             $values['nav_order'] = self::normalizeNavOrder($values['nav_order']);
+        }
+        if (array_key_exists('nav_collapsed', $values)) {
+            $values['nav_collapsed'] = self::normalizeNavOrder($values['nav_collapsed']);
+        }
+        if (array_key_exists('instance_labels', $values)) {
+            // Patch merge: empty string clears a personal alias for that runtime key.
+            $mergedLabels = InstanceLabel::normalizeMap(self::preferences($database, $username)['instance_labels'] ?? []);
+            $patch = $values['instance_labels'];
+            if (is_object($patch)) {
+                $patch = (array) $patch;
+            }
+            if (!is_array($patch)) {
+                $patch = [];
+            }
+            foreach ($patch as $runtimeKey => $label) {
+                if (!is_string($runtimeKey)) {
+                    continue;
+                }
+                if (!is_string($label) || trim($label) === '') {
+                    unset($mergedLabels[$runtimeKey]);
+                    continue;
+                }
+                $mergedLabels[$runtimeKey] = trim($label);
+            }
+            $values['instance_labels'] = InstanceLabel::normalizeMap($mergedLabels);
         }
         foreach (['poll_interval', 'cpu_alert', 'memory_alert', 'storage_alert'] as $intField) {
             if (isset($values[$intField]) && is_float($values[$intField]) && $values[$intField] == (int) $values[$intField]) {
@@ -84,12 +128,9 @@ final class UiState
             if ($time === '') {
                 $time = '08:00';
             }
-            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $time)) {
-                throw new RuntimeException('ui_state_invalid');
-            }
-            $values['notifications_digest_time'] = $time;
+            $values['notifications_digest_time'] = self::normalizeClockTime($time, false);
         }
-        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'notifications_toasts', 'sidebar_collapsed', 'auto_refresh', ...self::CHANNEL_FLAGS] as $boolField) {
+        foreach (['threshold_activity', 'compare_previous', 'problems_only', 'classic_dashboard', 'admin_nav_open', 'infrastructure_nav_open', 'operations_nav_open', 'notifications_toasts', 'sidebar_collapsed', 'auto_refresh', ...self::CHANNEL_FLAGS] as $boolField) {
             if (array_key_exists($boolField, $values)) {
                 $values[$boolField] = $values[$boolField] === true || $values[$boolField] === 1 || $values[$boolField] === '1';
             }
@@ -99,11 +140,8 @@ final class UiState
         }
         foreach (['quiet_hours_start', 'quiet_hours_end'] as $field) {
             if (array_key_exists($field, $values)) {
-                $v = is_string($values[$field]) ? $values[$field] : '';
-                if ($v !== '' && !preg_match('/^\d{2}:\d{2}$/', $v)) {
-                    throw new RuntimeException('ui_state_invalid');
-                }
-                $values[$field] = $v;
+                $v = is_string($values[$field]) ? trim($values[$field]) : '';
+                $values[$field] = $v === '' ? '' : self::normalizeClockTime($v, true);
             }
         }
         if (array_key_exists('quiet_hours_tz', $values)) {
@@ -121,7 +159,10 @@ final class UiState
         $current = array_replace(self::preferences($database, $username), $values);
         if (!in_array($current['theme'], ['dark','light'], true) || !in_array($current['timeframe'], ['15m','1h','24h','7d'], true)
             || !is_int($current['poll_interval']) || $current['poll_interval'] < 5 || $current['poll_interval'] > 300 || !is_bool($current['sidebar_collapsed']) || !is_bool($current['auto_refresh'])
-            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous']) || !is_bool($current['problems_only'] ?? false) || !is_bool($current['notifications_toasts'])) throw new RuntimeException('ui_state_invalid');
+            || !is_bool($current['threshold_activity']) || !is_bool($current['compare_previous']) || !is_bool($current['problems_only'] ?? false)
+            || !is_bool($current['classic_dashboard'] ?? false) || !is_bool($current['admin_nav_open'] ?? false)
+            || !is_bool($current['infrastructure_nav_open'] ?? true) || !is_bool($current['operations_nav_open'] ?? true)
+            || !is_bool($current['notifications_toasts'])) throw new RuntimeException('ui_state_invalid');
         foreach (self::CHANNEL_FLAGS as $flag) if (!is_bool($current[$flag])) throw new RuntimeException('ui_state_invalid');
         foreach (['cpu_alert','memory_alert','storage_alert'] as $field) if (!is_int($current[$field]) || $current[$field] < 1 || $current[$field] > 100) throw new RuntimeException('ui_state_invalid');
         if (!is_string($current['portainer_environment']) || strlen($current['portainer_environment']) > 64
@@ -129,9 +170,30 @@ final class UiState
             throw new RuntimeException('ui_state_invalid');
         }
         $current['nav_order'] = self::normalizeNavOrder($current['nav_order'] ?? []);
+        $current['nav_collapsed'] = self::normalizeNavOrder($current['nav_collapsed'] ?? []);
+        $current['instance_labels'] = InstanceLabel::normalizeMap($current['instance_labels'] ?? []);
         $current['notifications_muted'] = NotificationCenter::mutedTypes(['notifications_muted' => $current['notifications_muted'] ?? []]);
         $database->saveSetting('preferences:' . $username, $current);
         return $current;
+    }
+
+    /**
+     * HTML time inputs often submit HH:MM:SS — accept and normalize to HH:MM.
+     * @throws RuntimeException
+     */
+    public static function normalizeClockTime(string $value, bool $allowEmpty): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            if ($allowEmpty) {
+                return '';
+            }
+            throw new RuntimeException('ui_state_invalid');
+        }
+        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/D', $value, $match) !== 1) {
+            throw new RuntimeException('ui_state_invalid');
+        }
+        return $match[1] . ':' . $match[2];
     }
 
     /** Apply saved provider order; unknown ids dropped, missing ids appended. */

@@ -43,12 +43,16 @@ if [ ! -f "${USERS}" ]; then
 fi
 
 # Ensure PHP workers see SMF_* (pool sets clear_env = no).
+# database.json (Settings → Database / setup.sh --db) overrides SMF_WEBUI_DB_* when present.
 export SMF_INSTALL_ROOT="${INSTALL_ROOT}"
 export SMF_WEBUI_CONFIG_DIR="${CONFIG_DIR}"
 export SMF_WEBUI_STATE_DIR="${STATE_DIR}"
 export SMF_PROVIDERS_CONFIG="${PROVIDERS}"
 export SMF_WEBUI_USERS_FILE="${USERS}"
 export SMF_WEBUI_DB_DSN="${SMF_WEBUI_DB_DSN:-sqlite:${STATE_DIR}/webui.sqlite3}"
+if [ -f "${CONFIG_DIR}/database.json" ]; then
+    echo "smf-entrypoint: using ${CONFIG_DIR}/database.json for WebUI database target" >&2
+fi
 
 # Schema migrate before workers accept traffic (same contract as setup.sh first-request migrate).
 if [ "${SMF_WEBUI_MIGRATE_ON_START:-1}" = "1" ]; then

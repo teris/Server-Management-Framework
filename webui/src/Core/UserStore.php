@@ -115,6 +115,27 @@ final class UserStore
         });
     }
 
+    /**
+     * Rotate recovery codes without disabling TOTP. Returns plaintext codes once.
+     * @return list<string>
+     */
+    public function regenerateTotpRecovery(string $password, string $revision, Auth $auth): array
+    {
+        $recovery = Totp::generateRecoveryCodes();
+        $hashes = Totp::hashRecoveryCodes($recovery);
+        $this->mutate($revision, $auth, false, static function (&$users, $actor) use ($password, $hashes): array {
+            if (!password_verify($password, $users[$actor]['password_hash'] ?? '')) {
+                throw new RuntimeException('current_password_wrong');
+            }
+            if (($users[$actor]['totp_enabled'] ?? false) !== true) {
+                throw new RuntimeException('totp_not_enabled');
+            }
+            $users[$actor]['totp_recovery_hashes'] = $hashes;
+            return [];
+        });
+        return $recovery;
+    }
+
     /** @param list<string> $hashes */
     public function replaceTotpRecovery(string $username, array $hashes): void
     {

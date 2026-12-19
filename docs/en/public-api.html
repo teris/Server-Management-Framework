@@ -14,7 +14,7 @@
 <li><a href="../de/public-api.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Public API v1</h1><p>WebUI 5.2.5 – JSON for clients and automation · <a href="connection-sync.html">Connection Sync</a> · Operate · <a href="push-sse.html">Push &amp; SSE</a></p></header>
+<header class="header"><h1>Public API v1</h1><p>WebUI 5.7.1 – JSON for clients and automation · <a href="connection-sync.html">Connection Sync</a> · Operate · <a href="push-sse.html">Push &amp; SSE</a></p></header>
 
 <section class="section" id="overview">
 <h2>Overview</h2>
@@ -53,12 +53,14 @@ X-CSRF-Token: …
 <tr><td>GET</td><td><code>v1/problems</code></td><td>read</td><td>Aggregated problem list (health ≠ healthy, issues, metric alerts)</td></tr>
 <tr><td>POST</td><td><code>v1/actions/proxmox/{guest}/start|stop|reboot</code></td><td>operate</td><td>Guest lifecycle; query <code>node</code>/<code>kind</code>/<code>instance</code>; header <code>Idempotency-Key</code> required</td></tr>
 <tr><td>POST</td><td><code>v1/actions/docker/{id}/start|stop|restart|pause|unpause</code></td><td>operate</td><td>Container lifecycle; <code>Idempotency-Key</code>; rate limit 30/min</td></tr>
-<tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Summary; <code>refresh=1</code> forces snapshot</td></tr>
+<tr><td>GET</td><td><code>v1/inventory</code></td><td>read</td><td>Summary with issues/utilization; <code>refresh=1</code> forces snapshot</td></tr>
+<tr><td>GET</td><td><code>v1/inventory/{runtimeKey}</code></td><td>read</td><td>Provider detail with resources (guests, containers, cluster, certificates, VPS, services); or <code>inventory/detail?id=</code></td></tr>
+<tr><td>GET</td><td><code>v1/metrics</code></td><td>read</td><td>Metric time series; query <code>timeframe</code> (15m/1h/24h/7d), optional <code>provider</code></td></tr>
 <tr><td>GET</td><td><code>v1/alerts</code></td><td>read</td><td>Metric thresholds</td></tr>
 <tr><td>GET</td><td><code>v1/activity</code></td><td>read</td><td>Activity (own or global with admin)</td></tr>
 <tr><td>GET</td><td><code>v1/events</code></td><td>admin</td><td>Event log + outbox summary (redacted)</td></tr>
 <tr><td>GET</td><td><code>v1/jobs</code></td><td>admin</td><td>Async job history</td></tr>
-<tr><td>GET/POST</td><td><code>v1/notifications</code></td><td>read</td><td>In-app inbox (respects mute/quiet hours); POST mark_read / mark_all_read</td></tr>
+<tr><td>GET/POST</td><td><code>v1/notifications</code></td><td>read</td><td>In-app inbox (respects mute/quiet hours); POST mark_read / mark_all_read / mark_provider_read</td></tr>
 <tr><td>GET/POST/DELETE</td><td><code>v1/tokens</code></td><td>admin</td><td>List, create, revoke</td></tr>
 </tbody>
 </table>

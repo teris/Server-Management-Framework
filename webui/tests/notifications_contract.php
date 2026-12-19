@@ -22,7 +22,7 @@ putenv('SMF_WEBUI_DB_DSN=sqlite:' . $temp . '/webui.sqlite3');
 $database = DatabaseManager::fromEnvironment($temp);
 $database->migrate($project);
 $schema = json_decode((string) file_get_contents($project . '/database/schema.json'), true, flags: JSON_THROW_ON_ERROR);
-n10Check((int) $schema['version'] === 14, 'schema version 14');
+n10Check((int) $schema['version'] >= 16, 'schema version >= 16');
 n10Check(version_compare(WebUiVersion::VERSION, '5.0.5', '>='), 'webui >= 5.0.5');
 n10Check(isset($schema['tables']['webui_notifications'], $schema['tables']['webui_notification_reads']), 'notification tables');
 
@@ -61,6 +61,37 @@ n10Check(in_array('webhook.test', $muted['notifications_muted'], true), 'mute sa
 $feedMuted = NotificationCenter::feed($database, $auth, $muted, 20);
 foreach ($feedMuted['items'] as $row) {
     n10Check($row['type'] !== 'webhook.test', 'muted type hidden');
+}
+
+n10Check(UiState::normalizeClockTime('08:00:00', false) === '08:00', 'HTML time with seconds normalized');
+n10Check(UiState::normalizeClockTime('', true) === '', 'empty quiet hours allowed');
+$clockOk = UiState::savePreferences($database, 'n10user', [
+    'notifications_digest_time' => '09:30:00',
+    'quiet_hours_start' => '22:00:00',
+    'quiet_hours_end' => '06:15:00',
+]);
+n10Check($clockOk['notifications_digest_time'] === '09:30'
+    && $clockOk['quiet_hours_start'] === '22:00'
+    && $clockOk['quiet_hours_end'] === '06:15', 'prefs accept HH:MM:SS from browsers');
+n10Check(NotificationCenter::muteLabelKey('certificate.expiry.critical') === 'notifications_mute_certificate_expiry_critical', 'mute label key');
+foreach (NotificationCenter::MUTE_TYPES as $muteType) {
+    $labelKey = NotificationCenter::muteLabelKey($muteType);
+    foreach (['de', 'en'] as $language) {
+        \Smf\WebUi\Core\LanguageManager::getInstance()->setLanguage($language);
+        n10Check(\Smf\WebUi\Core\t($labelKey) !== $labelKey && !str_contains(\Smf\WebUi\Core\t($labelKey), $muteType), $language . ' human mute label for ' . $muteType);
+    }
+}
+$settingsPhp = (string) file_get_contents($project . '/webui/views/settings.php');
+n10Check(str_contains($settingsPhp, 'muteLabelKey') && !str_contains($settingsPhp, "notifications_mute_type', ['type'"), 'settings uses human mute labels');
+n10Check(str_contains($settingsPhp, 'notifications-quiet-hours') && str_contains($settingsPhp, '<select name="quiet_hours_tz"'), 'quiet hours timezone select');
+n10Check(str_contains($settingsPhp, 'settings-stack') && str_contains($settingsPhp, 'form-grid-compact'), 'notifications prefs stacked layout');
+$toastJs = (string) file_get_contents($project . '/webui/public/ui/notifications.js');
+n10Check(str_contains($toastJs, 'seen.delete'), 'toast seen respects toastable toggle');
+foreach (['de', 'en'] as $language) {
+    \Smf\WebUi\Core\LanguageManager::getInstance()->setLanguage($language);
+    foreach (['notifications_quiet_title', 'notifications_quiet_help', 'notifications_quiet_tz_help'] as $key) {
+        n10Check(\Smf\WebUi\Core\t($key) !== $key && trim(\Smf\WebUi\Core\t($key)) !== '', $language . ':' . $key);
+    }
 }
 
 $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -179,7 +210,8 @@ foreach (['de', 'en'] as $language) {
 }
 
 n10Check(str_contains((string) file_get_contents($project . '/webui/src/Core/PublicApi.php'), "'notifications'"), 'api notifications');
-n10Check(str_contains((string) file_get_contents($project . '/webui/src/Core/PublicApi.php'), 'MailDelivery::enabled()'), 'capabilities expose notification channels');
+n10Check(str_contains((string) file_get_contents($project . '/webui/src/Core/PublicApi.php'), 'MailDelivery::enabled($database)'), 'capabilities expose notification channels');
+n10Check(str_contains((string) file_get_contents($project . '/webui/src/Core/PublicApi.php'), 'mail_modes'), 'capabilities list mail modes');
 n10Check(is_file($project . '/webui/public/ui/notifications.js'), 'notifications.js');
 n10Check(is_file($project . '/docs/de/notifications.html') && is_file($project . '/docs/en/notifications.html'), 'docs de/en');
 

@@ -114,11 +114,15 @@ final class UiApi
                     $navTypes[$type]=true;
                     if($auth->allows('view')||$type==='opensearch')$items[]=['title'=>ConnectionWizard::label($type),'group'=>t('infrastructure'),'url'=>View::url($type),'provider'=>$cardKey];
                 }
+                $modulesDir=dirname(__DIR__,2).'/src/Modules';
                 if($auth->allows('configure')){
                     $items[]=['title'=>t('connections'),'group'=>t('workspace'),'url'=>'?route=connections','provider'=>'webui'];
                     $items[]=['title'=>t('module_title',module:'providersetup'),'group'=>t('workspace'),'url'=>'?route=providersetup','provider'=>'webui'];
-                    $items[]=['title'=>t('audit_title'),'group'=>t('workspace'),'url'=>'?route=audit','provider'=>'webui'];
+                    if(ExtensionRegistry::isIdEnabled($database,$modulesDir,'audit'))$items[]=['title'=>t('audit_title'),'group'=>t('workspace'),'url'=>'?route=audit','provider'=>'webui'];
                 }
+                if($auth->role()==='admin'&&ExtensionRegistry::isIdEnabled($database,$modulesDir,'state_backup'))$items[]=['title'=>t('state_backup_title'),'group'=>t('workspace'),'url'=>'?route=state-backup','provider'=>'webui'];
+                if($auth->role()==='admin'&&ExtensionRegistry::isIdEnabled($database,$modulesDir,'status_monitor'))$items[]=['title'=>t('status_config_title'),'group'=>t('workspace'),'url'=>'?route=status-config','provider'=>'webui'];
+                if($auth->allows('view')&&ExtensionRegistry::isIdEnabled($database,$modulesDir,'fleet'))$items[]=['title'=>t('fleet_title'),'group'=>t('workspace'),'url'=>'?route=fleet','provider'=>'fleet'];
                 if($auth->allows('view')&&$database->setting('module:playbooks',false)===true)$items[]=['title'=>t('module_title',module:'playbooks'),'group'=>t('workspace'),'url'=>'?route=playbooks','provider'=>'playbooks'];
                 foreach(\Smf\WebUi\Core\ExtensionRegistry::enabledNavItems(dirname(__DIR__,2).'/src/Modules',$database,$auth) as $extNav){
                     if($extNav['id']==='playbooks')continue;
@@ -159,7 +163,7 @@ final class UiApi
                     if($auth->allows('configure'))$actionItems[]=['title'=>t('palette_action_fleet_probe'),'group'=>$actionGroup,'url'=>View::url('fleet').'#fleet-probe-form','provider'=>'fleet','kind'=>'action','action'=>'fleet_probe','confirm'=>true];
                     if($auth->allows('operate'))$actionItems[]=['title'=>t('palette_action_fleet_operate'),'group'=>$actionGroup,'url'=>View::url('fleet').'#fleet-operate','provider'=>'fleet','kind'=>'action','action'=>'fleet_operate','confirm'=>true];
                 }
-                if($auth->role()==='admin')$actionItems[]=['title'=>t('palette_action_cache_clear'),'group'=>$actionGroup,'url'=>View::url('settings').'#cache-settings','provider'=>'settings','kind'=>'action','action'=>'cache_clear','confirm'=>true];
+                if($auth->role()==='admin')$actionItems[]=['title'=>t('palette_action_cache_clear'),'group'=>$actionGroup,'url'=>View::url('settings',['tab'=>'data']).'#cache-settings','provider'=>'settings','kind'=>'action','action'=>'cache_clear','confirm'=>false];
                 $actionItems=array_merge(
                     array_values(array_filter($actionItems,$matches)),
                     InventorySearch::actions($registry->all(),$auth,$query,$writable)

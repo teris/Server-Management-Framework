@@ -41,7 +41,7 @@ final class DashboardOverview
                 'provider_type' => $type, 'instance_id' => ConfigLoader::instanceId($id)];
             try {
                 $provider = $this->registry->get($id) ?? throw new RuntimeException('provider_not_found');
-                $probe = ProviderHealth::check($id, $this->registry);
+                $probe = ProviderProbe::check($id, $this->registry);
                 $result['duration_ms'] = $probe['duration_ms'];
                 $result['http_status'] = $probe['status'];
                 if (!$probe['ok']) throw new RuntimeException($probe['error']);

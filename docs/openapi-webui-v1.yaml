@@ -22,6 +22,40 @@ paths:
       responses:
         '200':
           description: Minimal public or full authenticated health
+  /?route=api/v1/status/public:
+    get:
+      summary: Public status snapshot (no auth)
+      security: []
+      description: Aggregated ok/warn/crit/maintenance plus public component labels. Never includes hostnames, IPs or secrets. Cached and rate-limited. CORS `Access-Control-Allow-Origin: *`.
+      responses:
+        '200':
+          description: Public status payload
+        '429':
+          description: rate_limited
+  /?route=api/v1/status/heartbeat:
+    post:
+      summary: Inbound status heartbeat
+      security: []
+      description: External systems report alive via dedicated status token (`token` JSON field or `X-SMF-Status-Token`). No session cookies. Rate-limited. Audit redacted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                status:
+                  type: string
+                  enum: [ok, warn, crit, maintenance]
+      responses:
+        '200':
+          description: Heartbeat accepted
+        '401':
+          description: Invalid token
+        '429':
+          description: rate_limited
   /?route=api/v1/capabilities:
     get:
       summary: Feature capabilities (Connection Sync detection)
@@ -339,7 +373,7 @@ paths:
           description: rate_limited
   /?route=api/v1/inventory:
     get:
-      summary: Inventory summary cards
+      summary: Inventory summary cards (issues, capacities, utilization)
       security:
         - bearerAuth: []
         - sessionCookie: []
@@ -351,6 +385,67 @@ paths:
       responses:
         '200':
           description: Per-provider summary
+  /?route=api/v1/inventory/{runtimeKey}:
+    get:
+      summary: Provider inventory detail with resources
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: runtimeKey
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: refresh
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detail with metrics, capacities, issues, resources
+        '404':
+          description: Unknown provider
+  /?route=api/v1/metrics:
+    get:
+      summary: Metric time series
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: timeframe
+          schema:
+            type: string
+            enum: [15m, 1h, 24h, 7d]
+            default: 1h
+        - in: query
+          name: provider
+          schema:
+            type: string
+        - in: query
+          name: compare_previous
+          schema:
+            type: string
+      responses:
+        '200':
+          description: series / series_previous buckets
+  /?route=api/v1/inventory/export:
+    get:
+      summary: Secret-free inventory summary export (JSON or CSV)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        '200':
+          description: JSON rows or CSV attachment
   /?route=api/v1/alerts:
     get:
       summary: Metric threshold alerts
@@ -403,12 +498,86 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [mark_read, mark_all_read]
+                  enum: [mark_read, mark_all_read, mark_provider_read]
                 id:
                   type: string
+                provider:
+                  type: string
+                  description: Runtime key for mark_provider_read
       responses:
         '200':
           description: Updated feed
+  /?route=api/v1/tickets:
+    get:
+      summary: List tickets (read=own/assigned; operate/admin=all)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string }
+        - in: query
+          name: priority
+          schema: { type: string }
+        - in: query
+          name: assignee
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ticket list (customer e-mail only with admin)
+    post:
+      summary: Create ticket
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Created ticket
+  /?route=api/v1/tickets/{id}:
+    get:
+      summary: Get ticket with messages
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ticket detail
+    patch:
+      summary: Update status/priority/assignee (operate/admin)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated ticket
+  /?route=api/v1/tickets/{id}/reply:
+    post:
+      summary: Reply or internal note (operate/admin)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Ticket with new message
   /?route=api/v1/tokens:
     get:
       summary: List own API tokens

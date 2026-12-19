@@ -1,0 +1,7 @@
+{
+  "id": "audit",
+  "label": "Audit & Jobs",
+  "permission": "configure",
+  "activation_key": "module:audit",
+  "default_enabled": true
+}

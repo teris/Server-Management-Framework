@@ -87,7 +87,7 @@ final class ConfigLoader
             }
             $instance = $entry;
             if (!isset($instance['display_name']) || !is_string($instance['display_name']) || $instance['display_name'] === '') {
-                $instance['display_name'] = self::defaultDisplayName($type);
+                $instance['display_name'] = 'default';
             }
             $providers[$type] = ['instances' => ['default' => $instance]];
         }
@@ -136,7 +136,10 @@ final class ConfigLoader
                     continue;
                 }
                 $display = $settings['display_name'] ?? null;
-                if (!is_string($display) || $display === '' || mb_strlen($display) > 64) {
+                if (!is_string($display) || $display === '') {
+                    $display = $instanceId;
+                }
+                if (mb_strlen($display) > 64) {
                     throw new InvalidArgumentException("$type:$instanceId: display_name is required (max 64 characters)");
                 }
                 try {
@@ -160,24 +163,51 @@ final class ConfigLoader
         $protocol = $settings['protocol'] ?? match ($id) {
             'ispconfig' => 'json',
             'letsencrypt' => 'sentry',
+            'docker' => '',
             default => '',
         };
+        if ($id === 'docker' && $protocol === '') {
+            $host = strtolower((string) (parse_url((string) ($settings['endpoint'] ?? ''), PHP_URL_HOST) ?? ''));
+            $localHost = $host === '' || in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+            if (isset($settings['auth']['host'], $settings['auth']['fingerprint'], $settings['auth']['username'])) {
+                $protocol = 'ssh';
+            } elseif (isset($settings['socket']) && $localHost) {
+                $protocol = 'socket';
+            } else {
+                $protocol = 'tcp';
+            }
+            $settings['protocol'] = $protocol;
+        }
         $allowed = match ($id) {
             'ispconfig' => ['json', 'soap'],
             'letsencrypt' => ['sentry', 'certbot', 'ssh'],
+            'docker' => ['', 'socket', 'tcp', 'ssh'],
             default => [''],
         };
         if (!in_array($protocol, $allowed, true)) {
             throw new InvalidArgumentException('Unsupported protocol');
         }
-        $local = in_array($protocol, ['certbot', 'ssh'], true);
-        if ($local) {
+        $leLocal = $id === 'letsencrypt' && in_array($protocol, ['certbot', 'ssh'], true);
+        $dockerLocal = $id === 'docker' && in_array($protocol, ['socket', 'ssh'], true);
+        if ($leLocal) {
             foreach (['config_dir', 'archive_dir'] as $field) {
                 if (!is_string($settings[$field] ?? null) || !self::absolutePath($settings[$field], $protocol === 'ssh')) {
                     throw new InvalidArgumentException("$field must be an absolute path");
                 }
             }
+        } elseif ($dockerLocal) {
+            if ($protocol === 'socket') {
+                $settings['endpoint'] = is_string($settings['endpoint'] ?? null) && $settings['endpoint'] !== ''
+                    ? $settings['endpoint'] : 'http://localhost';
+            } else {
+                $settings['endpoint'] = 'https://unused.invalid';
+                $settings['socket'] = is_string($settings['socket'] ?? null) && $settings['socket'] !== ''
+                    ? $settings['socket'] : '/var/run/docker.sock';
+            }
         } else {
+            if ($id === 'docker' && $protocol === 'tcp') {
+                unset($settings['socket']);
+            }
             $endpoint = $settings['endpoint'] ?? null;
             $url = is_string($endpoint) ? parse_url($endpoint) : false;
             if (!$url || !in_array($url['scheme'] ?? '', ['https', 'http'], true)
@@ -197,6 +227,7 @@ final class ConfigLoader
                 'ssh' => ['host', 'username', 'fingerprint'],
                 default => ['inventory_token'],
             },
+            'docker' => $protocol === 'ssh' ? ['host', 'username', 'fingerprint'] : [],
             default => [],
         };
         $auth = $settings['auth'] ?? [];
@@ -208,7 +239,8 @@ final class ConfigLoader
                 throw new InvalidArgumentException("Missing auth.$name");
             }
         }
-        if ($id === 'letsencrypt' && $protocol === 'ssh') {
+        $sshAuth = ($id === 'letsencrypt' || $id === 'docker') && $protocol === 'ssh';
+        if ($sshAuth) {
             if (!isset($auth['password']) && !isset($auth['private_key'])) {
                 throw new InvalidArgumentException('Missing auth.password or auth.private_key');
             }
@@ -216,9 +248,14 @@ final class ConfigLoader
                 throw new InvalidArgumentException('Invalid SSH port');
             }
         }
-        if ($id !== 'letsencrypt' || $protocol !== 'ssh') {
+        if (!$sshAuth) {
             if (isset($auth['username']) !== isset($auth['password'])) {
                 throw new InvalidArgumentException('Both username and password are required');
+            }
+        }
+        if ($id === 'docker' && in_array($protocol, ['socket', ''], true)) {
+            if (!isset($settings['socket']) || !is_string($settings['socket']) || !str_starts_with($settings['socket'], '/')) {
+                throw new InvalidArgumentException('Invalid Docker socket path');
             }
         }
         $headers = $settings['headers'] ?? [];

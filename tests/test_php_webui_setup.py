@@ -41,6 +41,8 @@ class PhpWebuiSetupTests(unittest.TestCase):
         self.assertIn("#!/usr/bin/env bash", text)
         self.assertIn("SMF_SETUP_ADMIN_PASSWORD", text)
         self.assertIn("--dry-run", text)
+        self.assertIn("--db", text)
+        self.assertIn("write_database_json", text)
         self.assertIn("providers.example.json", text)
         self.assertIn("Never pass passwords as argv", text)
         self.assertIn("curl", text)

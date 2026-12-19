@@ -9,6 +9,23 @@ final class UnifiedRestClient implements TransportInterface
 {
     public function __construct(private readonly array $config) {}
 
+    /** Unix socket only for local Docker; never when protocol is tcp/ssh or endpoint is remote. */
+    private function useUnixSocket(): bool
+    {
+        if (!isset($this->config['socket']) || !is_string($this->config['socket'])) {
+            return false;
+        }
+        $protocol = (string) ($this->config['protocol'] ?? '');
+        if ($protocol === 'tcp' || $protocol === 'ssh') {
+            return false;
+        }
+        if ($protocol === 'socket') {
+            return true;
+        }
+        $host = strtolower((string) (parse_url((string) ($this->config['endpoint'] ?? ''), PHP_URL_HOST) ?? ''));
+        return $host === '' || in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+    }
+
     public function send(string $method, string $url, ?string $body, array $headers): Response
     {
         $tls = $this->config['tls'] ?? [];
@@ -41,7 +58,7 @@ final class UnifiedRestClient implements TransportInterface
                 curl_setopt($curl, $option, $tls[$key]);
             }
         }
-        if (isset($this->config['socket'])) {
+        if ($this->useUnixSocket()) {
             curl_setopt($curl, CURLOPT_UNIX_SOCKET_PATH, $this->config['socket']);
         }
         return curl_exec($curl) === false

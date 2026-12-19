@@ -46,6 +46,15 @@ abstract class Provider implements ProviderInterface
         if (static::ID === 'letsencrypt' && ($this->config['protocol'] ?? '') === 'ssh') {
             return (new CertbotSsh($this->config))->request($method, $endpoint, is_object($payload) ? (array) $payload : $payload);
         }
+        if (static::ID === 'docker' && ($this->config['protocol'] ?? '') === 'ssh') {
+            return (new DockerSsh($this->config))->request(
+                $method,
+                $endpoint,
+                is_object($payload) ? (array) $payload : $payload,
+                $query,
+                $headers
+            );
+        }
         $url = rtrim($this->config['endpoint'], '/') . $endpoint;
         if ($query) {
             $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($query, '', '&', PHP_QUERY_RFC3986);

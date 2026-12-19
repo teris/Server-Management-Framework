@@ -13,7 +13,7 @@
 <li><a href="../en/module-architecture.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Modul-Architektur</h1><p>Framework Next N4 – Core entschlacken</p></header>
+<header class="header"><h1>Modul-Architektur</h1><p>WebUI 5.5.0 – N4 + Scaffold DX + Listen/Detail-Muster</p></header>
 <section class="section">
 <h2>Ziel</h2>
 <p>Provider-Fachlogik wandert schrittweise aus <code>webui/src/Core/*Workspace.php</code> nach <code>webui/src/Modules/&lt;provider&gt;/</code>. <code>FrontController</code> bleibt schlank (Routing/Pipeline). Kein Big-Bang – Provider für Provider.</p>
@@ -21,6 +21,29 @@
 <section class="section" id="n4-502">
 <h2>WebUI 5.0.2 – OVH</h2>
 <p><code>OvhWorkspace</code> liegt unter <code>Modules/ovh/OvhWorkspace.php</code> (<code>Smf\WebUi\Modules\Ovh</code>). Der Core-Pfad bleibt als Kompatibilitäts-Alias bestehen. Weitere Slices: ProxmoxManagement, IspconfigWorkspace, HostingCloudWorkspace.</p>
+</section>
+<section class="section" id="f3-scaffold">
+<h2>Scaffold &amp; Parität (5.4.3)</h2>
+<pre><code>php webui/bin/create-module.php my_module [provider_id] ["Label"]
+php webui/bin/create-module.php --check-parity
+</code></pre>
+<ul>
+<li>Vorlage <code>_template/</code>: CSRF/Confirm-Boilerplate, <code>lang/de.xml</code> + <code>en.xml</code></li>
+<li>Docs-Snippet DE/EN im selben Arbeitsgang (diese Seite oder Provider-Docs)</li>
+<li><code>--check-parity</code>: enabled Provider vs. Modul-<code>provider</code>-Feld</li>
+<li>Optionale Extensions-Hooks: <a href="extensions.html">extensions.html</a></li>
+</ul>
+</section>
+<section class="section" id="s4-list-detail">
+<h2>Listen- &amp; Detail-Muster (5.5.0)</h2>
+<p>Gemeinsame CSS-Klassen in <code>public/ui/design.css</code> – kein neues Design-System:</p>
+<ul>
+<li><code>list-toolbar</code> – Filterzeile / Aktionen rechts neben dem Titel</li>
+<li><code>status-badge</code> (+ <code>ok</code>/<code>warn</code>/<code>danger</code>/<code>muted</code> bzw. bestehende Zustände <code>running</code>/<code>stopped</code> …)</li>
+<li><code>detail-header</code> – Titel links, Aktionen/Badge rechts</li>
+<li><code>actions-cell</code> – Tabellenaktionen rechtsbündig</li>
+</ul>
+<p>Vorlagen: Proxmox/Docker/Portainer (<code>Modules/workspace-view.php</code>), ISPConfig (<code>management.php</code>/<code>detail.php</code>), OGP (<code>views/provider-home.php</code>). Abweichungen nur, wo die Provider-API es erzwingt. Confirm-Modal und CSRF bleiben unverändert.</p>
 </section>
 </main>
 </body>

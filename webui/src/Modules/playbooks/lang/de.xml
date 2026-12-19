@@ -83,4 +83,30 @@
   <pb_ip_hint_found>IPv4 {ip} wurde aus der Gastkonfiguration gelesen und vorbelegt.</pb_ip_hint_found>
   <pb_ip_hint_none>Keine statische IPv4 in der Gastkonfiguration gefunden (DHCP oder nicht lesbar). Adresse manuell eingeben.</pb_ip_hint_none>
   <pb_guest_invalid>Der Proxmox-Gast existiert auf diesem Node nicht mehr, ist eine Vorlage oder ist nicht sichtbar.</pb_guest_invalid>
+  <pb_direct_help>Keine Node-, Gast- oder DNS-Auswahl nötig. Wähle unten das Ziel; der Review (Dry-Run) ändert nichts, jeder Schreibschritt wird einzeln bestätigt.</pb_direct_help>
+  <pb_no_targets>Kein auswählbares Ziel gefunden. Prüfe, ob der Provider verbunden ist, Leserechte hat und mindestens einen passenden Eintrag liefert.</pb_no_targets>
+  <pb_template_container_redeploy>Docker-Container neu bereitstellen (Stop → Start)</pb_template_container_redeploy>
+  <pb_template_container_redeploy_help>Einen Docker-Container prüfen (nur lesend), stoppen und aus dem lokalen Image wieder starten. Es wird nichts heruntergeladen, der Container weder gelöscht noch neu erstellt und kein Image gepullt.</pb_template_container_redeploy_help>
+  <pb_container>Docker-Container</pb_container>
+  <pb_stop_timeout>Stopp-Timeout (Sekunden)</pb_stop_timeout>
+  <pb_step_container_verify>Container prüfen (nur lesend)</pb_step_container_verify>
+  <pb_step_container_stop>Container stoppen</pb_step_container_stop>
+  <pb_step_container_start>Container starten</pb_step_container_start>
+  <pb_container_verify_impact>Nur lesender Schritt: Die Docker-Containerliste wird erneut gelesen, es wird nichts verändert. Ein umbenannter, entfernter oder pausierter Container bricht den Lauf ab.</pb_container_verify_impact>
+  <pb_container_stop_impact>Stoppt den Container (geordnetes Stoppen, nach dem Timeout Kill). Der Dienst ist bis zum nächsten bestätigten Schritt nicht erreichbar. Bereits gestoppte Container bleiben unberührt.</pb_container_stop_impact>
+  <pb_container_start_impact>Startet den Container mit seiner bestehenden Konfiguration und dem lokalen Image. Bereits laufende Container bleiben unberührt. Die Anwendungsgesundheit wird nicht geprüft.</pb_container_start_impact>
+  <pb_container_invalid>Der Docker-Container existiert nicht mehr, wurde umbenannt, ist pausiert oder ist nicht sichtbar.</pb_container_invalid>
+  <pb_template_le_renew_reload>Let’s-Encrypt-Erneuerung mit Reload-Hinweis</pb_template_le_renew_reload>
+  <pb_template_le_renew_reload_help>Zertifikatsbestand lesen, Erneuerung eines Zertifikats anfordern (standardmäßig als Provider-Dry-Run) und optional einen Reload-Hinweis anzeigen. SMF lädt Dienste nie selbst neu.</pb_template_le_renew_reload_help>
+  <pb_certificate_name>Zertifikat</pb_certificate_name>
+  <pb_le_dry_run>Provider-Dry-Run (keine Zertifikatsänderung)</pb_le_dry_run>
+  <pb_le_reload_hint>Anschließend Reload-Hinweis anzeigen</pb_le_reload_hint>
+  <pb_step_le_inventory>Zertifikatsbestand prüfen (nur lesend)</pb_step_le_inventory>
+  <pb_step_le_renew>Zertifikatserneuerung anfordern</pb_step_le_renew>
+  <pb_step_reload_hint>Reload-Hinweis (informativ)</pb_step_reload_hint>
+  <pb_le_inventory_impact>Nur lesender Schritt: Der Let’s-Encrypt-Bestand wird erneut gelesen und auf das gewählte Zertifikat geprüft. Es wird nichts verändert.</pb_le_inventory_impact>
+  <pb_le_renew_dry_impact>Sendet eine Erneuerungsanfrage mit aktiviertem Dry-Run. Der Provider simuliert die Erneuerung nur; das Zertifikat wird nicht ersetzt.</pb_le_renew_dry_impact>
+  <pb_le_renew_impact>Sendet eine echte Erneuerungsanfrage. Das Zertifikat kann beim Provider ersetzt werden. Dienste, die es nutzen, müssen separat neu geladen werden.</pb_le_renew_impact>
+  <pb_reload_hint_impact>Informativer Schritt ohne Provider-Aufruf: SMF lädt keine Dienste neu. Lade nach einer echten Erneuerung den Webserver oder Proxy, der dieses Zertifikat ausliefert, selbst neu (z. B. nginx/Apache reload oder Proxy-Container neu starten).</pb_reload_hint_impact>
+  <pb_cert_invalid>Das Zertifikat ist nicht (mehr) im Let’s-Encrypt-Bestand aufgeführt.</pb_cert_invalid>
 </translations>

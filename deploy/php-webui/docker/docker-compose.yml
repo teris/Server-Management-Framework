@@ -20,7 +20,7 @@ services:
       target: php
       args:
         PHP_VERSION: ${SMF_PHP_VERSION:-8.4}
-    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.3.6}
+    image: smf-php-webui-php:${SMF_WEBUI_IMAGE_TAG:-5.7.0}
     restart: unless-stopped
     # Compose loads `.env` next to this file for ${VAR} substitution (see .env.example).
     environment:
@@ -57,6 +57,7 @@ services:
   # Optional Postgres: docker compose --profile postgres up -d --build
   # Set SMF_WEBUI_DB_DSN=pgsql:host=postgres;port=5432;dbname=smf
   # and SMF_WEBUI_DB_USER / SMF_WEBUI_DB_PASSWORD to match.
+  # Prefer also writing /var/lib/smf/config/database.json (Settings → Database).
   postgres:
     profiles: ["postgres"]
     image: postgres:16-alpine
@@ -78,12 +79,36 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Optional MySQL/MariaDB: docker compose --profile mysql up -d --build
+  # SMF_WEBUI_DB_DSN=mysql:host=mysql;port=3306;dbname=smf;charset=utf8mb4
+  mysql:
+    profiles: ["mysql"]
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${SMF_MYSQL_DB:-smf}
+      MYSQL_USER: ${SMF_WEBUI_DB_USER:-smf}
+      MYSQL_PASSWORD: ${SMF_WEBUI_DB_PASSWORD:-changeme}
+      MYSQL_ROOT_PASSWORD: ${SMF_MYSQL_ROOT_PASSWORD:-changeme-root}
+    volumes:
+      - smf_mysql:/var/lib/mysql
+    networks:
+      - smf
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 25s
+    security_opt:
+      - no-new-privileges:true
+
   web:
     build:
       context: ../../..
       dockerfile: deploy/php-webui/docker/Dockerfile
       target: web
-    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.3.6}
+    image: smf-php-webui-nginx:${SMF_WEBUI_IMAGE_TAG:-5.7.0}
     restart: unless-stopped
     depends_on:
       php:
@@ -110,6 +135,8 @@ volumes:
     name: smf_webui_state
   smf_postgres:
     name: smf_webui_postgres
+  smf_mysql:
+    name: smf_webui_mysql
 
 networks:
   smf:

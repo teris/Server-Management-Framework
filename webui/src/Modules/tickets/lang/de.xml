@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<translations>
+  <module_title>Tickets</module_title>
+  <module_description>Support-Tickets für Betrieb und Kundenanfragen.</module_description>
+  <tickets_title>Tickets</tickets_title>
+  <tickets_description>Agenten-Arbeitsplatz: Anfragen filtern, antworten und zuweisen.</tickets_description>
+  <ticket_create>Ticket erstellen</ticket_create>
+  <ticket_empty>Keine Tickets für diesen Filter.</ticket_empty>
+  <ticket_filter>Filtern</ticket_filter>
+  <ticket_filter_any>Alle</ticket_filter_any>
+  <ticket_search>Suche</ticket_search>
+  <ticket_number>Nummer</ticket_number>
+  <ticket_subject>Betreff</ticket_subject>
+  <ticket_body>Nachricht</ticket_body>
+  <ticket_status>Status</ticket_status>
+  <ticket_priority>Priorität</ticket_priority>
+  <ticket_category>Kategorie</ticket_category>
+  <ticket_assignee>Zuständig</ticket_assignee>
+  <ticket_requester>Anfragender</ticket_requester>
+  <ticket_updated>Aktualisiert</ticket_updated>
+  <ticket_customer_email>Kunden-E-Mail</ticket_customer_email>
+  <ticket_customer_name>Kundenname</ticket_customer_name>
+  <ticket_runtime_key>Infrastruktur-Bezug (runtime_key)</ticket_runtime_key>
+  <ticket_thread>Verlauf</ticket_thread>
+  <ticket_reply>Antwort</ticket_reply>
+  <ticket_reply_public>Öffentliche Antwort</ticket_reply_public>
+  <ticket_reply_internal>Interne Notiz</ticket_reply_internal>
+  <ticket_internal>intern</ticket_internal>
+  <ticket_update>Aktualisieren</ticket_update>
+  <ticket_status_open>Offen</ticket_status_open>
+  <ticket_status_pending>In Bearbeitung</ticket_status_pending>
+  <ticket_status_waiting_customer>Wartet auf Kunde</ticket_status_waiting_customer>
+  <ticket_status_resolved>Gelöst</ticket_status_resolved>
+  <ticket_status_closed>Geschlossen</ticket_status_closed>
+  <ticket_priority_low>Niedrig</ticket_priority_low>
+  <ticket_priority_normal>Normal</ticket_priority_normal>
+  <ticket_priority_high>Hoch</ticket_priority_high>
+  <ticket_priority_urgent>Dringend</ticket_priority_urgent>
+  <ticket_author_staff>Mitarbeiter</ticket_author_staff>
+  <ticket_author_customer>Kunde</ticket_author_customer>
+  <ticket_author_system>System</ticket_author_system>
+  <ticket_missing>Ticket nicht gefunden</ticket_missing>
+  <ticket_validation_failed>Betreff und Nachricht sind erforderlich</ticket_validation_failed>
+  <ticket_email_invalid>Ungültige Kunden-E-Mail</ticket_email_invalid>
+  <ticket_runtime_invalid>Ungültiger runtime_key</ticket_runtime_invalid>
+  <ticket_public_title>Support-Anfrage</ticket_public_title>
+  <ticket_public_help>Beschreibe dein Anliegen. Es werden keine Infrastruktur-Details in der öffentlichen Antwort angezeigt.</ticket_public_help>
+  <ticket_public_submit>Absenden</ticket_public_submit>
+  <ticket_public_honeypot>Website</ticket_public_honeypot>
+  <ticket_public_success>Ticket {number} wurde angelegt. Merke dir die Nummer für Rückfragen.</ticket_public_success>
+  <ticket_public_token_help>Mit dem Zugangs-Token kannst du ohne Konto antworten (per E-Mail, wenn Mail aktiv ist).</ticket_public_token_help>
+  <ticket_public_rate>Zu viele Anfragen. Bitte später erneut versuchen.</ticket_public_rate>
+  <ticket_public_view_title>Ticket {number}</ticket_public_view_title>
+  <ticket_open_badge>{count} offen</ticket_open_badge>
+  <ticket_from_problem>Ticket aus Problem erstellen</ticket_from_problem>
+</translations>

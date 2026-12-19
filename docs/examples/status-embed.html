@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF status embed example</title>
+</head>
+<body>
+<h1>Homepage example</h1>
+<p>Replace the host with your SMF WebUI base URL.</p>
+<!-- SMF Status Embed -->
+<iframe
+  src="https://status.example.com/?route=status-embed"
+  title="Status"
+  width="220"
+  height="44"
+  style="border:0;overflow:hidden"
+  loading="lazy"
+  referrerpolicy="no-referrer"></iframe>
+<p><a href="https://status.example.com/?route=status">Full status page</a></p>
+<pre>GET https://status.example.com/?route=api/v1/status/public</pre>
+</body>
+</html>

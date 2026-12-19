@@ -7,9 +7,17 @@ Open-source, self-hosted infrastructure management with a modular WebUI and inde
 
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![SDK 5.0.1](https://img.shields.io/badge/SDK-5.0.1-blue)
-![WebUI 5.2.0](https://img.shields.io/badge/WebUI-5.2.0-0cae9a)
+![WebUI 5.7.0](https://img.shields.io/badge/WebUI-5.7.0-0cae9a)
 
 ![SMF dashboard — screenshot from an earlier WebUI version](Overview.webp)
+
+## Live demo
+
+Try the public demo instance (fictional provider data, resets periodically):
+
+- **URL:** [https://demo.orga-consult.eu](https://demo.orga-consult.eu)
+- **Username:** `Demo`
+- **Password:** `Demo`
 
 ## Why SMF?
 
@@ -117,6 +125,7 @@ The three SDKs share a provider configuration and operation specification. The W
 - [Provider schema](sdk/spec/providers.schema.json)
 - [Operations catalog](sdk/spec/operations.json)
 - [OpenAPI: WebUI](docs/openapi-webui-v1.yaml) · [SDK](docs/openapi-sdk-v1.yaml)
+- [Getting started](docs/en/getting-started.html) · [Swagger WebUI](docs/en/swagger-webui.html) · [Swagger SDK](docs/en/swagger-sdk.html)
 - [Dashboard & workbench](docs/en/dashboard-workbench.html) · [Infrastructure management](docs/en/infrastructure-management.html)
 
 ## Test SMF and tell us what works
@@ -130,7 +139,7 @@ We're looking for administrators, homelab enthusiasts and developers to try SMF 
 
 ## Project information
 
-Framework Next: SDK **5.0.1**, WebUI **5.2.0** ([VERSIONS.json](VERSIONS.json)).  
+Framework Next: SDK **5.0.1**, WebUI **5.7.0** ([VERSIONS.json](VERSIONS.json)).  
 [Release policy](docs/en/release-policy.html) · [Changelog](CHANGELOG.md) · [CI workflow](.github/workflows/security.yml) · [Migration](docs/migration.md) · [Detailed German documentation and test commands](README.de.md)
 
 Licensed under [Apache-2.0](LICENSE).

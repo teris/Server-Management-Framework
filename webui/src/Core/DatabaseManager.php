@@ -12,6 +12,11 @@ final class DatabaseManager
 {
     private PortablePDO $connection;
     private string $driver;
+    private string $dsn;
+    private ?string $username;
+    private ?string $password;
+    /** @var array<int|string, mixed> */
+    private array $options;
 
     public function __construct(string $dsn, ?string $username = null, ?string $password = null)
     {
@@ -19,20 +24,103 @@ final class DatabaseManager
         if (!in_array($this->driver, ['sqlite', 'mysql', 'pgsql'], true)) {
             throw new RuntimeException('database_driver_invalid');
         }
-        try {
-            $this->connection = new PortablePDO($dsn, $username, $password, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]);
-        } catch (PDOException) {
-            throw new RuntimeException('database_unavailable');
+        $dsn = self::withConnectTimeout($dsn, $this->driver);
+        $this->dsn = $dsn;
+        $this->username = $username;
+        $this->password = $password;
+        // Remote MySQL/PostgreSQL often needs >5s (TLS/DNS/WAN); sqlite stays snappy.
+        $timeout = $this->driver === 'sqlite' ? 5 : 15;
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => $timeout,
+        ];
+        // Constant is absent on some PHP builds even when pdo_mysql is listed; never touch it blindly.
+        if ($this->driver === 'mysql' && defined('PDO::MYSQL_ATTR_CONNECT_TIMEOUT')) {
+            $options[PDO::MYSQL_ATTR_CONNECT_TIMEOUT] = $timeout;
         }
+        $this->options = $options;
+        try {
+            $this->connection = new PortablePDO($dsn, $username, $password, $options);
+        } catch (PDOException) {
+            // One short retry for transient WAN/firewall blips to remote DB hosts.
+            if ($this->driver !== 'sqlite') {
+                usleep(250000);
+                try {
+                    $this->connection = new PortablePDO($dsn, $username, $password, $options);
+                } catch (PDOException) {
+                    throw new RuntimeException('database_unavailable');
+                }
+            } else {
+                throw new RuntimeException('database_unavailable');
+            }
+        }
+        $this->applySessionDefaults();
+    }
+
+    /** SQLite pragmas + MySQL SELECT time cap so remote scans cannot pin FPM workers. */
+    private function applySessionDefaults(): void
+    {
         if ($this->driver === 'sqlite') {
             $this->connection->exec('PRAGMA foreign_keys = ON');
             $this->connection->exec('PRAGMA journal_mode = WAL');
             $this->connection->exec('PRAGMA busy_timeout = 10000');
+            return;
         }
+        if ($this->driver === 'mysql') {
+            try {
+                // Milliseconds; ignored on older MariaDB/MySQL builds.
+                $this->connection->exec('SET SESSION max_execution_time = 15000');
+            } catch (PDOException) {
+                // Optional session feature.
+            }
+        }
+    }
+
+    /** Re-open after "MySQL server has gone away" / idle disconnects on remote hosts. */
+    public function reconnect(): void
+    {
+        $this->connection = new PortablePDO($this->dsn, $this->username, $this->password, $this->options);
+        $this->applySessionDefaults();
+    }
+
+    public function ping(): void
+    {
+        try {
+            $this->connection->query('SELECT 1');
+        } catch (PDOException $error) {
+            if (!self::isGoneAway($error)) {
+                throw new RuntimeException('database_unavailable');
+            }
+            $this->reconnect();
+            try {
+                $this->connection->query('SELECT 1');
+            } catch (PDOException) {
+                throw new RuntimeException('database_unavailable');
+            }
+        }
+    }
+
+    public static function isGoneAway(PDOException $error): bool
+    {
+        $msg = $error->getMessage();
+        return str_contains($msg, 'server has gone away')
+            || str_contains($msg, 'Lost connection')
+            || str_contains($msg, '2006')
+            || str_contains($msg, '2013');
+    }
+
+    /** Bound connect wait for server DBs (15s fits remote hosts without hanging nginx forever). */
+    private static function withConnectTimeout(string $dsn, string $driver): string
+    {
+        if ($driver === 'mysql' || $driver === 'pgsql') {
+            if (str_contains($dsn, 'connect_timeout=')) {
+                return preg_replace('/connect_timeout=\d+/', 'connect_timeout=15', $dsn) ?? $dsn;
+            }
+            return rtrim($dsn, ';') . ';connect_timeout=15';
+        }
+        return $dsn;
     }
 
     public static function fromEnvironment(string $stateDirectory): self
@@ -40,11 +128,8 @@ final class DatabaseManager
         if (!is_dir($stateDirectory) && !mkdir($stateDirectory, 0700, true) && !is_dir($stateDirectory)) {
             throw new RuntimeException('database_unavailable');
         }
-        return new self(
-            getenv('SMF_WEBUI_DB_DSN') ?: 'sqlite:' . $stateDirectory . '/webui.sqlite3',
-            getenv('SMF_WEBUI_DB_USER') ?: null,
-            getenv('SMF_WEBUI_DB_PASSWORD') ?: null,
-        );
+        $resolved = DatabaseConfig::resolve($stateDirectory);
+        return new self($resolved['dsn'], $resolved['user'], $resolved['password']);
     }
 
     public function getConnection(): PortablePDO
@@ -57,6 +142,9 @@ final class DatabaseManager
         return $this->driver;
     }
 
+    /** Bump when ensureSchemaPatches() gains a new idempotent change. */
+    private const SCHEMA_PATCHES_VERSION = 3;
+
     public function migrate(string $project): void
     {
         $dialect = ['sqlite' => 'sqlite', 'mysql' => 'mysql', 'pgsql' => 'postgresql'][$this->driver];
@@ -66,8 +154,9 @@ final class DatabaseManager
         }
         $signature = hash('sha256', $sql);
         try {
-            if ($this->setting('schema_signature') === $signature) {
-                $this->ensureSchemaPatches();
+            if ($this->setting('schema_signature') === $signature
+                && (int) ($this->setting('schema_patches_version', 0) ?? 0) === self::SCHEMA_PATCHES_VERSION) {
+                // Hot path: no remote round-trips for already-applied ALTER/INDEX patches.
                 return;
             }
         } catch (PDOException) {
@@ -82,6 +171,7 @@ final class DatabaseManager
         }
         $this->ensureSchemaPatches();
         $this->saveSetting('schema_signature', $signature);
+        $this->saveSetting('schema_patches_version', self::SCHEMA_PATCHES_VERSION);
     }
 
     /** Idempotent column patches for existing installs (CREATE IF NOT EXISTS cannot add columns). */
@@ -96,6 +186,22 @@ final class DatabaseManager
             $this->connection->exec('CREATE INDEX IF NOT EXISTS webui_raw_collections_visibility ON webui_raw_collections (visibility, created_at)');
         } catch (\PDOException) {
             // MySQL without IF NOT EXISTS or index already present.
+        }
+        try {
+            $boundType = $this->driver === 'sqlite' ? 'TEXT' : 'VARCHAR(45)';
+            $this->connection->exec("ALTER TABLE webui_api_tokens ADD COLUMN bound_ip {$boundType} NULL");
+        } catch (\PDOException) {
+            // Column already present, or table not created yet on first install.
+        }
+        // SLA / probe_ok aggregates filter provider+metric+time; without this index remote MySQL scans pin FPM.
+        try {
+            if ($this->driver === 'mysql') {
+                $this->connection->exec('ALTER TABLE webui_metrics ADD INDEX webui_metrics_provider_metric_time (provider, metric, sampled_at)');
+            } else {
+                $this->connection->exec('CREATE INDEX IF NOT EXISTS webui_metrics_provider_metric_time ON webui_metrics (provider, metric, sampled_at)');
+            }
+        } catch (\PDOException) {
+            // Index already present, or table not created yet on first install.
         }
     }
 

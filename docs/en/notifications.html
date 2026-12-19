@@ -16,7 +16,7 @@
 <li><a href="../de/notifications.html" lang="de">Deutsch</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10 · 5.3.4 – D3</p></header>
+<header class="header"><h1>Notification Center</h1><p>WebUI 5.0.5 – N10 · 5.3.4 – D3 · 5.5.7 – Mail</p></header>
 
 <section class="section" id="model">
 <h2>Model</h2>
@@ -31,6 +31,8 @@
 <section class="section" id="prefs">
 <h2>Mute &amp; quiet hours</h2>
 <p>In UI settings: toast toggle, mute types, quiet hours (<code>HH:MM</code>–<code>HH:MM</code> including overnight, timezone). Stored in UiState preferences.</p>
+<p><strong>WebUI 5.6.6:</strong> Mute checkboxes use human-readable labels (DE/EN); browser <code>time</code> values with seconds are normalized to <code>HH:MM</code> (saves previously failed silently); toasts respect the toggle after enabling without a reload.</p>
+<p><strong>WebUI 5.6.7:</strong> Quiet hours as their own section (start/end side by side); timezone as an IANA <code>select</code> instead of free text; layout no longer mixed into the two-column checkbox grid.</p>
 </section>
 
 <section class="section" id="ui-api">
@@ -47,13 +49,25 @@
 <table><thead><tr><th>Channel / preference</th><th>Default</th><th>Delivery</th></tr></thead><tbody>
 <tr><td>Inbox</td><td>always on</td><td>immediate</td></tr>
 <tr><td><code>notifications_push</code></td><td>on</td><td>immediate to registered devices (<code>PushOutbox</code>; FCM only with <code>SMF_WEBUI_FCM_*</code>)</td></tr>
-<tr><td><code>notifications_email</code></td><td>off</td><td>with the digest, to the profile address; only with <code>SMF_WEBUI_MAIL_ENABLED=1</code> and a valid <code>SMF_WEBUI_MAIL_FROM</code></td></tr>
+<tr><td><code>notifications_email</code></td><td>off</td><td>with the digest to the <strong>profile e-mail</strong>; only when mail delivery is active (Settings or legacy env)</td></tr>
 <tr><td><code>notifications_webhook</code></td><td>off</td><td>with the digest as event <code>notification.digest</code> to enabled webhook endpoints</td></tr>
 <tr><td><code>notifications_digest</code> / <code>notifications_digest_time</code></td><td>off / <code>08:00</code></td><td>once per local day (quiet-hours time zone); deferred during quiet hours</td></tr>
 </tbody></table>
-<p><strong>Digest tick:</strong> <code>webui/bin/event-worker.php</code> calls <code>NotificationDigest::tick</code>. For every user with the digest enabled, unread, non-muted notifications since the last digest are counted by type and stored as <em>one</em> inbox notification (<code>notification.digest</code>, audience = user); nothing is created without new notifications. Last run: setting <code>notification_digest:USERNAME</code>. Optionally a mail (<code>MailDelivery</code>, PHP <code>mail()</code> using sendmail/SMTP from php.ini) and the webhook event follow.</p>
-<p><strong>Environment (optional, no secrets in the repository):</strong> <code>SMF_WEBUI_MAIL_ENABLED</code>, <code>SMF_WEBUI_MAIL_FROM</code>, <code>SMF_WEBUI_MAIL_SUBJECT_PREFIX</code> (see <code>config/webui.env.example</code>).</p>
-<p><strong>API:</strong> <code>GET api/v1/notifications</code> and <code>?route=notifications</code> additionally return <code>channels</code> (<code>inbox</code>, <code>push</code>, <code>email</code>, <code>webhook</code>, <code>digest</code> with <code>available</code>, <code>enabled</code>, <code>delivery</code>); <code>GET api/v1/capabilities</code> lists the channels and <code>mail_enabled</code> under <code>features.notifications</code>. No tokens or addresses in the response.</p>
+<p><strong>Digest tick:</strong> <code>webui/bin/event-worker.php</code> calls <code>NotificationDigest::tick</code>. For every user with the digest enabled, unread, non-muted notifications since the last digest are counted by type and stored as <em>one</em> inbox notification (<code>notification.digest</code>, audience = user); nothing is created without new notifications. Last run: setting <code>notification_digest:USERNAME</code>. Optionally a mail (<code>MailDelivery</code>) and the webhook event follow.</p>
+<p><strong>API:</strong> <code>GET api/v1/notifications</code> and <code>?route=notifications</code> additionally return <code>channels</code> (<code>inbox</code>, <code>push</code>, <code>email</code>, <code>webhook</code>, <code>digest</code> with <code>available</code>, <code>enabled</code>, <code>delivery</code>); <code>GET api/v1/capabilities</code> lists the channels, <code>mail_enabled</code> and <code>mail_modes</code> under <code>features.notifications</code>. No tokens or addresses in the response.</p>
+</section>
+
+<section class="section" id="mail-557">
+<h2>WebUI 5.5.7 – Mail delivery (base install)</h2>
+<p>Admin under <strong>Settings → Mail delivery</strong> (<code>webui_settings.mail_delivery</code>, no schema bump):</p>
+<ul>
+<li><strong>disabled</strong> – no delivery</li>
+<li><strong>local</strong> – PHP <code>mail()</code> / sendmail (php.ini)</li>
+<li><strong>smtp</strong> – external server (host, port, TLS/SSL/none, user; password sealed with <code>SecretAtRest</code> when <code>SMF_WEBUI_DATA_KEY</code> is set)</li>
+</ul>
+<p>From address is system-wide. Recipients are each user’s profile e-mail. Before saving: <strong>test message</strong> using the form values (without persisting them). Legacy env <code>SMF_WEBUI_MAIL_*</code> remains a bootstrap fallback when no settings row exists. Contract: <code>webui/tests/mail_delivery_contract.php</code>.</p>
+<p><strong>WebUI 5.6.4:</strong> SMTP failures (connect, auth, TLS, recipient) show as alerts on the settings page instead of a blank page.</p>
+<p><strong>WebUI 5.6.5:</strong> Functional <strong>Check SMTP (EHLO)</strong> — connect, greeting, EHLO, STARTTLS/SSL and AUTH LOGIN using form values, without saving or sending mail. Test message requires a successful check first. Save is separate (confirmation only there). Chosen encryption is not silently rewritten; port/enc mismatches only appear as hints in the check result.</p>
 </section>
 
 <section class="section" id="n10-505">

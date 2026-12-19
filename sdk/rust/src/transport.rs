@@ -19,6 +19,25 @@ pub(crate) fn segment(value: &str) -> String {
     utf8_percent_encode(value, UNRESERVED).to_string()
 }
 
+fn use_unix_socket(config: &ProviderConfig) -> Option<String> {
+    let socket = config.socket.clone()?;
+    match config.protocol.as_deref() {
+        Some("tcp") | Some("ssh") => None,
+        Some("socket") => Some(socket),
+        _ => {
+            let host = Url::parse(config.endpoint.as_deref().unwrap_or(""))
+                .ok()
+                .and_then(|url| url.host_str().map(str::to_ascii_lowercase))
+                .unwrap_or_default();
+            if host.is_empty() || matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1") {
+                Some(socket)
+            } else {
+                None
+            }
+        }
+    }
+}
+
 pub(crate) fn form(parameters: &Parameters) -> String {
     fn append(fields: &mut Vec<String>, key: &str, value: &Value) {
         match value {
@@ -85,10 +104,10 @@ impl UnifiedRestClient {
                     .map_err(|_| ConfigError("Invalid TLS client identity".into()))?,
             );
         }
-        if let Some(socket) = &config.socket {
+        if let Some(socket) = use_unix_socket(config) {
             #[cfg(unix)]
             {
-                builder = builder.unix_socket(socket.clone());
+                builder = builder.unix_socket(socket);
             }
             #[cfg(not(unix))]
             return Err(ConfigError(format!("Unix socket unsupported: {socket}")));

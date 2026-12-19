@@ -21,7 +21,7 @@
 <li><a href="../en/getting-started.html" lang="en">English</a></li>
 </ul></div></nav>
 <main class="container">
-<header class="header"><h1>Getting Started in 15 Minuten</h1><p>WebUI 5.1.5 – N14 · SDK 5.0.1</p></header>
+<header class="header"><h1>Getting Started in 15 Minuten</h1><p>WebUI 5.5.0 · SDK 5.0.1</p></header>
 
 <section class="section" id="choose">
 <h2>1. Weg wählen (≈ 1 Min)</h2>
@@ -54,7 +54,8 @@ docker compose -f deploy/php-webui/docker/docker-compose.yml up -d
 <h2>3. Anmelden &amp; Provider (≈ 4 Min)</h2>
 <ol>
 <li>WebUI öffnen, Admin-Login</li>
-<li>Unter Verbindungen / Setup einen Provider aktivieren (<a href="setup-guide.html">Dienste einrichten</a>)</li>
+<li>Ohne aktive Dienste zeigt die Startseite eine <strong>3-Schritt-Karte</strong>: Verbindung anlegen → testen → fertig. Primär unter <em>Verwaltung → Verbindungen</em> (<code>?route=connections</code>); der Assistent öffnet sich über „Neue Verbindung“ (<code>?route=setup</code>). Details: <a href="setup-guide.html">Dienste einrichten</a></li>
+<li>Nach dem ersten erfolgreichen Check erscheint das schlanke Status-Dashboard (Probleme zuerst). Power-User aktivieren unter Einstellungen „Klassisches Dashboard“.</li>
 <li>Optional: Public API Token unter Profil/API (<a href="public-api.html">public-api.html</a>)</li>
 </ol>
 </section>
@@ -62,6 +63,7 @@ docker compose -f deploy/php-webui/docker/docker-compose.yml up -d
 <section class="section" id="module">
 <h2>4. Eigenes Modul (optional)</h2>
 <pre><code>php webui/bin/create-module.php my_module [provider_id] ["Anzeigename"]
+php webui/bin/create-module.php --check-parity
 php webui/bin/create-module.php --help
 </code></pre>
 <p>Vorlage: <code>webui/src/Modules/_template/</code>. Siehe <a href="module-architecture.html">Modul-Architektur</a> und <a href="../../CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>

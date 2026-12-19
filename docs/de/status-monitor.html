@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMF – Statusmonitor</title>
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<nav class="sidebar"><div class="sidebar-header"><h2>SMF · Next</h2></div><div class="sidebar-nav"><ul>
+<li><a href="index.html">Übersicht</a></li>
+<li><a href="status-monitor.html">Statusmonitor</a></li>
+<li><a href="events-jobs.html">Events &amp; Jobs</a></li>
+<li><a href="../en/status-monitor.html" lang="en">English</a></li>
+</ul></div></nav>
+<main class="container">
+<header class="header"><h1>Öffentlicher Statusmonitor</h1><p>WebUI 5.6.8 · Schema 18</p></header>
+<section class="section" id="components-ux">
+<h2>Komponenten verständlich (5.5.6 / 5.6.0)</h2>
+<p>Unter <code>?route=status-config</code> sind Komponenten die <strong>öffentlichen Dienste</strong> auf der Statusseite. Empty-State mit drei Schritten; Quellen als „Manuell / Provider / Heartbeat“; Provider-Auswahl nur bei Quelle Provider. Sync aktualisiert nur gecachte Provider-Zustände.</p>
+<p>Ab 5.6.0 listet „Welcher Provider?“ alle <strong>aktivierten Instanzen</strong> aus <code>providers.json</code> (Runtime-Key <code>type:instance</code>, Anzeigename). Ohne aktivierte Verbindung erscheint ein Hinweis statt einer leeren Auswahl.</p>
+<p>Ab 5.6.2: optionale <strong>Betreiber-Notiz</strong> (Plaintext, unabhängig vom Wartungsbanner) auf der öffentlichen Statusseite.</p>
+</section>
+
+<section class="section" id="overview">
+<h2>Zweck</h2>
+<p>Betreiber zeigen auf der eigenen Homepage einen SMF-Status (Gesamt + Komponenten), ohne Admin-UI oder Secrets freizugeben.</p>
+</section>
+
+<section class="section" id="public">
+<h2>M1 – Öffentliche Seite &amp; JSON</h2>
+<ul>
+<li>HTML: <code>?route=status</code> (ohne Login) – Mini-Webseite</li>
+<li>JSON: <code>GET ?route=api/v1/status/public</code> (ohne Auth, Cache + Rate-Limit, CORS <code>*</code>)</li>
+<li>Admin: <code>?route=status-config</code> – Komponenten, Banner, Vorfälle, Embed-Snippet, <strong>öffentliche Adressen</strong> zum Kopieren</li>
+<li>Persistenz: <code>webui_status_components</code>, <code>webui_status_incidents</code>, <code>webui_status_settings</code> (Schema 16)</li>
+</ul>
+<p>Ab 5.6.8 zeigt die Admin-UI absolute URLs für Seite, Embed und JSON. Hinter Reverse-Proxy: <code>SMF_WEBUI_PUBLIC_URL</code> (z.&nbsp;B. <code>https://status.example.com</code>). Öffentliche Payloads enthalten nur Anzeigenamen und aggregierte Levels (<code>ok|warn|crit|maintenance|unknown</code>) – keine Hostnames, IPs, Runtime-Keys oder Secrets. Contract: <code>webui/tests/status_monitor_contract.php</code>.</p>
+</section>
+
+<section class="section" id="embed">
+<h2>M2 – Embed</h2>
+<p>iframe: <code>?route=status-embed</code> (Badge ok/warn/down + Link zur Statusseite). CSP <code>frame-ancestors *</code>, keine Session-Cookies nötig. Snippet und Copy-URLs im Admin unter Statusmonitor. Beispiel: <a href="../examples/status-embed.html">docs/examples/status-embed.html</a>.</p>
+</section>
+
+<section class="section" id="webhooks">
+<h2>M3 – Webhooks &amp; Heartbeats</h2>
+<ul>
+<li>Outbound (bestehende <code>webui_webhook_endpoints</code>, HMAC): <code>status.changed</code>, <code>status.incident.opened</code>, <code>status.incident.resolved</code></li>
+<li>Inbound: <code>POST ?route=api/v1/status/heartbeat</code> mit Token (<code>token</code> oder Header <code>X-SMF-Status-Token</code>)</li>
+</ul>
+<p>Kein Klartext-Secret im Webhook-Body. Details: <a href="events-jobs.html">events-jobs.html</a>.</p>
+</section>
+
+<section class="section" id="maintenance">
+<h2>M4 – Wartungsfenster</h2>
+<p>Aktive Extension <code>maintenance_window</code> setzt öffentliche Komponenten auf <code>maintenance</code> und liefert Banner-Text. Speichern erfordert Confirm; emittiert <code>status.changed</code>.</p>
+</section>
+</main>
+</body>
+</html>

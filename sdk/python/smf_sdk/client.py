@@ -16,6 +16,7 @@ import httpx
 
 from . import soap
 from .certbot import run_certbot, run_certbot_ssh
+from .docker_ssh import run_docker_ssh
 
 REQUIRED_AUTH: dict[str, tuple[str, ...]] = {
     "proxmox": ("token_id", "token_secret"),
@@ -114,7 +115,7 @@ class ConfigLoader:
             instance = dict(entry)
             display = instance.get("display_name")
             if not isinstance(display, str) or display == "":
-                instance["display_name"] = cls.default_display_name(key)
+                instance["display_name"] = "default"
             normalized["providers"][key] = {"instances": {"default": instance}}
         return normalized
 
@@ -146,7 +147,9 @@ class ConfigLoader:
                 if not entry["enabled"]:
                     continue
                 display = entry.get("display_name")
-                if not isinstance(display, str) or display == "" or len(display) > 64:
+                if not isinstance(display, str) or display == "":
+                    display = instance_id
+                if len(display) > 64:
                     raise ValueError(
                         f"{key}:{instance_id}: display_name is required (max 64 characters)"
                     )
@@ -166,19 +169,42 @@ class ConfigLoader:
         default, allowed = {
             "ispconfig": ("json", ("json", "soap")),
             "letsencrypt": ("sentry", ("sentry", "certbot", "ssh")),
+            "docker": ("", ("", "socket", "tcp", "ssh")),
         }.get(key, ("", ("",)))
         protocol = entry.get("protocol", default)
+        if key == "docker" and protocol == "":
+            host = (urlsplit(str(entry.get("endpoint", ""))).hostname or "").lower()
+            local_host = host in {"", "localhost", "127.0.0.1", "::1"}
+            auth_preview = entry.get("auth", {}) if isinstance(entry.get("auth"), dict) else {}
+            if all(auth_preview.get(k) for k in ("host", "fingerprint", "username")):
+                protocol = "ssh"
+            elif "socket" in entry and local_host:
+                protocol = "socket"
+            else:
+                protocol = "tcp"
+            entry["protocol"] = protocol
         if protocol not in allowed:
             raise ValueError("Unsupported protocol")
-        local = protocol in {"certbot", "ssh"}
-        if local:
+        le_local = key == "letsencrypt" and protocol in {"certbot", "ssh"}
+        docker_local = key == "docker" and protocol in {"socket", "ssh"}
+        if le_local:
             for field in ("config_dir", "archive_dir"):
                 value = entry.get(field)
                 if not isinstance(value, str) or not cls._absolute_path(
                     value, unix_only=protocol == "ssh"
                 ):
                     raise ValueError(f"{field} must be an absolute path")
+        elif docker_local:
+            if protocol == "socket":
+                if not isinstance(entry.get("endpoint"), str) or not entry.get("endpoint"):
+                    entry["endpoint"] = "http://localhost"
+            else:
+                entry["endpoint"] = "https://unused.invalid"
+                if not isinstance(entry.get("socket"), str) or not entry.get("socket"):
+                    entry["socket"] = "/var/run/docker.sock"
         else:
+            if key == "docker" and protocol == "tcp":
+                entry.pop("socket", None)
             endpoint = entry.get("endpoint", "")
             if not isinstance(endpoint, str) or re.search(
                 r"[\x00-\x20\x7f\\?#]", endpoint
@@ -204,10 +230,13 @@ class ConfigLoader:
                 "certbot": [],
                 "ssh": ["host", "username", "fingerprint"],
             }.get(protocol, ["inventory_token"])
+        elif key == "docker":
+            required = ["host", "username", "fingerprint"] if protocol == "ssh" else []
         for field in required:
             if field not in auth:
                 raise ValueError(f"Missing auth.{field}")
-        if key == "letsencrypt" and protocol == "ssh":
+        ssh_auth = key in {"letsencrypt", "docker"} and protocol == "ssh"
+        if ssh_auth:
             if "password" not in auth and "private_key" not in auth:
                 raise ValueError("Missing auth.password or auth.private_key")
             if "port" in auth and (
@@ -216,6 +245,10 @@ class ConfigLoader:
                 raise ValueError("Invalid SSH port")
         elif ("username" in auth) != ("password" in auth):
             raise ValueError("Both username and password are required")
+        if key == "docker" and protocol in {"socket", ""}:
+            socket = entry.get("socket")
+            if not isinstance(socket, str) or not socket.startswith("/"):
+                raise ValueError("Invalid Docker socket path")
         headers = entry.get("headers", {})
         if not isinstance(headers, dict) or any(
             not isinstance(value, str) for value in headers.values()
@@ -309,6 +342,21 @@ def multipart(fields: dict[str, Any]) -> tuple[str, str]:
     ) + f"--{boundary}--\r\n", f"multipart/form-data; boundary={boundary}"
 
 
+def _unix_socket(config: dict[str, Any]) -> str | None:
+    socket = config.get("socket")
+    if not isinstance(socket, str) or not socket:
+        return None
+    protocol = config.get("protocol") or ""
+    if protocol in {"tcp", "ssh"}:
+        return None
+    if protocol == "socket":
+        return socket
+    host = (urlsplit(str(config.get("endpoint", ""))).hostname or "").lower()
+    if host in {"", "localhost", "127.0.0.1", "::1"}:
+        return socket
+    return None
+
+
 class UnifiedRestClient:
     def __init__(
         self, config: dict[str, Any], transport: httpx.BaseTransport | None = None
@@ -322,7 +370,7 @@ class UnifiedRestClient:
             if "client_cert" in tls:
                 context.load_cert_chain(tls["client_cert"], tls.get("client_key"))
             transport = httpx.HTTPTransport(
-                verify=context, uds=config.get("socket"), trust_env=False
+                verify=context, uds=_unix_socket(config), trust_env=False
             )
         self.client = httpx.Client(
             transport=transport,
@@ -421,6 +469,10 @@ class Provider:
                 *run_certbot_ssh(
                     self.config, method, endpoint.split("?", 1)[0], payload
                 )
+            )
+        if self.id == "docker" and self.config.get("protocol") == "ssh":
+            return Response(
+                *run_docker_ssh(self.config, method, endpoint, payload, query, headers)
             )
         base = self.config["endpoint"].rstrip("/")
         url = base + endpoint
